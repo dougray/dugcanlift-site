@@ -181,6 +181,44 @@ newer row replaces the whole food, so a nutrient or brand it omits is cleared.
 A file without the section changes nothing. No `v` bump: a client that does not
 know it preserves it (see **Unknown sections**).
 
+**`shoppingItems[]`** — lines the person added to their shopping list, typed or
+from a recipe's **Add ingredients to the list**: `id`, `text`, `note`, `addedAt`
+(epoch ms).
+
+```json
+{ "shoppingItems": [
+  { "id": "6f1c2a9e-…", "text": "Chicken thigh, 600 g", "note": "skin on", "addedAt": 1764460800000 },
+  { "id": "0b7d4e31-…", "text": "Birthday candles", "addedAt": 1764461000000 }
+] }
+```
+
+`text` is the line as it reads on the list, and nothing parses it: "2 lb
+chicken" is just the text. An item has no nutrition and is never part of a
+plan link, a share to a coach, a total or a macro. `note` is omitted when there
+is none, never `""` or `null`. `id` is written **lowercase**.
+
+**`shoppingNotes[]`** — a note on a line the plan produces rather than one the
+person added: `key`, `text`.
+
+```json
+{ "shoppingNotes": [ { "key": "greek yogurt", "text": "the 0% one" } ] }
+```
+
+`key` is the derived line's key exactly as the list derives it — the item name,
+lowercased and trimmed — never re-normalised by a reader. A note follows its
+line while the plan still produces it, and is kept but not shown when the plan
+stops producing it, so it comes back with the line. A note on an added line is
+that item's own `note`, not a row here.
+
+Both sit under `data` beside `rememberedBarcodes`, are written by all three
+LIFT builds from the release that adds them, and are omitted when empty.
+A reader skips a junk entry rather than failing the file: an item with no `id`
+or with blank `text`, a note with a blank `key` or `text`. A missing or
+unreadable `addedAt` reads as the time of the restore. Restoring **merges
+items by `id`**, compared case-insensitively, and **notes by `key`**; when the
+device and the file both have one, the device's copy wins, and an older file
+never deletes either. A file written before these sections restores unchanged.
+
 Weights are **pounds** and distances **metres**, always, whatever the user sees
 on screen — same rule as the share format, and for the same reason: a file that
 mixed units would be unreadable the moment someone changed the setting. When a
@@ -194,9 +232,11 @@ HealthKit when needed rather than storing them, so they have nothing of their
 own to hand over.
 
 **Shopping-list ticks are absent by design too.** They mark items bought for one
-week's shop, keyed by item name, and restoring last month's ticks would show
-this week's list as already bought. The list itself is not stored anywhere; it
-is derived from `plan[]` and `recipes[]`, so it rebuilds on restore.
+week's shop, keyed by item name (an added line's tick is `added:<lowercase
+id>`), and restoring last month's ticks would show this week's list as already
+bought. The derived list is not stored anywhere; it is derived from `plan[]` and
+`recipes[]`, so it rebuilds on restore. What the person wrote on it is stored,
+and travels: `shoppingItems[]` and `shoppingNotes[]` above.
 
 ## The Coach backup's workouts
 
@@ -305,6 +345,57 @@ the same way it takes the meals, sessions and picks made for them.
 
 Nothing about the client is in it. A sent plan is what the coach wrote and
 sent; the log the client sent back is `clients[].days`, as it always was.
+
+## The Coach backup's shopping list
+
+The Coach file also carries what the coach wrote on each client's shopping
+list, at the **top level** beside its library keys rather than under a `data`
+envelope, with the same two shapes as LIFT's `data.shoppingItems[]` and
+`data.shoppingNotes[]` above plus **`clientId`** on every row, because a
+coach's list is one client's:
+
+```json
+{
+  "shoppingItems": [
+    { "id": "6f1c2a9e-…", "text": "Chicken thigh, 600 g", "note": "skin on",
+      "addedAt": 1764460800000, "clientId": "a1b2c3d4" }
+  ],
+  "shoppingNotes": [
+    { "key": "greek yogurt", "text": "the 0% one", "clientId": "a1b2c3d4" }
+  ]
+}
+```
+
+- **`shoppingItems`** — `id` (written lowercase), `text`, `note` (omitted when
+  none), `addedAt` (epoch ms), `clientId`.
+- **`shoppingNotes`** — `key` (the derived line's key as derived: lowercased,
+  trimmed, never re-normalised), `text`, `clientId`.
+- Each is omitted entirely when there are none. `clientId` is Coach's alone;
+  LIFT never writes it.
+- Junk entries are skipped, never a failed import: an item with no `id` or
+  blank `text`, a note with a blank `key` or `text`. A missing `addedAt` reads
+  as the time of the restore.
+
+**Restoring merges and never deletes** — the library half's rule, not the
+roster's. Items merge by `id`, compared case-insensitively; notes on
+`(key, clientId)`. When the device and the file both have one, the device's copy
+wins, and an older file never deletes an item or a note made since. A file
+written before these keys existed has neither and changes nothing.
+
+A restore then **ends with a sweep**: items, notes and ticks whose client is not
+on the device after the roster is restored are dropped, and so is an `added:`
+tick whose item is gone. Coach builds that replace the roster on restore rely
+on this to keep a list made for nobody out of every later backup; a build that
+merges the roster runs the same sweep. Removing a client takes their items,
+notes and ticks with them, as it takes their meals, sessions, picks and sent
+plans; the removal's confirmation sentence is unchanged.
+
+Ticks are not in the file, for LIFT's reason: they mark one week's shop. An
+added line's tick is `added:<lowercase id>` in the build's own tick store, kept
+per client, so it never ticks a derived line of the same name.
+
+Nothing here reaches a plan link. A note or an added item leaves the link a
+coach sends byte for byte what it was.
 
 ## Unknown sections
 

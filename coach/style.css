@@ -679,7 +679,7 @@ canvas.route {
 
   /* Forms and pickers are read top to bottom; past this they are all line. */
   #recipe-form, #workout-form, #exercise-picker, #picker, #session-picker,
-  #send-one, #rp-panel, #bm-panel, #rl-error, #incoming { max-width: 760px; }
+  #send-one, #shop-add-one, #rp-panel, #bm-panel, #rl-error, #incoming { max-width: 760px; }
 }
 
 @container (min-width: 640px) {
@@ -734,13 +734,10 @@ canvas.route {
   #recipe-list > p, #workout-list > p { grid-column: 1 / -1; }
   #recipe-list > .card { cursor: pointer; }
 
-  #cook-shopping {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-    max-width: 1000px;
-  }
-  #cook-shopping > p { grid-column: 1 / -1; }
+  /* A list is read top to bottom, ticked as it goes: one column, held to a
+     readable width rather than spread into a grid. */
+  #cook-shopping { max-width: 760px; }
+  #shop-client { max-width: 420px; }
 }
 
 /* The week as a week: seven columns once each day gets ~135px. Below that it
@@ -881,6 +878,53 @@ canvas.route {
 
 .roadpicktext { flex: 1; }
 .roadpicktext .muted { font-size: 14px; }
+
+/* The shopping list. A line is its tick and text, as a road pick is, with
+ * Note and (for a line the coach added) Remove beside it, wrapping under it
+ * on a narrow screen. */
+.shopadd { margin-top: 0; align-items: center; }
+.shopadd > input { flex: 1 1 auto; min-width: 0; }
+.shopadd > button { flex: 0 0 auto; }
+#shop-list:empty { display: none; }
+#shop-list > .muted { margin: 0; }
+.shoprow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.shoprow:first-child { border-top: none; padding-top: 0; }
+.shopline {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+  text-transform: none;
+}
+.shopline input[type=checkbox] {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.shoptext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shoptext .muted { font-size: 14px; margin: 2px 0 0; }
+.shoprow.ticked .shopname { text-decoration: line-through; color: var(--muted); }
+.shopactions { display: flex; gap: 8px; flex: 0 0 auto; margin-left: 34px; }
+/* Under the line, lined up with its text rather than its tick. */
+.shoprow input.shopnotefield { flex: 0 0 calc(100% - 34px); width: calc(100% - 34px); margin-left: 34px; }
+@media (min-width: 520px) {
+  .shopactions { margin-left: 0; }
+}
 
 /* Booked -- what the coach sent, beside what the client logged.
  *

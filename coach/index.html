@@ -313,7 +313,33 @@
     <button class="ghost wide" id="picker-cancel">Cancel</button>
   </div>
 
-  <div id="cook-shopping" class="hidden"></div>
+  <!-- One client's list: the lines their planned week needs, and what the
+       coach wrote on it (shopping.js). -->
+  <div id="cook-shopping" class="hidden">
+    <div class="card">
+      <label for="shop-client">Shopping for</label>
+      <select id="shop-client"></select>
+      <p class="muted" id="shop-note"></p>
+    </div>
+    <div id="shop-body">
+      <div class="card">
+        <label for="shop-add-text" class="sronly">Add an item</label>
+        <div class="row shopadd">
+          <input type="text" id="shop-add-text" placeholder="Add an item" autocomplete="off">
+          <button id="shop-add">Add</button>
+        </div>
+      </div>
+      <div class="card" id="shop-list"></div>
+      <div class="card">
+        <button class="ghost wide" id="shop-clear">Clear ticks</button>
+        <p class="muted small">Ticked items you added are removed.</p>
+        <div class="row">
+          <button class="ghost" id="shop-share">Share</button>
+          <button class="ghost" id="shop-print">Print</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="cook-road" class="hidden">
     <div class="card">
@@ -396,6 +422,23 @@
     <button class="ghost" id="send-one-mail">Email it</button>
   </div>
   <button class="ghost wide" id="send-one-cancel">Cancel</button>
+</div>
+
+<!-- "Add ingredients to the list", from a recipe card. -->
+<div id="shop-add-one" class="card hidden">
+  <strong id="shop-add-one-title" tabindex="-1"></strong>
+  <p class="muted">Add ingredients to the list</p>
+  <label for="shop-add-servings">Servings</label>
+  <input type="number" id="shop-add-servings" inputmode="decimal" step="0.5" min="0.5">
+  <div id="shop-add-client-wrap">
+    <label for="shop-add-client">Whose list</label>
+    <select id="shop-add-client"></select>
+  </div>
+  <p class="muted" id="shop-add-for"></p>
+  <div class="row">
+    <button id="shop-add-go">Add</button>
+    <button class="ghost" id="shop-add-cancel">Cancel</button>
+  </div>
 </div>
 
 <!-- ---------------- TRAIN ---------------- -->
@@ -559,6 +602,7 @@
 <script src="plan-log.js"></script>
 <script src="printout.js"></script>
 <script src="dough.js"></script>
+<script src="shopping.js"></script>
 <script src="street-offer.js"></script>
 <script src="map/map.js"></script>
 <script src="app.js"></script>

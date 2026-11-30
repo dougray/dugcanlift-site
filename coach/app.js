@@ -22,6 +22,10 @@ const TRAIN_KEY = { workouts: 'coach.workouts', sessions: 'coach.sessions' };
 // left. Beside the others for the same reason: the backup and the Connect
 // tab's storage note both need every key. See plan-log.js.
 const PLAN_KEY = { sentPlans: 'coach.sentPlans' };
+// What the coach writes on a client's shopping list: items they added, notes,
+// and ticks. Each carries its client, as a planned meal does. See shopping.js.
+const SHOP_KEY = { items: 'coach.shoppingItems', notes: 'coach.shoppingNotes',
+                   ticks: 'coach.shoppingTicks' };
 
 function load(key, fallback) {
   try {
@@ -61,6 +65,19 @@ let settings = load(KEY.settings, { name: '', email: '', unit: null });
  * it records, because the client page reads it and render() can run at module
  * scope before the COOK section is evaluated. */
 let sentPlans = load(PLAN_KEY.sentPlans, []);
+
+/* The shopping list's own rows: items added by hand or from a recipe, notes
+ * on derived lines, and ticks per client. Up here for the reason sentPlans
+ * is: the client removal and the backup read them before COOK is evaluated. */
+let shoppingItems = load(SHOP_KEY.items, []);
+let shoppingNotes = load(SHOP_KEY.notes, []);
+let shoppingTicks = load(SHOP_KEY.ticks, {});
+
+function saveShopping() {
+  save(SHOP_KEY.items, shoppingItems);
+  save(SHOP_KEY.notes, shoppingNotes);
+  save(SHOP_KEY.ticks, shoppingTicks);
+}
 
 const persist = () => save(KEY.clients, clients);
 
@@ -1734,7 +1751,8 @@ function renderConnect() {
     } catch (e) { return []; }
   };
   const keys = [KEY.clients, COOK_KEY.recipes, COOK_KEY.plans, COOK_KEY.roadPicks,
-    TRAIN_KEY.workouts, TRAIN_KEY.sessions, PLAN_KEY.sentPlans];
+    TRAIN_KEY.workouts, TRAIN_KEY.sessions, PLAN_KEY.sentPlans,
+    SHOP_KEY.items, SHOP_KEY.notes];
   const bytes = keys.reduce(
     (total, key) => total + new Blob([localStorage.getItem(key) || '']).size, 0);
   const recipeCount = stored(COOK_KEY.recipes).length;
@@ -1849,6 +1867,13 @@ function saveBackup() {
   const payload = { v: 2, clients, settings, recipes, plans, workouts, sessions,
     roadPicks };
   if (sentPlans.length) payload.sentPlans = sentPlans;
+  // The shopping list's added items and notes, each with its client, left
+  // out when there are none. Ticks are not written: they mark one week's
+  // shop (BACKUP-FORMAT.md).
+  const items = CoachShopping.backupItems(shoppingItems);
+  const notes = CoachShopping.backupNotes(shoppingNotes);
+  if (items) payload.shoppingItems = items;
+  if (notes) payload.shoppingNotes = notes;
   const blob = new Blob([JSON.stringify(payload, null, 1)],
     { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -1911,6 +1936,24 @@ function restoreLibrary(parsed) {
   sentPlans = sent.rows;
   if (sent.added) added.push(`${sent.added} sent plan${sent.added === 1 ? '' : 's'}`);
   save(PLAN_KEY.sentPlans, sentPlans);
+
+  // Shopping items merge by id and notes on (key, clientId), this device's
+  // copy winning both ways, and an older file never deletes either. Then
+  // anything whose client is not on this device goes, with its ticks.
+  const items = CoachShopping.mergeItems(shoppingItems, parsed.shoppingItems, Date.now());
+  const notes = CoachShopping.mergeNotes(shoppingNotes, parsed.shoppingNotes);
+  const swept = CoachShopping.sweep(items.rows, notes.rows, shoppingTicks,
+    clients.map((c) => c.id));
+  // Counted after the sweep, so a row made for a client who is not here is
+  // not reported as restored.
+  const newItems = swept.items.filter((i) => !shoppingItems.includes(i)).length;
+  const newNotes = swept.notes.filter((n) => !shoppingNotes.includes(n)).length;
+  shoppingItems = swept.items;
+  shoppingNotes = swept.notes;
+  shoppingTicks = swept.ticks;
+  saveShopping();
+  if (newItems) added.push(`${newItems} shopping item${newItems === 1 ? '' : 's'}`);
+  if (newNotes) added.push(`${newNotes} shopping note${newNotes === 1 ? '' : 's'}`);
 
   save(COOK_KEY.recipes, recipes);
   save(COOK_KEY.plans, plans);
@@ -2092,7 +2135,8 @@ $('#empty-demo').onclick = () => {
 $('#client-remove').onclick = () => {
   const client = currentClient();
   if (!client) return;
-  const stores = { clients, plans, sessions, roadPicks, sentPlans };
+  const stores = { clients, plans, sessions, roadPicks, sentPlans,
+    shoppingItems, shoppingNotes, shoppingTicks };
   const impact = CoachClientRemoval.impact(client.id, stores);
   if (!impact) return;
   if (!confirm(CoachClientRemoval.confirmationPrompt(impact))) return;
@@ -2103,7 +2147,11 @@ $('#client-remove').onclick = () => {
   sessions = after.sessions;
   roadPicks = after.roadPicks;
   sentPlans = after.sentPlans;
+  shoppingItems = after.shoppingItems;
+  shoppingNotes = after.shoppingNotes;
+  shoppingTicks = after.shoppingTicks;
   persist();
+  saveShopping();
   save(COOK_KEY.plans, plans);
   save(TRAIN_KEY.sessions, sessions);
   save(COOK_KEY.roadPicks, roadPicks);
@@ -2713,6 +2761,18 @@ function renderCookRecipes() {
       printText(r.name, CoachDough.storedRecipeText(r));
     };
     card.appendChild(print);
+
+    // The recipe's ingredients onto a client's shopping list. A list is one
+    // client's, so with no clients there is nowhere to put them.
+    const toList = cookEl('button', 'chip', 'Add ingredients to the list');
+    toList.setAttribute('aria-label', `Add ingredients of ${r.name} to the list`);
+    toList.disabled = !clients.length || !(r.ingredients || []).length;
+    toList.onclick = (event) => {
+      event.stopPropagation();
+      openAddIngredients(r, toList);
+    };
+    card.appendChild(toList);
+    if (!clients.length) card.appendChild(cookEl('p', 'muted small', 'Add a client first.'));
 
     card.onclick = () => openRecipeForm(r.id);
     list.appendChild(card);
@@ -3452,32 +3512,236 @@ function roadPickRow(item, ids, showCategory) {
   return row;
 }
 
-function renderCookShopping() {
-  const wrap = $('#cook-shopping');
-  wrap.innerHTML = '';
+/* The shopping list for one client: the lines their planned week needs,
+ * and what the coach wrote on it -- items added by hand or from a recipe,
+ * a note on any line, a tick on any line. The derived lines come and go with
+ * the plan; the added items and notes stay until the coach removes them. The
+ * rules are shopping.js's; this draws them and saves. */
+let shopNoteOpen = null;
 
-  const mine = plans.filter((p) => p.clientId === planClientId);
-  if (!mine.length) {
-    wrap.appendChild(cookEl('p', 'muted',
-      'Nothing planned for this client, so there is nothing to buy yet.'));
+function renderCookShopping() {
+  const select = $('#shop-client');
+  const body = $('#shop-body');
+  select.innerHTML = '';
+
+  if (!clients.length) {
+    $('#shop-note').textContent =
+      'No clients yet. A shopping list is made for one person, so add a client first.';
+    body.classList.add('hidden');
     return;
   }
+  body.classList.remove('hidden');
+
+  clients.forEach((c) => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    select.appendChild(o);
+  });
+  if (!planClientId || !clients.some((c) => c.id === planClientId)) {
+    planClientId = clients[0].id;
+  }
+  select.value = planClientId;
+  select.onchange = () => { planClientId = select.value; shopNoteOpen = null; renderCook(); };
 
   const client = clients.find((c) => c.id === planClientId);
-  wrap.appendChild(cookEl('p', 'muted',
+  $('#shop-note').textContent =
     `What ${client ? client.name : 'this client'} needs for the week you planned. `
-    + 'It goes with the plan link — you do not have to send this separately.'));
+    + 'It goes with the plan link — you do not have to send this separately. '
+    + 'Items you add and notes stay on this device; share or print the list to pass them on.';
 
-  buildShoppingList(mine, recipeById).forEach((line) => {
-    const card = cookEl('div', 'card');
-    card.appendChild(cookEl('div', null, line.displayName));
-    if (Object.keys(line.amounts).length) {
-      card.appendChild(cookEl('p', 'muted', amountsLabel(line.amounts)));
-    }
-    line.unparsed.forEach((raw) => card.appendChild(cookEl('p', 'muted', raw)));
-    wrap.appendChild(card);
-  });
+  const rows = shoppingRows(planClientId);
+  const list = $('#shop-list');
+  list.innerHTML = '';
+  if (!rows.length) {
+    list.appendChild(cookEl('p', 'muted',
+      'Nothing planned for this client, so there is nothing to buy yet.'));
+  }
+  rows.forEach((row) => list.appendChild(shoppingRow(row)));
+
+  const anyTicked = rows.some((r) => r.checked);
+  $('#shop-clear').disabled = !anyTicked;
+  $('#shop-share').disabled = !rows.length;
+  $('#shop-print').disabled = !rows.length;
 }
+
+/* One client's lines as the screen shows them and the text prints them. */
+function shoppingRows(clientId) {
+  const mine = plans.filter((p) => p.clientId === clientId);
+  return CoachShopping.rows(buildShoppingList(mine, recipeById),
+    shoppingItems, shoppingNotes, shoppingTicks, clientId);
+}
+
+/* A line: the tick, the name with its amounts and note under it, then Note
+ * and, for a line the coach added, Remove. */
+function shoppingRow(row) {
+  const wrap = cookEl('div', 'shoprow' + (row.checked ? ' ticked' : ''));
+  const main = cookEl('label', 'shopline');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = row.checked;
+  box.onchange = () => {
+    shoppingTicks = CoachShopping.setTick(shoppingTicks, planClientId, row.tickKey, box.checked);
+    saveShopping();
+    renderCook();
+  };
+  main.appendChild(box);
+  const text = cookEl('div', 'shoptext');
+  text.appendChild(cookEl('div', 'shopname', row.name));
+  const detail = CoachShopping.detail(row);
+  if (detail) text.appendChild(cookEl('div', 'muted', detail));
+  if (row.note) text.appendChild(cookEl('div', 'muted shopnotetext', row.note));
+  main.appendChild(text);
+  wrap.appendChild(main);
+
+  const actions = cookEl('div', 'shopactions');
+  const noteButton = cookEl('button', 'chip', 'Note');
+  noteButton.setAttribute('aria-label', `Note on ${row.name}`);
+  noteButton.setAttribute('aria-expanded', String(shopNoteOpen === row.tickKey));
+  noteButton.onclick = () => {
+    shopNoteOpen = shopNoteOpen === row.tickKey ? null : row.tickKey;
+    renderCook();
+    if (shopNoteOpen) {
+      const field = document.getElementById('shop-note-field');
+      if (field) field.focus();
+    }
+  };
+  actions.appendChild(noteButton);
+  if (row.added) {
+    const remove = cookEl('button', 'chip', 'Remove');
+    remove.setAttribute('aria-label', `Remove ${row.name}`);
+    remove.onclick = () => {
+      const after = CoachShopping.removeItem(shoppingItems, shoppingTicks, row.id);
+      shoppingItems = after.items;
+      shoppingTicks = after.ticks;
+      if (shopNoteOpen === row.tickKey) shopNoteOpen = null;
+      saveShopping();
+      renderCook();
+    };
+    actions.appendChild(remove);
+  }
+  wrap.appendChild(actions);
+
+  // One note field open at a time. Saved on Enter or on leaving the field; an
+  // empty note removes the note.
+  if (shopNoteOpen === row.tickKey) {
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.id = 'shop-note-field';
+    field.className = 'shopnotefield';
+    field.placeholder = 'Add a note';
+    field.setAttribute('aria-label', `Note on ${row.name}`);
+    field.value = row.note || '';
+    let done = false;
+    const commit = () => {
+      if (done) return;
+      done = true;
+      if (row.added) {
+        shoppingItems = CoachShopping.setItemNote(shoppingItems, row.id, field.value);
+      } else {
+        shoppingNotes = CoachShopping.setNote(shoppingNotes, planClientId, row.tickKey, field.value);
+      }
+      shopNoteOpen = null;
+      saveShopping();
+      renderCook();
+    };
+    field.onkeydown = (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); commit(); }
+      if (event.key === 'Escape') { done = true; shopNoteOpen = null; renderCook(); }
+    };
+    field.onblur = commit;
+    wrap.appendChild(field);
+  }
+  return wrap;
+}
+
+function addTypedShoppingItem() {
+  const field = $('#shop-add-text');
+  const item = CoachShopping.newItem(field.value, planClientId, Date.now(), newId());
+  if (!item || !planClientId) return;
+  shoppingItems = shoppingItems.concat([item]);
+  saveShopping();
+  field.value = '';
+  renderCook();
+  $('#shop-add-text').focus();
+}
+
+$('#shop-add').onclick = addTypedShoppingItem;
+$('#shop-add-text').onkeydown = (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); addTypedShoppingItem(); }
+};
+
+/* Clear ticks, for this client only: unticks their lines and removes the
+ * items they added that were ticked. */
+$('#shop-clear').onclick = () => {
+  const after = CoachShopping.clearTicks(shoppingItems, shoppingTicks, planClientId);
+  shoppingItems = after.items;
+  shoppingTicks = after.ticks;
+  saveShopping();
+  renderCook();
+};
+
+/* The list as text, in the order the screen shows it, notes and ticks
+ * included. Neither is a send, and neither reaches the plan link. */
+$('#shop-share').onclick = () =>
+  shareText(CoachShopping.text(shoppingRows(planClientId)), $('#shop-share'));
+$('#shop-print').onclick = () => {
+  const client = clients.find((c) => c.id === planClientId);
+  printText(`Shopping list${client ? ' - ' + client.name : ''}`,
+    CoachShopping.text(shoppingRows(planClientId)));
+};
+
+/* "Add ingredients to the list" on a recipe card: the recipe at the servings
+ * asked for, through the aggregate the plan's list uses, one added item a
+ * line. It goes to the client Cook is planning for; with none chosen yet, the
+ * panel asks which. */
+let shopAddRecipeId = null;
+
+function openAddIngredients(recipe, opener) {
+  shopAddRecipeId = recipe.id;
+  const panel = $('#shop-add-one');
+  $('#shop-add-one-title').textContent = recipe.name;
+  $('#shop-add-servings').value = recipe.servings > 0 ? recipe.servings : 1;
+
+  const chosen = planClientId && clients.find((c) => c.id === planClientId);
+  const select = $('#shop-add-client');
+  select.innerHTML = '';
+  clients.forEach((c) => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    select.appendChild(o);
+  });
+  $('#shop-add-client-wrap').classList.toggle('hidden', !!chosen);
+  $('#shop-add-for').textContent = chosen ? `Adds to ${chosen.name}'s shopping list.` : '';
+  $('#shop-add-for').classList.toggle('hidden', !chosen);
+  $('#shop-add-go').onclick = () => {
+    const clientId = chosen ? chosen.id : select.value;
+    const servings = parseFloat($('#shop-add-servings').value);
+    if (!clientId || !(servings > 0)) return;
+    const lines = buildRecipeShoppingList(recipeById(shopAddRecipeId), servings);
+    const after = CoachShopping.addLines(shoppingItems, lines, clientId, Date.now(), newId);
+    shoppingItems = after.items;
+    saveShopping();
+    planClientId = clientId;
+    closePanel(panel);
+    // Said on the button that asked, as Share says "Copied".
+    if (opener && opener.isConnected) {
+      const label = opener.textContent;
+      const spoken = opener.getAttribute('aria-label');
+      const message = CoachShopping.addedMessage(after.added);
+      opener.textContent = message;
+      opener.setAttribute('aria-label', message);
+      setTimeout(() => {
+        opener.textContent = label;
+        opener.setAttribute('aria-label', spoken);
+      }, 2000);
+    }
+  };
+  openPanel(panel, $('#shop-add-one-title'));
+}
+
+$('#shop-add-cancel').onclick = () => closePanel($('#shop-add-one'));
 
 /* ---------------- TRAIN ----------------
  *
