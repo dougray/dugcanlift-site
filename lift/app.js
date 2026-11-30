@@ -6444,17 +6444,15 @@ const doughWeightText = () => (servingUnitKey() === 'oz'
   ? doughRoundText(doughOuncesFromGrams(doughState.pieceGrams), 2)
   : doughRoundText(doughState.pieceGrams, 2));
 
-/* An edited yeast figure is converted when the yeast type or fermentation
- * changes, by the same factors the style's own figure goes through: 0.4%
- * instant typed in becomes 1.2% fresh, not 0.4% fresh. */
+/* A new yeast type or fermentation keeps edited water, salt, oil and sugar
+ * and puts the yeast back to the style's figure for the new choice
+ * (dough.js's doughYeastChanged, the rule every build follows). */
 function pickDoughYeast(yeastType, fermentation) {
-  const factor = (t, f) => doughById(DOUGH_YEAST_TYPES, t).factor * doughById(DOUGH_FERMENTATIONS, f).factor;
-  if (doughState.overrides.yeast != null) {
-    doughState.overrides.yeast = doughState.overrides.yeast
-      / factor(doughState.yeastType, doughState.fermentation) * factor(yeastType, fermentation);
-  }
+  const before = doughInput().percents;
   doughState.yeastType = yeastType;
   doughState.fermentation = fermentation;
+  const after = doughYeastChanged(before, doughInput());
+  if (after) doughState.overrides = { ...doughState.overrides, yeast: after.yeast };
   renderDough();
 }
 

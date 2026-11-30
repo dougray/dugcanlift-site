@@ -134,15 +134,31 @@ function doughPercentText(percent, isYeast) {
 function doughEffectivePercents(input) {
   if (input.percents) return { ...input.percents };
   const style = doughById(DOUGH_STYLES, input.style);
-  const type = doughById(DOUGH_YEAST_TYPES, input.yeastType);
-  const ferment = doughById(DOUGH_FERMENTATIONS, input.fermentation);
   return {
     hydration: style.hydration,
     salt: style.salt,
     oil: style.oil,
     sugar: style.sugar,
-    yeast: style.yeast * type.factor * ferment.factor,
+    yeast: doughConvertedYeast(input.style, input.yeastType, input.fermentation),
   };
+}
+
+/* The style's yeast for a yeast type and fermentation: (style yeast x type
+ * factor) x fermentation factor, in that order. */
+function doughConvertedYeast(styleId, yeastTypeId, fermentationId) {
+  return doughById(DOUGH_STYLES, styleId).yeast * doughById(DOUGH_YEAST_TYPES, yeastTypeId).factor
+    * doughById(DOUGH_FERMENTATIONS, fermentationId).factor;
+}
+
+/* Edited percents after the yeast type or fermentation changes, `input`
+ * carrying the new choice. Water, salt, oil and sugar keep their edits; the
+ * yeast goes back to the style's figure converted for the new choice, never an
+ * edited figure carried or scaled across, so every build gives the same yeast
+ * for the same choices (Coach web's doughYeastChanged). Null stays null: an
+ * unedited dough already follows the style. */
+function doughYeastChanged(percents, input) {
+  if (!percents) return null;
+  return { ...percents, yeast: doughConvertedYeast(input.style, input.yeastType, input.fermentation) };
 }
 
 /* A percentage field as typed. Blank reads as 0 -- an oil row cleared to

@@ -8,7 +8,7 @@ const D = new Function(readFileSync('lift/dough.js', 'utf8') + `
 return { DOUGH_STYLES, DOUGH_DIAMETERS, DOUGH_YEAST_TYPES, DOUGH_FERMENTATIONS, DOUGH_STEPS,
   doughRows, doughAmountText, doughPercentText, doughSummary, doughText, doughRecipeTitle,
   doughRecipeLines, doughSteps, doughTotalGrams, doughSuggestedPieceGrams, doughPercentFromField,
-  doughEffectivePercents, doughGramsFromOunces, doughOuncesFromGrams, doughRoundText,
+  doughEffectivePercents, doughConvertedYeast, doughYeastChanged, doughGramsFromOunces, doughOuncesFromGrams, doughRoundText,
   recipeText, shoppingListText };`)();
 
 // The three fixtures are dugcanlift-kit's data/ files, byte for byte, pinned
@@ -77,6 +77,24 @@ test('the dough weighs T whatever the yeast', () => {
       const sum = D.doughRows({ ...base, yeastType, fermentation }).reduce((t, r) => t + r.grams, 0);
       assert.ok(Math.abs(sum - 2550) < 1e-9, `${yeastType}/${fermentation}: ${sum}`);
     }
+  }
+});
+
+test('a new yeast choice keeps edited percents but puts the yeast back to the style\'s', () => {
+  const edited = { hydration: 70, salt: 2.1, oil: 1.5, sugar: 0.5, yeast: 0.4 };
+  const after = D.doughYeastChanged(edited,
+    { style: 'neapolitan', yeastType: 'fresh', fermentation: 'overnight' });
+  assert.deepEqual(after, { hydration: 70, salt: 2.1, oil: 1.5, sugar: 0.5, yeast: 0.3 * 3 * 0.5 });
+  assert.equal(after.yeast, D.doughConvertedYeast('neapolitan', 'fresh', 'overnight'));
+  // Not the edited 0.4 carried across, and not 0.4 scaled by the factors.
+  assert.notEqual(after.yeast, 0.4);
+  assert.notEqual(after.yeast, 0.4 * 3 * 0.5);
+  assert.equal(edited.yeast, 0.4, 'the edited percents are not changed in place');
+  // An unedited dough has nothing to keep and already follows the style.
+  assert.equal(D.doughYeastChanged(null, { style: 'loaf', yeastType: 'activeDry', fermentation: 'coldMulti' }), null);
+  // The style's own yeast is the same figure, multiplied in the same order.
+  for (const c of dough.cases.filter((x) => !x.percents)) {
+    assert.equal(D.doughEffectivePercents(c).yeast, D.doughConvertedYeast(c.style, c.yeastType, c.fermentation), c.id);
   }
 });
 
