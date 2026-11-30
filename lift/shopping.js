@@ -1,0 +1,207 @@
+/* The shopping list you can write on: its rules, with no page in them.
+ *
+ * The list on screen is two things in one: the lines the week's planned meals
+ * produce (derived, never stored, they come and go with the plan) and the
+ * lines a person adds -- typed, or a recipe's ingredients through "Add
+ * ingredients to the list". Added items and notes stay until the person
+ * removes them; a plan change never touches them. Spec: LIFT superproject,
+ * docs/superpowers/specs/2026-11-13-dough-and-shopping-list-design.md section
+ * 1, and the plan's "Shared details, settled 2026-11-30", which every Cook
+ * build follows word for word.
+ *
+ * Kept apart from app.js so node can test it (shopping.test.mjs). It reads
+ * `cookTextAmountsLabel` and `shoppingListText` from dough.js, which loads
+ * first: the screen, the added text and Share/Print all use the one amount
+ * formatter, so a printed list never disagrees with the screen.
+ *
+ * Stored in localStorage (app.js): `lift.shoppingItems`, an array of
+ * {id, text, note?, addedAt}, and `lift.shoppingNotes`, an array of
+ * {key, text} for notes on derived lines. Ticks stay in `lift.shopping`, the
+ * existing check table: a derived line's tick is its key, an added line's is
+ * `added:<lowercase id>`, so two "Spinach" lines tick separately.
+ */
+const LiftShopping = (() => {
+  'use strict';
+
+  const ADDED_PREFIX = 'added:';
+
+  /* Aggregates recipe portions into list lines: each portion is
+   * { recipe, servings }, scaled by servings over the recipe's own serving
+   * count. The plan's list and "Add ingredients to the list" both come through
+   * here, so a recipe added at two servings gives exactly the lines a meal
+   * planned at two servings does -- the kit's ShoppingList.aggregate. An
+   * ingredient marked optional is left off, as the kit leaves it off. Lines
+   * sort by key; an ingredient that never parsed is listed under its raw text,
+   * verbatim, so nothing silently drops off the list. */
+  function aggregate(portions) {
+    const amounts = {}, names = {}, unparsed = {};
+
+    (portions || []).forEach(({ recipe, servings }) => {
+      if (!recipe) return;
+      const factor = servings / (recipe.servings > 0 ? recipe.servings : 1);
+
+      (recipe.ingredients || []).forEach((ing) => {
+        if (!ing || ing.optional === true) return;
+        const name = (ing.item && ing.item.trim()) || ing.rawText || '';
+        const key = name.trim().toLowerCase();
+        if (!key) return;
+        if (!names[key]) names[key] = name;
+
+        if (ing.qty != null && ing.unit) {
+          amounts[key] = amounts[key] || {};
+          amounts[key][ing.unit] = (amounts[key][ing.unit] || 0) + ing.qty * factor;
+        } else {
+          unparsed[key] = unparsed[key] || [];
+          unparsed[key].push(ing.rawText);
+        }
+      });
+    });
+
+    return Object.keys(names).sort().map((key) => ({
+      key,
+      displayName: names[key],
+      amounts: amounts[key] || {},
+      unparsed: unparsed[key] || [],
+    }));
+  }
+
+  /* One recipe at a servings number: what "Add ingredients to the list" adds. */
+  const forRecipe = (recipe, servings) => aggregate([{ recipe, servings }]);
+
+  /* The text an added item is stored as, the kit's addedItemText: "Chicken
+   * thigh, 600 g". A line with no amounts is its name alone, which for a line
+   * that never parsed is the raw text as written. Unparsed text under a parsed
+   * name follows the amounts after " + " ("olive oil, 1 tbsp + olive oil"). */
+  function addedItemText(line) {
+    if (!Object.keys(line.amounts || {}).length) return line.displayName;
+    return `${line.displayName}, ${[cookTextAmountsLabel(line.amounts), ...(line.unparsed || [])].join(' + ')}`;
+  }
+
+  /* The servings stepper: 0.5 at a time, never under 0.5. */
+  const SERVINGS_STEP = 0.5;
+  const SERVINGS_MIN = 0.5;
+  const stepServings = (value, by) => Math.max(SERVINGS_MIN, value + by * SERVINGS_STEP);
+  const startServings = (recipe) => (recipe && recipe.servings >= SERVINGS_MIN ? recipe.servings : 1);
+
+  const idKey = (id) => String(id).toLowerCase();
+  const tickKey = (item) => ADDED_PREFIX + idKey(item.id);
+
+  /* A typed item, or null for an empty field: an empty field adds nothing. */
+  function newItem(text, now, id) {
+    const t = String(text == null ? '' : text).trim();
+    if (!t) return null;
+    return { id: idKey(id), text: t, addedAt: now };
+  }
+
+  /* "Added 1 item to the list", "Added 3 items to the list". */
+  const addedMessage = (n) => `Added ${n === 1 ? '1 item' : `${n} items`} to the list`;
+
+  /* The list as the screen shows it: derived and added lines together, sorted
+   * by lowercased name. On equal names the derived line comes first, then the
+   * added ones by when they were added. Code-unit order, as the kit's Swift
+   * `<` sorts, so every build puts the same line first.
+   *
+   * A row is { kind, tick, name, amounts, unparsed, note, checked } plus `id`
+   * for an added one. A note on a derived line is found by the line's key; a
+   * note whose line the plan no longer makes is not shown, and not deleted. */
+  function rows(derived, items, notes, ticks) {
+    const ticked = new Set(ticks || []);
+    const noteFor = new Map((notes || []).map((n) => [n.key, n.text]));
+    const out = [];
+    (derived || []).forEach((line) => out.push({
+      kind: 'derived',
+      tick: line.key,
+      name: line.displayName,
+      amounts: line.amounts,
+      unparsed: line.unparsed,
+      note: noteFor.get(line.key) || null,
+      checked: ticked.has(line.key),
+      sortName: line.key,
+      addedAt: null,
+    }));
+    (items || []).forEach((item) => out.push({
+      kind: 'added',
+      id: item.id,
+      tick: tickKey(item),
+      name: item.text,
+      amounts: {},
+      unparsed: [],
+      note: item.note || null,
+      checked: ticked.has(tickKey(item)),
+      sortName: item.text.toLowerCase(),
+      addedAt: item.addedAt,
+    }));
+    const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    out.sort((a, b) => cmp(a.sortName, b.sortName)
+      || (a.kind === b.kind ? 0 : a.kind === 'derived' ? -1 : 1)
+      || cmp(a.addedAt || 0, b.addedAt || 0)
+      || cmp(idKey(a.id || ''), idKey(b.id || '')));
+    return out.map(({ sortName, addedAt, ...row }) => row);
+  }
+
+  /* Share and Print: the kit's text, ungrouped (no aisles yet), the lines in
+   * the order the screen shows them, ticks and notes included. */
+  function listText(screenRows) {
+    return shoppingListText([{
+      aisle: null,
+      lines: screenRows.map((r) => ({
+        name: r.name, amounts: r.amounts, unparsed: r.unparsed, checked: r.checked, note: r.note,
+      })),
+    }], false);
+  }
+
+  /* A note on a derived line, by its key. Blank removes it. */
+  function setNote(notes, key, text) {
+    const t = String(text == null ? '' : text).trim();
+    const rest = (notes || []).filter((n) => n.key !== key);
+    return t ? [...rest, { key, text: t }] : rest;
+  }
+
+  /* A note on an added line, which is part of the line. Blank removes it. */
+  function setItemNote(items, id, text) {
+    const t = String(text == null ? '' : text).trim();
+    return (items || []).map((item) => {
+      if (idKey(item.id) !== idKey(id)) return item;
+      const { note, ...rest } = item;
+      return t ? { ...rest, note: t } : rest;
+    });
+  }
+
+  /* Remove: the item and its tick, so a tick never outlives its line. */
+  function removeItem(items, ticks, id) {
+    const gone = ADDED_PREFIX + idKey(id);
+    return {
+      items: (items || []).filter((item) => idKey(item.id) !== idKey(id)),
+      ticks: (ticks || []).filter((k) => k !== gone),
+    };
+  }
+
+  /* Clear ticks: every line unticked, and the added items that were ticked
+   * deleted -- they are bought; there is nothing to come back to. A derived
+   * line cannot be deleted, because the plan makes it, so it is only
+   * unticked. */
+  function clearTicks(items, ticks) {
+    const ticked = new Set(ticks || []);
+    return { items: (items || []).filter((item) => !ticked.has(tickKey(item))), ticks: [] };
+  }
+
+  return {
+    ADDED_PREFIX,
+    SERVINGS_STEP,
+    SERVINGS_MIN,
+    aggregate,
+    forRecipe,
+    addedItemText,
+    stepServings,
+    startServings,
+    tickKey,
+    newItem,
+    addedMessage,
+    rows,
+    listText,
+    setNote,
+    setItemNote,
+    removeItem,
+    clearTicks,
+  };
+})();
