@@ -213,6 +213,10 @@
       <button class="ghost wide" id="bm-done">Done</button>
     </div>
 
+    <div id="recipe-search-wrap">
+      <label for="recipe-search" class="sronly">Search your recipes</label>
+      <input type="search" id="recipe-search" autocomplete="off" placeholder="Search by name or ingredient">
+    </div>
     <div id="recipe-list"></div>
   </div>
 
@@ -318,6 +322,66 @@
       <p class="muted" id="road-note"></p>
     </div>
     <div id="road-body"></div>
+  </div>
+
+  <!-- Baker's percentages for pizza and bread (dough.js). Nothing here is kept
+       or sent until Save as recipe. -->
+  <div id="cook-dough" class="hidden">
+    <div class="card">
+      <label for="dough-style">Style</label>
+      <select id="dough-style"></select>
+
+      <label for="dough-pieces">Pieces</label>
+      <input type="number" id="dough-pieces" inputmode="numeric" min="1" max="24" step="1">
+
+      <div id="dough-diameter-wrap">
+        <label id="dough-diameter-label">Diameter</label>
+        <div class="chips" id="dough-diameter" role="group" aria-labelledby="dough-diameter-label"></div>
+        <p class="muted small">A size sets a suggested piece weight. You can change it.</p>
+      </div>
+
+      <label for="dough-weight" id="dough-weight-label">Piece weight (g)</label>
+      <div class="chips" id="dough-unit"></div>
+      <input type="number" id="dough-weight" inputmode="decimal" min="0">
+
+      <label for="dough-yeast">Yeast</label>
+      <select id="dough-yeast"></select>
+
+      <label for="dough-ferment">Fermentation</label>
+      <select id="dough-ferment"></select>
+
+      <details class="dough-percents" id="dough-percents-box">
+        <summary>Edit percentages</summary>
+        <p class="muted small">Each is a share of the flour's weight, which is
+          100%. A blank field counts as 0.</p>
+        <div class="row">
+          <div><label for="dough-p-hydration">Water %</label><input type="number" id="dough-p-hydration" inputmode="decimal" min="0"></div>
+          <div><label for="dough-p-salt">Salt %</label><input type="number" id="dough-p-salt" inputmode="decimal" min="0"></div>
+        </div>
+        <div class="row">
+          <div><label for="dough-p-oil">Olive oil %</label><input type="number" id="dough-p-oil" inputmode="decimal" min="0"></div>
+          <div><label for="dough-p-sugar">Sugar %</label><input type="number" id="dough-p-sugar" inputmode="decimal" min="0"></div>
+        </div>
+        <div class="row">
+          <div><label for="dough-p-yeast">Yeast %</label><input type="number" id="dough-p-yeast" inputmode="decimal" min="0"></div>
+        </div>
+        <button class="ghost wide" id="dough-p-reset">Use the style's percentages</button>
+      </details>
+    </div>
+
+    <div class="card">
+      <p id="dough-summary"></p>
+      <table class="grid" id="dough-table">
+        <thead><tr><th scope="col">Ingredient</th><th scope="col" id="dough-amount-head">Grams</th><th scope="col">Baker's %</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="muted" id="dough-ferment-line"></p>
+      <button class="wide" id="dough-save">Save as recipe</button>
+      <div class="row">
+        <button class="ghost" id="dough-share">Share</button>
+        <button class="ghost" id="dough-print">Print</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -438,6 +502,27 @@
       </div>
     </div>
 
+    <div class="panel" id="maps-panel">
+      <h2>Maps</h2>
+      <div class="card">
+        <div id="maps-list"></div>
+        <p class="muted small" id="maps-footer"></p>
+        <details class="licenses">
+          <summary>Map licenses</summary>
+          <p class="muted small">Street data is &copy; <b>OpenStreetMap</b>
+            contributors, available under the
+            <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>,
+            and is served by <b>OpenFreeMap</b>.</p>
+          <p class="muted small">The map is drawn by <b>MapLibre</b> GL JS, &copy; 2023 MapLibre
+            contributors, BSD 3-Clause
+            (<a href="map/LICENSE-maplibre.txt" target="_blank">license text</a>).</p>
+          <p class="muted small">Street names are set in <b>Noto Sans</b>, &copy; 2022 The Noto Project
+            Authors, SIL Open Font License 1.1
+            (<a href="map/fonts/OFL.txt" target="_blank">license text</a>).</p>
+        </details>
+      </div>
+    </div>
+
     <div class="panel">
       <h2>This device</h2>
       <div class="card">
@@ -452,8 +537,9 @@
 
 </main>
 
-<!-- The week on paper: filled and shown only while Print or save as PDF is
-     printing (printout.js, style.css "@media print"). -->
+<!-- The week on paper, or a recipe or a dough as text: filled and shown only
+     while one of the Print buttons is printing (printout.js, dough.js,
+     style.css "@media print"). -->
 <div id="printout"></div>
 
 <script src="parser.js"></script>
@@ -472,6 +558,9 @@
 <script src="chart-dates.js"></script>
 <script src="plan-log.js"></script>
 <script src="printout.js"></script>
+<script src="dough.js"></script>
+<script src="street-offer.js"></script>
+<script src="map/map.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

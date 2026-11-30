@@ -216,7 +216,7 @@ label {
   margin: 14px 0 6px;
 }
 
-input[type=text], input[type=number], select {
+input[type=text], input[type=number], input[type=search], select {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
@@ -231,6 +231,10 @@ input[type=text], input[type=number], select {
 /* The client pickers were the only controls left rendering as bare browser
    chrome -- white box, black text -- in an otherwise dark app. `appearance:
    none` takes the native arrow with it, so one is drawn back on. */
+/* Safari draws a search field as its own rounded control unless told not to. */
+input[type=search] { -webkit-appearance: none; appearance: none; }
+#recipe-search-wrap { margin: 12px 0 4px; }
+
 select {
   appearance: none;
   -webkit-appearance: none;
@@ -300,6 +304,17 @@ button:disabled { opacity: 0.4; }
 }
 
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* Cook's five sections. At an iPhone's 375px they fit on one line only with a
+ * little less padding; narrower than that they wrap onto a second line rather
+ * than hide Dough off the edge of a scrolling row. */
+#cook-sections { flex-wrap: wrap; }
+/* Five pizza sizes wrap too: a size scrolled out of sight is one nobody picks. */
+#dough-diameter { flex-wrap: wrap; }
+@media (max-width: 420px) {
+  #cook-sections { gap: 6px; }
+  #cook-sections .chip { padding-left: 10px; padding-right: 10px; }
+}
 
 /* Below the split view this is a phone in a hand between clients, so chips
  * and the Both/L/R segments get the 44px platform minimum. The pill keeps its
@@ -609,6 +624,18 @@ canvas.route {
   box-shadow: inset 0 0 0 1px var(--rule);
   margin: 4px 0 10px;
 }
+.routemap { margin: 4px 0 10px; border-radius: 12px; }
+.routemap canvas.route { margin: 0; }
+.routemap .liftmap { box-shadow: inset 0 0 0 1px var(--rule); }
+.streets-offer:empty { display: none; }
+.streets-sheet { margin: 8px 0 0; }
+.streets-sheet progress { width: 100%; display: block; margin: 6px 0 12px; accent-color: var(--accent); }
+.maps-row { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.maps-row:last-of-type { border-bottom: 0; }
+.maps-row .row { margin-top: 8px; }
+.licenses summary { cursor: pointer; margin-top: 8px; }
+.dough-percents summary { cursor: pointer; margin-top: 16px; font-weight: 600; }
+#dough-summary { margin: 0 0 8px; font-weight: 600; }
 .routeline { display: flex; gap: 8px; font-weight: 700; margin-bottom: 8px; }
 .routeline .muted { margin: 0; font-weight: 600; }
 .stats {
@@ -910,4 +937,8 @@ canvas.route {
   #printout .print-exercise { margin-top: 2pt; padding-left: 12pt; }
   #printout .print-note { font-size: 10pt; color: #555; padding-left: 24pt; }
   #printout .print-day, #printout .print-workout { break-after: avoid; }
+  /* A recipe or a dough: its Share text as it is, one line a line, wrapped
+   * rather than cut off at the margin, and running onto the next page. */
+  #printout .print-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: inherit; font-size: 11pt; line-height: 1.35; }
 }

@@ -1,0 +1,209 @@
+{
+  "about": "Shopping list Share/Print text. Every build's ShoppingListText must give each case's text from its sections. Aisles are given, never matched. Spec: LIFT superproject docs/superpowers/specs/2026-11-13-dough-and-shopping-list-design.md section 1.5. Checked by data/validate-text-cases.mjs; never regenerate it from an app.",
+  "countUnit": "\u0000count",
+  "cases": [
+    {
+      "id": "spec-example",
+      "grouped": true,
+      "sections": [
+        {
+          "aisle": "Produce",
+          "lines": [
+            {
+              "name": "Spinach",
+              "amounts": {
+                "g": 300
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "Lemons",
+              "amounts": {
+                "\u0000count": 2
+              },
+              "unparsed": [],
+              "checked": true,
+              "note": "unwaxed"
+            }
+          ]
+        },
+        {
+          "aisle": "Dairy & eggs",
+          "lines": [
+            {
+              "name": "Greek yogurt",
+              "amounts": {
+                "g": 500
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "aisle": "Other",
+          "lines": [
+            {
+              "name": "Birthday candles",
+              "amounts": {},
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            }
+          ]
+        }
+      ],
+      "text": "Shopping list\nProduce\n  [ ] Spinach, 300 g\n  [x] Lemons, 2\n      note: unwaxed\nDairy & eggs\n  [ ] Greek yogurt, 500 g\nOther\n  [ ] Birthday candles"
+    },
+    {
+      "id": "ungrouped",
+      "grouped": false,
+      "sections": [
+        {
+          "aisle": null,
+          "lines": [
+            {
+              "name": "Birthday candles",
+              "amounts": {},
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "Greek yogurt",
+              "amounts": {
+                "g": 500
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "Lemons",
+              "amounts": {
+                "\u0000count": 2
+              },
+              "unparsed": [],
+              "checked": true,
+              "note": "unwaxed"
+            },
+            {
+              "name": "Spinach",
+              "amounts": {
+                "g": 300
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            }
+          ]
+        }
+      ],
+      "text": "Shopping list\n[ ] Birthday candles\n[ ] Greek yogurt, 500 g\n[x] Lemons, 2\n    note: unwaxed\n[ ] Spinach, 300 g"
+    },
+    {
+      "id": "several-units-and-unparsed",
+      "grouped": false,
+      "sections": [
+        {
+          "aisle": null,
+          "lines": [
+            {
+              "name": "olive oil",
+              "amounts": {
+                "tbsp": 3,
+                "ml": 20
+              },
+              "unparsed": [
+                "a glug of olive oil"
+              ],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "salt",
+              "amounts": {},
+              "unparsed": [
+                "salt to taste"
+              ],
+              "checked": false,
+              "note": null
+            }
+          ]
+        }
+      ],
+      "text": "Shopping list\n[ ] olive oil, 20 ml + 3 tbsp + a glug of olive oil\n[ ] salt, salt to taste"
+    },
+    {
+      "id": "rounding",
+      "grouped": false,
+      "sections": [
+        {
+          "aisle": null,
+          "lines": [
+            {
+              "name": "eggs",
+              "amounts": {
+                "\u0000count": 1.6666666666666665
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "butter",
+              "amounts": {
+                "g": 1.005
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "flour",
+              "amounts": {
+                "g": 416.66666666666663
+              },
+              "unparsed": [],
+              "checked": false,
+              "note": null
+            }
+          ]
+        }
+      ],
+      "text": "Shopping list\n[ ] eggs, 1.67\n[ ] butter, 1.01 g\n[ ] flour, 416.67 g"
+    },
+    {
+      "id": "empty-aisle-skipped",
+      "grouped": true,
+      "sections": [
+        {
+          "aisle": "Produce",
+          "lines": []
+        },
+        {
+          "aisle": "Other",
+          "lines": [
+            {
+              "name": "Birthday candles",
+              "amounts": {},
+              "unparsed": [],
+              "checked": false,
+              "note": "the tall ones"
+            }
+          ]
+        }
+      ],
+      "text": "Shopping list\nOther\n  [ ] Birthday candles\n      note: the tall ones"
+    },
+    {
+      "id": "empty-list",
+      "grouped": false,
+      "sections": [],
+      "text": "Shopping list"
+    }
+  ]
+}
