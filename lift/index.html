@@ -280,7 +280,11 @@
       <div id="rc-detail" class="hidden"></div>
     </div>
 
-    <div id="recipe-list"></div>
+    <!-- Search the library: title or any ingredient line, any case. Nothing
+         is stored, and it clears when the Cook section changes. -->
+    <input type="search" id="recipe-search" autocomplete="off" class="hidden"
+      placeholder="Search your recipes" aria-label="Search your recipes">
+    <div id="recipe-list" aria-live="polite"></div>
   </div>
 
   <!-- recipe editor -->
@@ -365,6 +369,72 @@
 
   <!-- shopping -->
   <div id="cook-shopping" class="hidden"></div>
+
+  <!-- dough: baker's percentages worked out from pieces and piece weight
+       (dough.js, the kit's shared rules). Nothing is kept until Save as
+       recipe, which makes an ordinary recipe. -->
+  <div id="cook-dough" class="hidden">
+    <div class="card" id="dough-form">
+      <label>Style</label>
+      <div class="chips" id="dough-style"></div>
+
+      <div class="row">
+        <div>
+          <label for="dough-pieces">Pieces</label>
+          <input type="number" id="dough-pieces" inputmode="numeric" min="1" max="24" step="1">
+        </div>
+        <div>
+          <label for="dough-weight" id="dough-weight-label">Piece weight (g)</label>
+          <input type="number" id="dough-weight" inputmode="decimal" min="0" step="any">
+        </div>
+      </div>
+      <label>Unit</label>
+      <div class="chips" id="dough-unit"></div>
+
+      <div id="dough-diameter-wrap">
+        <label>Diameter</label>
+        <div class="chips" id="dough-diameter"></div>
+      </div>
+
+      <label>Yeast</label>
+      <div class="chips" id="dough-yeast"></div>
+
+      <label>Fermentation</label>
+      <div class="chips" id="dough-ferment"></div>
+
+      <details class="more" id="dough-more">
+        <summary>Edit percentages</summary>
+        <p class="muted">Of the flour's weight. A blank field counts as 0.</p>
+        <div class="row">
+          <div><label for="dough-p-hydration">Water %</label><input type="number" id="dough-p-hydration" data-field="hydration" inputmode="decimal" min="0" step="any"></div>
+          <div><label for="dough-p-salt">Salt %</label><input type="number" id="dough-p-salt" data-field="salt" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="row">
+          <div><label for="dough-p-yeast">Yeast %</label><input type="number" id="dough-p-yeast" data-field="yeast" inputmode="decimal" min="0" step="any"></div>
+          <div><label for="dough-p-oil">Olive oil %</label><input type="number" id="dough-p-oil" data-field="oil" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="row">
+          <div><label for="dough-p-sugar">Sugar %</label><input type="number" id="dough-p-sugar" data-field="sugar" inputmode="decimal" min="0" step="any"></div>
+          <div></div>
+        </div>
+        <button class="wide ghost hidden" id="dough-reset">Use the style's percentages</button>
+      </details>
+    </div>
+
+    <div class="card" id="dough-result">
+      <strong id="dough-summary"></strong>
+      <table class="doughtable">
+        <thead><tr><th scope="col">Ingredient</th><th scope="col">Amount</th><th scope="col">Baker's %</th></tr></thead>
+        <tbody id="dough-rows"></tbody>
+      </table>
+      <p class="muted" id="dough-ferment-line"></p>
+      <div class="row">
+        <button class="ghost" id="dough-share">Share</button>
+        <button class="ghost" id="dough-print">Print</button>
+      </div>
+      <button class="wide" id="dough-save">Save as recipe</button>
+    </div>
+  </div>
 </section>
 
 <!-- ---------------- CALCULATOR ---------------- -->
@@ -621,6 +691,10 @@
   </div>
 </div>
 
+<!-- What Print prints: a recipe or a dough, as text. Shown only by the print
+     stylesheet, and only while app.js's printText has the page printing it. -->
+<pre id="print-text"></pre>
+
 <script src="nutrients.js"></script>
 <script src="foods.js"></script>
 <script src="food-amount.js"></script>
@@ -641,6 +715,7 @@
 <script src="recipe-import.js"></script>
 <script src="recipe-link.js"></script>
 <script src="recipe-catalog.js"></script>
+<script src="dough.js"></script>
 <script src="app.js"></script>
 <script src="watch-scan.js"></script>
 </body>

@@ -167,7 +167,7 @@ label {
   margin: 14px 0 6px;
 }
 
-input[type=text], input[type=number] {
+input[type=text], input[type=number], input[type=search] {
   width: 100%;
   padding: 12px;
   background: var(--bg);
@@ -542,6 +542,56 @@ button.recipecard { font-size: inherit; line-height: inherit; }
 /* "estimated" after a recipe card's macros: LIFT iPhone draws it in its
    accent text colour, inside the muted line. */
 .estimated-mark { color: var(--accent-text); }
+
+/* A recipe card holds the button that opens the recipe and, under it, Share
+   and Print: the card is the wrapper's, so the button draws no surface of its
+   own and its padding stays the tap target it was. */
+.recipeitem { padding: 0; }
+.recipeitem > button.recipecard { background: none; }
+.recipeactions { display: flex; gap: 8px; padding: 0 16px 16px; }
+.recipeactions button { padding: 8px 16px; min-height: 44px; }
+
+/* The recipe search sits between the actions and the list. */
+#recipe-search { margin-top: 12px; }
+
+/* The dough table: the ingredient, then its amount and baker's percentage,
+   the figures right-aligned in even-width digits so a column reads down. */
+.doughtable { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.doughtable th, .doughtable td { padding: 8px 0; text-align: left; border-top: 1px solid var(--rule); }
+.doughtable thead th {
+  border-top: none;
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.doughtable tbody th { font-weight: 400; }
+.doughtable td, .doughtable thead th + th {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-left: 12px;
+  white-space: nowrap;
+}
+#dough-result .row { margin-top: 4px; }
+/* Every choice in view at a phone's width: a style or a yeast scrolled off the
+   edge of its row is one nobody knows is there. */
+#dough-form .chips { flex-wrap: wrap; padding-bottom: 0; }
+
+/* Print of a recipe or a dough: the text alone, black on white. Hidden on
+   screen always, and in print only while printText has the body printing it,
+   so printing the page from the browser's menu is unchanged. */
+#print-text { display: none; }
+@media print {
+  body.printing-text { display: block; background: #fff; color: #000; }
+  body.printing-text > :not(#print-text) { display: none !important; }
+  body.printing-text > #print-text {
+    display: block;
+    margin: 0;
+    white-space: pre-wrap;
+    font: 12pt/1.5 "Source Sans 3", system-ui, sans-serif;
+    color: #000;
+  }
+}
 
 /* Paste a recipe and the catalogue. A textarea is drawn as the text fields
    are; the recipe form's two had been left to the browser's default. */
@@ -1036,7 +1086,17 @@ label.platerow {
     margin-top: 12px;
   }
   #recipe-list > p { grid-column: 1 / -1; }
-  #recipe-list > .card, #cook-shopping > .card { cursor: pointer; }
+  #cook-shopping > .card { cursor: pointer; }
+  /* Dough: the form and the table side by side, each read top to bottom. */
+  #cook-dough {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    align-items: start;
+    max-width: 1000px;
+  }
+  #cook-dough > .card { min-width: 0; }
+  #dough-save { display: inline-block; width: auto; padding-inline: 28px; }
 
   #cook-shopping {
     display: grid;

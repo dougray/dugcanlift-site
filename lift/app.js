@@ -5354,10 +5354,13 @@ let recipeLinkSource = null;
 
 function renderCook() {
   chips($('#cook-sections'),
-    [{ label: 'Recipes', v: 'recipes' }, { label: 'Plan', v: 'plan' }, { label: 'Shopping', v: 'shopping' }],
+    [{ label: 'Recipes', v: 'recipes' }, { label: 'Plan', v: 'plan' }, { label: 'Shopping', v: 'shopping' },
+      { label: 'Dough', v: 'dough' }],
     (i) => i.v === cookSection,
     (i) => {
       cookSection = i.v;
+      // A search is for the list in front of you, not something to come back to.
+      $('#recipe-search').value = '';
       $('#recipe-form').classList.add('hidden');
       $('#rp-panel').classList.add('hidden');
       $('#rb-panel').classList.add('hidden');
@@ -5369,15 +5372,28 @@ function renderCook() {
   $('#cook-recipes').classList.toggle('hidden', cookSection !== 'recipes');
   $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan');
   $('#cook-shopping').classList.toggle('hidden', cookSection !== 'shopping');
+  $('#cook-dough').classList.toggle('hidden', cookSection !== 'dough');
 
   if (cookSection === 'recipes') renderRecipes();
   if (cookSection === 'plan') renderPlan();
   if (cookSection === 'shopping') renderShopping();
+  if (cookSection === 'dough') renderDough();
+}
+
+/* The recipe list's search: the title or any ingredient line as written,
+ * case-insensitive, a plain substring. No ranking and no fuzzy match: the
+ * list is a person's own, and their own words are what they will type. */
+function recipeMatchesQuery(recipe, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  if (String(recipe.name || '').toLowerCase().includes(q)) return true;
+  return (recipe.ingredients || []).some((i) => String(i.rawText || '').toLowerCase().includes(q));
 }
 
 function renderRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
+  $('#recipe-search').classList.toggle('hidden', !recipes.length);
 
   if (!recipes.length) {
     list.appendChild(el('p', 'muted',
@@ -5385,12 +5401,22 @@ function renderRecipes() {
     return;
   }
 
-  [...recipes].sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+  const query = $('#recipe-search').value;
+  const shown = recipes.filter((r) => recipeMatchesQuery(r, query));
+  if (!shown.length) {
+    list.appendChild(el('p', 'muted', `No recipes match \u201c${query.trim()}\u201d.`));
+    return;
+  }
+
+  shown.sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+    // The card holds the recipe's button and its Share and Print, which a
+    // button cannot: one button inside another is not valid HTML.
+    const item = el('div', 'card recipeitem');
     // A real button, drawn as the card it is (button.linkcard, as the Last
     // route card): a clickable div left keyboard and switch users with no way
     // to open, edit or delete a recipe. The muted lines are divs, not <p>s,
     // because a button holds phrasing content only.
-    const card = el('button', 'card linkcard recipecard');
+    const card = el('button', 'linkcard recipecard');
     card.type = 'button';
     const head = el('div', 'statline');
     head.appendChild(el('strong', null, r.name));
@@ -5418,9 +5444,80 @@ function renderRecipes() {
     }
 
     card.onclick = () => openRecipeForm(r.id);
-    list.appendChild(card);
+    item.appendChild(card);
+
+    const actions = el('div', 'recipeactions');
+    const share = el('button', 'ghost', 'Share');
+    share.type = 'button';
+    share.setAttribute('aria-label', `Share ${r.name}`);
+    share.onclick = () => shareText(recipeShareText(r), share);
+    const print = el('button', 'ghost', 'Print');
+    print.type = 'button';
+    print.setAttribute('aria-label', `Print ${r.name}`);
+    print.onclick = () => printText(recipeShareText(r));
+    actions.appendChild(share);
+    actions.appendChild(print);
+    item.appendChild(actions);
+    list.appendChild(item);
   });
 }
+
+// Only the list: a full render would redraw nothing else, and the field keeps
+// its focus and caret.
+$('#recipe-search').addEventListener('input', () => renderRecipes());
+
+/* A recipe as Share and Print give it: dough.js's recipeText, the kit's words.
+ * The per-serving line needs all four macros as numbers; anything less is
+ * "macros not set" there, as it is on the card. */
+function recipeShareText(r) {
+  const n = r.nutritionPerServing;
+  const macros = n && ['calories', 'proteinG', 'carbsG', 'fatG'].every((k) => Number.isFinite(n[k])) ? n : null;
+  return recipeText({
+    title: r.name,
+    servings: r.servings,
+    ingredients: (r.ingredients || []).map((i) => i.rawText),
+    steps: r.steps || [],
+    perServing: macros,
+  });
+}
+
+/* Share is the system share sheet where the browser has one. Without it, or
+ * when it refuses, the text goes to the clipboard and the button says so for
+ * a moment -- the bookmarklet panel's Copy does the same. Closing the sheet
+ * is not a failure and copies nothing. */
+async function shareText(text, button) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  const label = button.textContent;
+  let said = 'Copy failed';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      said = 'Copied';
+    } catch (e) { /* said stays the failure */ }
+  }
+  button.textContent = said;
+  setTimeout(() => { button.textContent = label; }, 2000);
+}
+
+/* Print puts the text in #print-text and prints that alone (style.css's print
+ * rule, keyed on the body's class), so the page's own print from the browser
+ * menu is unchanged. */
+function printText(text) {
+  $('#print-text').textContent = text;
+  document.body.classList.add('printing-text');
+  window.print();
+}
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing-text');
+  $('#print-text').textContent = '';
+});
 
 const RECIPE_DETAIL_INPUTS = { saturatedFatG: '#r-sat', sugarG: '#r-sugar', sodiumMg: '#r-sodium' };
 
@@ -5594,9 +5691,11 @@ function storeRecipe(fields, ingredientText, id) {
   if (id) {
     recipes = recipes.map((r) => (r.id === id ? { ...r, ...body } : r));
   } else {
-    recipes.push({ id: uid(), importedAt: Date.now(), ...body });
+    id = uid();
+    recipes.push({ id, importedAt: Date.now(), ...body });
   }
   save(KEY.recipes, recipes);
+  return id;
 }
 
 /* Paste a recipe. Coach web's flow (coach/app.js), on this form.
@@ -6289,6 +6388,218 @@ function renderShopping() {
     wrap.appendChild(clear);
   }
 }
+
+/* ---------------- COOK: dough ----------------
+ *
+ * Baker's percentages from a piece count and a piece weight. The maths, the
+ * table's rounding and every word are dough.js's, the kit's shared rules, so
+ * this build says what LIFT iPhone and Coach say for the same dough. The state
+ * is in memory only and starts at Neapolitan's defaults: it is a calculator,
+ * and nothing is kept until Save as recipe makes an ordinary recipe.
+ *
+ * Weights are held in grams and shown in the recipe weight unit (the
+ * person's grams-or-ounces preference, the recipe form's chips), so switching
+ * converts the shown number and never relabels it. Percentages edited by hand
+ * replace only the fields edited; the rest still follow the style. */
+const doughState = (() => {
+  const style = DOUGH_STYLES[0];
+  return {
+    style: style.id,
+    pieces: style.defaultPieces,
+    pieceGrams: style.defaultPieceGrams,
+    diameter: style.defaultDiameter,
+    yeastType: 'instant',
+    fermentation: 'sameDay',
+    overrides: {},
+  };
+})();
+
+const DOUGH_PERCENT_FIELDS = ['hydration', 'salt', 'yeast', 'oil', 'sugar'];
+
+/* The input dough.js reads. Untouched, percents is null and the style's own
+ * figures are used exactly; with any field edited, all five are given. */
+function doughInput() {
+  const input = {
+    style: doughState.style,
+    pieces: doughState.pieces,
+    pieceGrams: doughState.pieceGrams,
+    yeastType: doughState.yeastType,
+    fermentation: doughState.fermentation,
+    percents: null,
+  };
+  if (Object.keys(doughState.overrides).length) {
+    input.percents = { ...doughEffectivePercents(input), ...doughState.overrides };
+  }
+  return input;
+}
+
+/* A field the person is typing in is left alone: rewriting it mid-word would
+ * move the caret and undo what they typed. */
+function setDoughField(selector, text) {
+  const field = $(selector);
+  if (document.activeElement !== field) field.value = text;
+}
+
+const doughWeightText = () => (servingUnitKey() === 'oz'
+  ? doughRoundText(doughOuncesFromGrams(doughState.pieceGrams), 2)
+  : doughRoundText(doughState.pieceGrams, 2));
+
+/* An edited yeast figure is converted when the yeast type or fermentation
+ * changes, by the same factors the style's own figure goes through: 0.4%
+ * instant typed in becomes 1.2% fresh, not 0.4% fresh. */
+function pickDoughYeast(yeastType, fermentation) {
+  const factor = (t, f) => doughById(DOUGH_YEAST_TYPES, t).factor * doughById(DOUGH_FERMENTATIONS, f).factor;
+  if (doughState.overrides.yeast != null) {
+    doughState.overrides.yeast = doughState.overrides.yeast
+      / factor(doughState.yeastType, doughState.fermentation) * factor(yeastType, fermentation);
+  }
+  doughState.yeastType = yeastType;
+  doughState.fermentation = fermentation;
+  renderDough();
+}
+
+function renderDough() {
+  const style = doughById(DOUGH_STYLES, doughState.style);
+  const unit = servingUnitKey();
+
+  chips($('#dough-style'), DOUGH_STYLES.map((x) => ({ label: x.name, v: x.id })),
+    (i) => i.v === doughState.style,
+    (i) => {
+      // A style seeds everything, as picking it on the iPhone does.
+      const next = doughById(DOUGH_STYLES, i.v);
+      Object.assign(doughState, {
+        style: next.id,
+        pieces: next.defaultPieces,
+        pieceGrams: next.defaultPieceGrams,
+        diameter: next.defaultDiameter,
+        overrides: {},
+      });
+      renderDough();
+    });
+
+  chips($('#dough-unit'),
+    [{ label: 'Grams', u: 'grams' }, { label: 'Ounces', u: 'ounces' }],
+    (i) => i.u === (settings.servingUnit || 'grams'),
+    (i) => {
+      settings.servingUnit = i.u;
+      save(KEY.settings, settings);
+      renderDough();
+    });
+
+  $('#dough-diameter-wrap').classList.toggle('hidden', !style.pizza);
+  if (style.pizza) {
+    chips($('#dough-diameter'), DOUGH_DIAMETERS.map((d) => ({ label: `${d} in`, d })),
+      (i) => i.d === doughState.diameter,
+      (i) => {
+        doughState.diameter = i.d;
+        doughState.pieceGrams = doughSuggestedPieceGrams(style, i.d);
+        renderDough();
+      });
+  }
+
+  chips($('#dough-yeast'), DOUGH_YEAST_TYPES.map((y) => ({ label: y.name, v: y.id })),
+    (i) => i.v === doughState.yeastType,
+    (i) => pickDoughYeast(i.v, doughState.fermentation));
+
+  chips($('#dough-ferment'), DOUGH_FERMENTATIONS.map((f) => ({ label: f.name, v: f.id })),
+    (i) => i.v === doughState.fermentation,
+    (i) => pickDoughYeast(doughState.yeastType, i.v));
+
+  setDoughField('#dough-pieces', String(doughState.pieces));
+  setDoughField('#dough-weight', doughWeightText());
+  $('#dough-weight-label').textContent = `Piece weight (${unit})`;
+
+  renderDoughResult();
+}
+
+/* What follows from the inputs: the percentage fields, the summary, the table.
+ * Typing calls this alone, so the chips are not redrawn under the caret. */
+function renderDoughResult() {
+  const input = doughInput();
+  const unit = servingUnitKey();
+  const percents = doughEffectivePercents(input);
+
+  DOUGH_PERCENT_FIELDS.forEach((field) => {
+    setDoughField(`#dough-p-${field}`, doughRoundText(percents[field], 5));
+  });
+  $('#dough-reset').classList.toggle('hidden', !Object.keys(doughState.overrides).length);
+
+  $('#dough-summary').textContent = doughSummary(input, unit);
+  const body = $('#dough-rows');
+  body.innerHTML = '';
+  doughRows(input).forEach((r) => {
+    const tr = el('tr');
+    tr.appendChild(el('th', null, r.name)).scope = 'row';
+    tr.appendChild(el('td', null, doughAmountText(r.grams, unit, r.isYeast)));
+    tr.appendChild(el('td', null, doughPercentText(r.percent, r.isYeast)));
+    body.appendChild(tr);
+  });
+  $('#dough-ferment-line').textContent = doughById(DOUGH_FERMENTATIONS, input.fermentation).line;
+}
+
+/* Pieces are a whole number from 1 to 24 and a weight is above zero. Anything
+ * else typed leaves the last good figure in the table, and the field shows
+ * that figure again when it is left. */
+$('#dough-pieces').addEventListener('input', (e) => {
+  const n = Number(e.target.value);
+  if (!Number.isInteger(n) || n < 1 || n > DOUGH_MAX_PIECES) return;
+  doughState.pieces = n;
+  renderDoughResult();
+});
+$('#dough-pieces').addEventListener('change', (e) => { e.target.value = String(doughState.pieces); });
+
+$('#dough-weight').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  if (e.target.value.trim() === '' || !Number.isFinite(v) || v <= 0) return;
+  doughState.pieceGrams = servingUnitKey() === 'oz' ? doughGramsFromOunces(v) : v;
+  // A weight typed by hand is no longer the diameter's suggestion.
+  if (doughState.diameter != null) {
+    doughState.diameter = null;
+    renderDough();
+  } else {
+    renderDoughResult();
+  }
+});
+$('#dough-weight').addEventListener('change', (e) => { e.target.value = doughWeightText(); });
+
+DOUGH_PERCENT_FIELDS.forEach((field) => {
+  const input = $(`#dough-p-${field}`);
+  input.addEventListener('input', () => {
+    doughState.overrides[field] = doughPercentFromField(input.value);
+    renderDoughResult();
+  });
+  // A blank field reads as 0, and says so once it is left.
+  input.addEventListener('change', () => {
+    input.value = doughRoundText(doughEffectivePercents(doughInput())[field], 5);
+  });
+});
+
+$('#dough-reset').onclick = () => {
+  doughState.overrides = {};
+  renderDough();
+};
+
+$('#dough-share').onclick = () => shareText(doughText(doughInput(), servingUnitKey()), $('#dough-share'));
+$('#dough-print').onclick = () => printText(doughText(doughInput(), servingUnitKey()));
+
+/* Save as recipe goes through storeRecipe, the recipe form's own Save, so
+ * every line is read by parseIngredient as a typed line is. Then the form
+ * opens on it, where the flour can be looked up and costed: the dough carries
+ * no nutrition of its own, and no flour is assumed. */
+$('#dough-save').onclick = () => {
+  const input = doughInput();
+  const id = storeRecipe({
+    name: doughRecipeTitle(input, servingUnitKey()),
+    servings: input.pieces,
+    steps: doughSteps(input),
+    nutritionPerServing: null,
+    totalWeightGrams: doughTotalGrams(input),
+  }, doughRecipeLines(input).join('\n'), null);
+  cookSection = 'recipes';
+  $('#recipe-search').value = '';
+  render();
+  openRecipeForm(id);
+};
 
 /* ---------------- incoming plan ----------------
  *

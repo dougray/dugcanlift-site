@@ -1,0 +1,998 @@
+{
+  "about": "The Dough tool's shared table and cases. Every build's DoughStyles must equal styles/diameters/yeastTypes/fermentations/steps, and every build's formula must give each case's expect. Spec: LIFT superproject docs/superpowers/specs/2026-11-13-dough-and-shopping-list-design.md section 2. Checked by data/validate-dough-cases.mjs; never regenerate it from an app.",
+  "styles": [
+    {
+      "id": "neapolitan",
+      "name": "Neapolitan",
+      "pizza": true,
+      "hydration": 62,
+      "salt": 2.8,
+      "oil": 0,
+      "sugar": 0,
+      "yeast": 0.3,
+      "gramsPerSquareInch": 2.2,
+      "defaultPieces": 4,
+      "defaultDiameter": 12,
+      "defaultPieceGrams": 249
+    },
+    {
+      "id": "newYork",
+      "name": "New York",
+      "pizza": true,
+      "hydration": 62,
+      "salt": 2.5,
+      "oil": 3,
+      "sugar": 2,
+      "yeast": 0.5,
+      "gramsPerSquareInch": 2.5,
+      "defaultPieces": 3,
+      "defaultDiameter": 16,
+      "defaultPieceGrams": 503
+    },
+    {
+      "id": "thinCrispy",
+      "name": "Thin and crispy",
+      "pizza": true,
+      "hydration": 55,
+      "salt": 2,
+      "oil": 3,
+      "sugar": 1,
+      "yeast": 0.6,
+      "gramsPerSquareInch": 1.8,
+      "defaultPieces": 4,
+      "defaultDiameter": 12,
+      "defaultPieceGrams": 204
+    },
+    {
+      "id": "pan",
+      "name": "Pan / Sicilian",
+      "pizza": false,
+      "hydration": 72,
+      "salt": 2.2,
+      "oil": 4,
+      "sugar": 0,
+      "yeast": 0.7,
+      "gramsPerSquareInch": null,
+      "defaultPieces": 1,
+      "defaultDiameter": null,
+      "defaultPieceGrams": 900
+    },
+    {
+      "id": "loaf",
+      "name": "Sandwich loaf",
+      "pizza": false,
+      "hydration": 65,
+      "salt": 2,
+      "oil": 3,
+      "sugar": 4,
+      "yeast": 1,
+      "gramsPerSquareInch": null,
+      "defaultPieces": 1,
+      "defaultDiameter": null,
+      "defaultPieceGrams": 900
+    }
+  ],
+  "diameters": [
+    10,
+    12,
+    14,
+    16,
+    18
+  ],
+  "yeastTypes": [
+    {
+      "id": "instant",
+      "name": "Instant dry yeast",
+      "ingredient": "instant dry yeast",
+      "factor": 1
+    },
+    {
+      "id": "activeDry",
+      "name": "Active dry yeast",
+      "ingredient": "active dry yeast",
+      "factor": 1.25
+    },
+    {
+      "id": "fresh",
+      "name": "Fresh yeast",
+      "ingredient": "fresh yeast",
+      "factor": 3
+    }
+  ],
+  "fermentations": [
+    {
+      "id": "sameDay",
+      "name": "Same day",
+      "factor": 1,
+      "line": "Fermentation: same day, about 8 hours",
+      "step": "Cover and leave at room temperature for about 8 hours."
+    },
+    {
+      "id": "overnight",
+      "name": "Overnight",
+      "factor": 0.5,
+      "line": "Fermentation: overnight in the fridge, about 24 hours",
+      "step": "Cover and refrigerate for about 24 hours, then let it come to room temperature."
+    },
+    {
+      "id": "coldMulti",
+      "name": "Two to three days",
+      "factor": 0.25,
+      "line": "Fermentation: in the fridge for two to three days",
+      "step": "Cover and refrigerate for two to three days, then let it come to room temperature."
+    }
+  ],
+  "steps": {
+    "mix": "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+    "knead": "Add the rest of the ingredients and knead until smooth.",
+    "divide": "Divide into {n} pieces and shape each one.",
+    "divideOne": "Shape the dough.",
+    "bake": "Shape and bake."
+  },
+  "cases": [
+    {
+      "id": "spec-example",
+      "style": "neapolitan",
+      "pieces": 6,
+      "pieceGrams": 425,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 2550,
+        "summary": "6 pieces · 425 g each · 2,550 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "1,545 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "958 g",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "43 g",
+            "percent": "2.8%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "4.6 g",
+            "percent": "0.3%"
+          }
+        ],
+        "text": "Neapolitan dough, 6 × 425 g\n6 pieces · 425 g each · 2,550 g of dough\nFlour 1,545 g · 100%\nWater 958 g · 62%\nSalt 43 g · 2.8%\nInstant dry yeast 4.6 g · 0.3%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "Neapolitan dough, 6 × 425 g",
+          "servings": 6,
+          "totalWeightGrams": 2550,
+          "lines": [
+            "1545 g bread flour",
+            "958 g water",
+            "43 g salt",
+            "4.6 g instant dry yeast"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 6 pieces and shape each one.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "neapolitan-defaults",
+      "style": "neapolitan",
+      "pieces": 4,
+      "pieceGrams": 249,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 996,
+        "summary": "4 pieces · 249 g each · 996 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "603 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "374 g",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "17 g",
+            "percent": "2.8%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "1.8 g",
+            "percent": "0.3%"
+          }
+        ],
+        "text": "Neapolitan dough, 4 × 249 g\n4 pieces · 249 g each · 996 g of dough\nFlour 603 g · 100%\nWater 374 g · 62%\nSalt 17 g · 2.8%\nInstant dry yeast 1.8 g · 0.3%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "Neapolitan dough, 4 × 249 g",
+          "servings": 4,
+          "totalWeightGrams": 996,
+          "lines": [
+            "603 g bread flour",
+            "374 g water",
+            "17 g salt",
+            "1.8 g instant dry yeast"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 4 pieces and shape each one.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "new-york-defaults",
+      "style": "newYork",
+      "pieces": 3,
+      "pieceGrams": 503,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 1509,
+        "summary": "3 pieces · 503 g each · 1,509 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "888 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "550 g",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "22 g",
+            "percent": "2.5%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "4.4 g",
+            "percent": "0.5%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "27 g",
+            "percent": "3%"
+          },
+          {
+            "name": "Sugar",
+            "amount": "18 g",
+            "percent": "2%"
+          }
+        ],
+        "text": "New York dough, 3 × 503 g\n3 pieces · 503 g each · 1,509 g of dough\nFlour 888 g · 100%\nWater 550 g · 62%\nSalt 22 g · 2.5%\nInstant dry yeast 4.4 g · 0.5%\nOlive oil 27 g · 3%\nSugar 18 g · 2%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "New York dough, 3 × 503 g",
+          "servings": 3,
+          "totalWeightGrams": 1509,
+          "lines": [
+            "888 g bread flour",
+            "550 g water",
+            "22 g salt",
+            "4.4 g instant dry yeast",
+            "27 g olive oil",
+            "18 g sugar"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 3 pieces and shape each one.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "thin-crispy-defaults",
+      "style": "thinCrispy",
+      "pieces": 4,
+      "pieceGrams": 204,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 816,
+        "summary": "4 pieces · 204 g each · 816 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "505 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "278 g",
+            "percent": "55%"
+          },
+          {
+            "name": "Salt",
+            "amount": "10 g",
+            "percent": "2%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "3 g",
+            "percent": "0.6%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "15 g",
+            "percent": "3%"
+          },
+          {
+            "name": "Sugar",
+            "amount": "5 g",
+            "percent": "1%"
+          }
+        ],
+        "text": "Thin and crispy dough, 4 × 204 g\n4 pieces · 204 g each · 816 g of dough\nFlour 505 g · 100%\nWater 278 g · 55%\nSalt 10 g · 2%\nInstant dry yeast 3 g · 0.6%\nOlive oil 15 g · 3%\nSugar 5 g · 1%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "Thin and crispy dough, 4 × 204 g",
+          "servings": 4,
+          "totalWeightGrams": 816,
+          "lines": [
+            "505 g bread flour",
+            "278 g water",
+            "10 g salt",
+            "3 g instant dry yeast",
+            "15 g olive oil",
+            "5 g sugar"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 4 pieces and shape each one.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "pan-defaults",
+      "style": "pan",
+      "pieces": 1,
+      "pieceGrams": 900,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 900,
+        "summary": "1 piece · 900 g each · 900 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "503 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "362 g",
+            "percent": "72%"
+          },
+          {
+            "name": "Salt",
+            "amount": "11 g",
+            "percent": "2.2%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "3.5 g",
+            "percent": "0.7%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "20 g",
+            "percent": "4%"
+          }
+        ],
+        "text": "Pan / Sicilian dough, 1 × 900 g\n1 piece · 900 g each · 900 g of dough\nFlour 503 g · 100%\nWater 362 g · 72%\nSalt 11 g · 2.2%\nInstant dry yeast 3.5 g · 0.7%\nOlive oil 20 g · 4%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "Pan / Sicilian dough, 1 × 900 g",
+          "servings": 1,
+          "totalWeightGrams": 900,
+          "lines": [
+            "503 g bread flour",
+            "362 g water",
+            "11 g salt",
+            "3.5 g instant dry yeast",
+            "20 g olive oil"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Shape the dough.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "loaf-defaults",
+      "style": "loaf",
+      "pieces": 1,
+      "pieceGrams": 900,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 900,
+        "summary": "1 piece · 900 g each · 900 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "514 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "334 g",
+            "percent": "65%"
+          },
+          {
+            "name": "Salt",
+            "amount": "10 g",
+            "percent": "2%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "5.1 g",
+            "percent": "1%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "15 g",
+            "percent": "3%"
+          },
+          {
+            "name": "Sugar",
+            "amount": "21 g",
+            "percent": "4%"
+          }
+        ],
+        "text": "Sandwich loaf dough, 1 × 900 g\n1 piece · 900 g each · 900 g of dough\nFlour 514 g · 100%\nWater 334 g · 65%\nSalt 10 g · 2%\nInstant dry yeast 5.1 g · 1%\nOlive oil 15 g · 3%\nSugar 21 g · 4%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "Sandwich loaf dough, 1 × 900 g",
+          "servings": 1,
+          "totalWeightGrams": 900,
+          "lines": [
+            "514 g bread flour",
+            "334 g water",
+            "10 g salt",
+            "5.1 g instant dry yeast",
+            "15 g olive oil",
+            "21 g sugar"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Shape the dough.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "one-piece",
+      "style": "newYork",
+      "pieces": 1,
+      "pieceGrams": 280,
+      "unit": "g",
+      "yeastType": "activeDry",
+      "fermentation": "sameDay",
+      "percents": null,
+      "expect": {
+        "totalGrams": 280,
+        "summary": "1 piece · 280 g each · 280 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "165 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "102 g",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "4 g",
+            "percent": "2.5%"
+          },
+          {
+            "name": "Active dry yeast",
+            "amount": "1 g",
+            "percent": "0.63%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "5 g",
+            "percent": "3%"
+          },
+          {
+            "name": "Sugar",
+            "amount": "3 g",
+            "percent": "2%"
+          }
+        ],
+        "text": "New York dough, 1 × 280 g\n1 piece · 280 g each · 280 g of dough\nFlour 165 g · 100%\nWater 102 g · 62%\nSalt 4 g · 2.5%\nActive dry yeast 1 g · 0.63%\nOlive oil 5 g · 3%\nSugar 3 g · 2%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "New York dough, 1 × 280 g",
+          "servings": 1,
+          "totalWeightGrams": 280,
+          "lines": [
+            "165 g bread flour",
+            "102 g water",
+            "4 g salt",
+            "1 g active dry yeast",
+            "5 g olive oil",
+            "3 g sugar"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Shape the dough.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "max-pieces",
+      "style": "neapolitan",
+      "pieces": 24,
+      "pieceGrams": 250,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "coldMulti",
+      "percents": null,
+      "expect": {
+        "totalGrams": 6000,
+        "summary": "24 pieces · 250 g each · 6,000 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "3,639 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "2,256 g",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "102 g",
+            "percent": "2.8%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "2.7 g",
+            "percent": "0.08%"
+          }
+        ],
+        "text": "Neapolitan dough, 24 × 250 g\n24 pieces · 250 g each · 6,000 g of dough\nFlour 3,639 g · 100%\nWater 2,256 g · 62%\nSalt 102 g · 2.8%\nInstant dry yeast 2.7 g · 0.08%\nFermentation: in the fridge for two to three days",
+        "recipe": {
+          "title": "Neapolitan dough, 24 × 250 g",
+          "servings": 24,
+          "totalWeightGrams": 6000,
+          "lines": [
+            "3639 g bread flour",
+            "2256 g water",
+            "102 g salt",
+            "2.7 g instant dry yeast"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 24 pieces and shape each one.",
+            "Cover and refrigerate for two to three days, then let it come to room temperature.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "fresh-overnight",
+      "style": "neapolitan",
+      "pieces": 6,
+      "pieceGrams": 425,
+      "unit": "g",
+      "yeastType": "fresh",
+      "fermentation": "overnight",
+      "percents": null,
+      "expect": {
+        "totalGrams": 2550,
+        "summary": "6 pieces · 425 g each · 2,550 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "1,543 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "957 g",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "43 g",
+            "percent": "2.8%"
+          },
+          {
+            "name": "Fresh yeast",
+            "amount": "6.9 g",
+            "percent": "0.45%"
+          }
+        ],
+        "text": "Neapolitan dough, 6 × 425 g\n6 pieces · 425 g each · 2,550 g of dough\nFlour 1,543 g · 100%\nWater 957 g · 62%\nSalt 43 g · 2.8%\nFresh yeast 6.9 g · 0.45%\nFermentation: overnight in the fridge, about 24 hours",
+        "recipe": {
+          "title": "Neapolitan dough, 6 × 425 g",
+          "servings": 6,
+          "totalWeightGrams": 2550,
+          "lines": [
+            "1543 g bread flour",
+            "957 g water",
+            "43 g salt",
+            "6.9 g fresh yeast"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 6 pieces and shape each one.",
+            "Cover and refrigerate for about 24 hours, then let it come to room temperature.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ounces",
+      "style": "newYork",
+      "pieces": 2,
+      "pieceGrams": 396.89332375,
+      "unit": "oz",
+      "yeastType": "instant",
+      "fermentation": "overnight",
+      "percents": null,
+      "expect": {
+        "totalGrams": 793.79,
+        "summary": "2 pieces · 14 oz each · 28 oz of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "16.49 oz",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "10.23 oz",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "0.41 oz",
+            "percent": "2.5%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "0.04 oz",
+            "percent": "0.25%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "0.49 oz",
+            "percent": "3%"
+          },
+          {
+            "name": "Sugar",
+            "amount": "0.33 oz",
+            "percent": "2%"
+          }
+        ],
+        "text": "New York dough, 2 × 14 oz\n2 pieces · 14 oz each · 28 oz of dough\nFlour 16.49 oz · 100%\nWater 10.23 oz · 62%\nSalt 0.41 oz · 2.5%\nInstant dry yeast 0.04 oz · 0.25%\nOlive oil 0.49 oz · 3%\nSugar 0.33 oz · 2%\nFermentation: overnight in the fridge, about 24 hours",
+        "recipe": {
+          "title": "New York dough, 2 × 14 oz",
+          "servings": 2,
+          "totalWeightGrams": 793.7866475,
+          "lines": [
+            "468 g bread flour",
+            "290 g water",
+            "12 g salt",
+            "1.2 g instant dry yeast",
+            "14 g olive oil",
+            "9 g sugar"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 2 pieces and shape each one.",
+            "Cover and refrigerate for about 24 hours, then let it come to room temperature.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ounces-small-yeast",
+      "style": "neapolitan",
+      "pieces": 1,
+      "pieceGrams": 56.69904625,
+      "unit": "oz",
+      "yeastType": "instant",
+      "fermentation": "coldMulti",
+      "percents": null,
+      "expect": {
+        "totalGrams": 56.7,
+        "summary": "1 piece · 2 oz each · 2 oz of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "1.21 oz",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "0.75 oz",
+            "percent": "62%"
+          },
+          {
+            "name": "Salt",
+            "amount": "0.03 oz",
+            "percent": "2.8%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "<0.01 oz",
+            "percent": "0.08%"
+          }
+        ],
+        "text": "Neapolitan dough, 1 × 2 oz\n1 piece · 2 oz each · 2 oz of dough\nFlour 1.21 oz · 100%\nWater 0.75 oz · 62%\nSalt 0.03 oz · 2.8%\nInstant dry yeast <0.01 oz · 0.08%\nFermentation: in the fridge for two to three days",
+        "recipe": {
+          "title": "Neapolitan dough, 1 × 2 oz",
+          "servings": 1,
+          "totalWeightGrams": 56.69904625,
+          "lines": [
+            "34 g bread flour",
+            "21 g water",
+            "1 g salt"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Shape the dough.",
+            "Cover and refrigerate for two to three days, then let it come to room temperature.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "rows-off-by-one",
+      "style": "loaf",
+      "pieces": 5,
+      "pieceGrams": 203,
+      "unit": "g",
+      "yeastType": "activeDry",
+      "fermentation": "coldMulti",
+      "percents": null,
+      "expect": {
+        "totalGrams": 1015,
+        "summary": "5 pieces · 203 g each · 1,015 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "582 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "378 g",
+            "percent": "65%"
+          },
+          {
+            "name": "Salt",
+            "amount": "12 g",
+            "percent": "2%"
+          },
+          {
+            "name": "Active dry yeast",
+            "amount": "1.8 g",
+            "percent": "0.31%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "17 g",
+            "percent": "3%"
+          },
+          {
+            "name": "Sugar",
+            "amount": "23 g",
+            "percent": "4%"
+          }
+        ],
+        "text": "Sandwich loaf dough, 5 × 203 g\n5 pieces · 203 g each · 1,015 g of dough\nFlour 582 g · 100%\nWater 378 g · 65%\nSalt 12 g · 2%\nActive dry yeast 1.8 g · 0.31%\nOlive oil 17 g · 3%\nSugar 23 g · 4%\nFermentation: in the fridge for two to three days",
+        "recipe": {
+          "title": "Sandwich loaf dough, 5 × 203 g",
+          "servings": 5,
+          "totalWeightGrams": 1015,
+          "lines": [
+            "582 g bread flour",
+            "378 g water",
+            "12 g salt",
+            "1.8 g active dry yeast",
+            "17 g olive oil",
+            "23 g sugar"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 5 pieces and shape each one.",
+            "Cover and refrigerate for two to three days, then let it come to room temperature.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "zero-hydration",
+      "style": "neapolitan",
+      "pieces": 2,
+      "pieceGrams": 250,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": {
+        "hydration": 0,
+        "salt": 2.8,
+        "oil": 0,
+        "sugar": 0,
+        "yeast": 0.3
+      },
+      "expect": {
+        "totalGrams": 500,
+        "summary": "2 pieces · 250 g each · 500 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "485 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "0 g",
+            "percent": "0%"
+          },
+          {
+            "name": "Salt",
+            "amount": "14 g",
+            "percent": "2.8%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "1.5 g",
+            "percent": "0.3%"
+          }
+        ],
+        "text": "Neapolitan dough, 2 × 250 g\n2 pieces · 250 g each · 500 g of dough\nFlour 485 g · 100%\nWater 0 g · 0%\nSalt 14 g · 2.8%\nInstant dry yeast 1.5 g · 0.3%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "Neapolitan dough, 2 × 250 g",
+          "servings": 2,
+          "totalWeightGrams": 500,
+          "lines": [
+            "485 g bread flour",
+            "14 g salt",
+            "1.5 g instant dry yeast"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 2 pieces and shape each one.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    },
+    {
+      "id": "overrides",
+      "style": "newYork",
+      "pieces": 4,
+      "pieceGrams": 450,
+      "unit": "g",
+      "yeastType": "instant",
+      "fermentation": "sameDay",
+      "percents": {
+        "hydration": 65.5,
+        "salt": 2.25,
+        "oil": 2.5,
+        "sugar": 0,
+        "yeast": 0.45
+      },
+      "expect": {
+        "totalGrams": 1800,
+        "summary": "4 pieces · 450 g each · 1,800 g of dough",
+        "rows": [
+          {
+            "name": "Flour",
+            "amount": "1,054 g",
+            "percent": "100%"
+          },
+          {
+            "name": "Water",
+            "amount": "691 g",
+            "percent": "65.5%"
+          },
+          {
+            "name": "Salt",
+            "amount": "24 g",
+            "percent": "2.3%"
+          },
+          {
+            "name": "Instant dry yeast",
+            "amount": "4.7 g",
+            "percent": "0.45%"
+          },
+          {
+            "name": "Olive oil",
+            "amount": "26 g",
+            "percent": "2.5%"
+          }
+        ],
+        "text": "New York dough, 4 × 450 g\n4 pieces · 450 g each · 1,800 g of dough\nFlour 1,054 g · 100%\nWater 691 g · 65.5%\nSalt 24 g · 2.3%\nInstant dry yeast 4.7 g · 0.45%\nOlive oil 26 g · 2.5%\nFermentation: same day, about 8 hours",
+        "recipe": {
+          "title": "New York dough, 4 × 450 g",
+          "servings": 4,
+          "totalWeightGrams": 1800,
+          "lines": [
+            "1054 g bread flour",
+            "691 g water",
+            "24 g salt",
+            "4.7 g instant dry yeast",
+            "26 g olive oil"
+          ],
+          "steps": [
+            "Mix the flour and water until no dry flour is left, then rest for 20 minutes.",
+            "Add the rest of the ingredients and knead until smooth.",
+            "Divide into 4 pieces and shape each one.",
+            "Cover and leave at room temperature for about 8 hours.",
+            "Shape and bake."
+          ]
+        }
+      }
+    }
+  ]
+}
