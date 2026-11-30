@@ -633,26 +633,41 @@ a.bookmarklet {
 #rc-detail .statline { gap: 12px; }
 #rc-detail .statline > .muted { flex: none; margin: 0; }
 
-/* A shopping line: a checkbox in a label that is drawn as a card. The label
-   rule above is for the small caps over a field, so this undoes it. */
-label.shopitem {
+/* A shopping line: a card holding a checkbox in a label, then the line's
+   Note and Remove. The label rule above is for the small caps over a field,
+   so this undoes it. */
+label.shoprow {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  margin: 0;
   font-size: inherit;
   letter-spacing: normal;
   font-weight: 400;
   color: var(--text);
   cursor: pointer;
 }
-label.shopitem input[type=checkbox] {
+label.shoprow input[type=checkbox] {
   flex: 0 0 auto;
   width: 22px;
   height: 22px;
   margin: 1px 0 0;
   accent-color: var(--accent);
 }
-.shoptext { flex: 1; min-width: 0; }
+.shoptext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shopactions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 34px; }
+.shopactions button, .shopout button { padding: 8px 16px; min-height: 44px; }
+.shopnotefield { margin-top: 10px; }
+/* "Add an item": the field and its button on one line. */
+form.shopadd { display: flex; gap: 8px; align-items: center; }
+form.shopadd input { flex: 1; min-width: 0; }
+form.shopadd button { flex: none; min-height: 44px; }
+.shopout { display: flex; gap: 8px; margin: 0 0 12px; }
+.shopfoot { margin-top: 6px; text-align: center; }
+/* Add ingredients to the list, under a recipe card's actions. */
+.recipeactions { flex-wrap: wrap; }
+.addpanel { padding: 0 16px 16px; }
+.addpanel .addsaid:empty { display: none; }
 
 canvas.route {
   background: var(--bg);
@@ -1086,7 +1101,6 @@ label.platerow {
     margin-top: 12px;
   }
   #recipe-list > p { grid-column: 1 / -1; }
-  #cook-shopping > .card { cursor: pointer; }
   /* Dough: the form and the table side by side, each read top to bottom. */
   #cook-dough {
     display: grid;
@@ -1104,8 +1118,10 @@ label.platerow {
     column-gap: 16px;
     max-width: 1000px;
   }
-  #cook-shopping > p, #cook-shopping > button { grid-column: 1 / -1; }
+  #cook-shopping > p, #cook-shopping > button,
+  #cook-shopping > form.shopadd, #cook-shopping > .shopout { grid-column: 1 / -1; }
   #cook-shopping > button.wide { justify-self: start; width: auto; padding-inline: 28px; }
+  #cook-shopping > .shopfoot { text-align: left; }
 }
 
 /* The week as a week: seven columns once each day gets ~135px. Below that it

@@ -376,6 +376,37 @@ is tested against, written by hand from the rules in that repo's
 against `ingredient-lines.sha256`. Change a rule there first, then all four
 parsers, and copy both files over together; never edit them here.
 
+## The shopping list you can write on (`shopping.js`)
+
+Cook → Shopping holds more than the plan makes: **Add an item** (typed, never
+parsed), a **Note** on any line, **Remove** on a line you added, and **Add
+ingredients to the list** on every recipe card, with a servings stepper (0.5 at
+a time, never under 0.5, starting at the recipe's servings). The rules are
+`shopping.js`; the words, the order and the backup shape are the plan's
+"Shared details, settled 2026-11-30" (LIFT superproject,
+`docs/superpowers/plans/2026-11-29-dough-and-shopping-list.md`), the same in
+all six Cook builds. LIFT web has no Scan (spec 1.3).
+
+- **Storage** is `lift.shoppingItems` (`{id, text, note?, addedAt}`) and
+  `lift.shoppingNotes` (`{key, text}`, a note on a derived line, by the line's
+  key). Ticks stay in `lift.shopping`: an added line's tick is
+  `added:<lowercase id>`, so it never ticks a derived line of the same name.
+- **One aggregation.** `LiftShopping.aggregate` makes the plan's list and what
+  Add ingredients adds, so the two cannot disagree; app.js's
+  `buildShoppingList` calls it. An ingredient marked optional is left off, as
+  the kit leaves it off.
+- **Order**: one list, by lowercased name; on a tie the derived line first,
+  then added lines by when they were added.
+- **Clear ticks** unticks everything and deletes the ticked added items.
+- **Share and Print** are `LiftShopping.listText`, dough.js's
+  `shoppingListText` ungrouped, in the screen's order. The screen's amounts use
+  the same formatter, so the two never differ.
+- **Backup**: `data.shoppingItems` and `data.shoppingNotes`, each left out when
+  empty, merged by id and by key with this device's copy winning, junk skipped
+  (backup.js, rule 5). Nothing here reaches the link to a coach.
+
+`shopping.js` is in `sw.js`'s `SHELL`, so **bump `CACHE` when it changes.**
+
 ## Watch import (`watch-scan.js`)
 
 `watch-scan.js` reads food logs off an Apple Watch by QR code. The watch has

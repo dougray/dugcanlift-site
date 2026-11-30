@@ -28,6 +28,12 @@
  *      id, upper case -- so an older phone file restored here would otherwise
  *      arrive with none. The common field wins whenever both exist. iOS never
  *      recorded saturated fat, so there is nothing to fall back to for it.
+ *
+ *   5. The shopping list's added items and notes, `shoppingItems`
+ *      [{id, text, note?, addedAt}] and `shoppingNotes` [{key, text}], each
+ *      left out when empty. Items merge by id and notes by key, the device's
+ *      copy winning, and an older file never deletes one. Junk is skipped
+ *      rather than failing the import. Ticks are still never written.
  */
 (function (global) {
   'use strict';
@@ -40,6 +46,15 @@
   /** Deliberately not stored, by the format: ticks mark one week's shop, and
    *  restoring last month's would show this week's list as already bought. */
   var NEVER_BACKED_UP = ['shopping'];
+
+  /** Sections this build stores but writes only when it has some: the
+   *  shopping list's added items and notes (rule 5). Never kept as unknown
+   *  sections, or a stale copy would ride back out over the device's own. */
+  var OPTIONAL = ['shoppingItems', 'shoppingNotes'];
+
+  var handled = function (k) {
+    return STORED.indexOf(k) !== -1 || NEVER_BACKED_UP.indexOf(k) !== -1 || OPTIONAL.indexOf(k) !== -1;
+  };
 
   var idKey = function (id) { return String(id).toLowerCase(); };
 
@@ -78,7 +93,7 @@
   function unknownSections(data) {
     var out = {};
     Object.keys(data || {}).forEach(function (k) {
-      if (STORED.indexOf(k) === -1 && NEVER_BACKED_UP.indexOf(k) === -1) out[k] = data[k];
+      if (!handled(k)) out[k] = data[k];
     });
     return out;
   }
@@ -86,15 +101,80 @@
   /**
    * Builds the file's `data`. Stored sections come from this device; preserved
    * unknown sections go back out as they came in, and can never overwrite a
-   * section this build owns.
+   * section this build owns. The shopping sections are written only when
+   * they hold something.
    */
   function buildData(stored, preserved) {
     var data = {};
     Object.keys(preserved || {}).forEach(function (k) {
-      if (STORED.indexOf(k) === -1 && NEVER_BACKED_UP.indexOf(k) === -1) data[k] = preserved[k];
+      if (!handled(k)) data[k] = preserved[k];
     });
     STORED.forEach(function (k) { data[k] = stored[k] === undefined ? null : stored[k]; });
+    OPTIONAL.forEach(function (k) {
+      if (Array.isArray(stored[k]) && stored[k].length) data[k] = stored[k];
+    });
     return data;
+  }
+
+  // MARK: - Rule 5: the shopping list's added items and notes
+
+  var text = function (v) { return typeof v === 'string' ? v.trim() : ''; };
+  var usableId = function (id) {
+    return (typeof id === 'string' && id.trim() !== '') || (typeof id === 'number' && isFinite(id));
+  };
+
+  /** An added item as BACKUP-FORMAT spells it, {id, text, note?, addedAt},
+   *  or null for junk: no id, or blank text. Ids are lower case. */
+  function shoppingItem(raw, now) {
+    if (!raw || typeof raw !== 'object' || !usableId(raw.id) || !text(raw.text)) return null;
+    var item = { id: idKey(String(raw.id).trim()), text: text(raw.text) };
+    if (text(raw.note)) item.note = text(raw.note);
+    // A missing addedAt reads as the time of the restore.
+    item.addedAt = typeof raw.addedAt === 'number' && isFinite(raw.addedAt) ? raw.addedAt : now;
+    return item;
+  }
+
+  /** A note on a derived line, {key, text}, or null for a blank key or text.
+   *  The key is the line's, stored as derived and never re-normalised. */
+  function shoppingNote(raw) {
+    if (!raw || typeof raw !== 'object' || typeof raw.key !== 'string' || raw.key.trim() === '' || !text(raw.text)) {
+      return null;
+    }
+    return { key: raw.key, text: text(raw.text) };
+  }
+
+  /** What a backup writes for the two sections, junk left out. */
+  function shoppingItemsOut(items) {
+    return (items || []).map(function (i) { return shoppingItem(i, Date.now()); }).filter(Boolean);
+  }
+  function shoppingNotesOut(notes) {
+    return (notes || []).map(shoppingNote).filter(Boolean);
+  }
+
+  /**
+   * Adds the arriving items whose id this device does not have. The device's
+   * copy wins when both have one, and an older file never deletes anything.
+   * Junk entries are skipped, never failing the import. `current` is changed
+   * in place; returns how many were added.
+   */
+  function mergeShoppingItems(current, arriving, now) {
+    var usable = (Array.isArray(arriving) ? arriving : [])
+      .map(function (r) { return shoppingItem(r, now); }).filter(Boolean);
+    return addMissing(current, usable);
+  }
+
+  /** Notes merge on their key, the device's note winning. */
+  function mergeShoppingNotes(current, arriving) {
+    var seen = new Set(current.filter(Boolean).map(function (n) { return n.key; }));
+    var added = 0;
+    (Array.isArray(arriving) ? arriving : []).forEach(function (raw) {
+      var note = shoppingNote(raw);
+      if (!note || seen.has(note.key)) return;
+      seen.add(note.key);
+      current.push(note);
+      added += 1;
+    });
+    return added;
   }
 
   var IOS_DETAILS = ['sugarG', 'sodiumMg'];
@@ -156,6 +236,11 @@
   global.LiftBackup = {
     STORED: STORED,
     NEVER_BACKED_UP: NEVER_BACKED_UP,
+    OPTIONAL: OPTIONAL,
+    shoppingItemsOut: shoppingItemsOut,
+    shoppingNotesOut: shoppingNotesOut,
+    mergeShoppingItems: mergeShoppingItems,
+    mergeShoppingNotes: mergeShoppingNotes,
     addMissing: addMissing,
     addMissingPlan: addMissingPlan,
     unknownSections: unknownSections,

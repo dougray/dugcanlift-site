@@ -13,7 +13,8 @@ const KEY = { goal: 'lift.goal', food: 'lift.food', workouts: 'lift.workouts', s
               training: 'lift.training', templates: 'lift.templates',
               routines: 'lift.routines', outdoor: 'lift.outdoor', recording: 'lift.recording',
               perSide: 'lift.perSide', roadRecent: 'lift.roadRecent',
-              roadPicks: 'lift.roadPicks', bodyWeightGoal: 'lift.bodyWeightGoalLb' };
+              roadPicks: 'lift.roadPicks', bodyWeightGoal: 'lift.bodyWeightGoalLb',
+              shoppingItems: 'lift.shoppingItems', shoppingNotes: 'lift.shoppingNotes' };
 
 function load(key, fallback) {
   try {
@@ -71,6 +72,13 @@ if (!Array.isArray(routines)) {
  * fix, so a reload or a crash mid-run keeps the route so far. */
 let outdoor = load(KEY.outdoor, []);
 let shoppingTicks = load(KEY.shopping, []);
+/* What the shopping list holds beyond the plan (shopping.js): items a person
+ * added, {id, text, note?, addedAt}, and notes on derived lines, {key, text}.
+ * Both stay until the person removes them; a plan change never touches them. */
+let shoppingItems = load(KEY.shoppingItems, []);
+if (!Array.isArray(shoppingItems)) shoppingItems = [];
+let shoppingNotes = load(KEY.shoppingNotes, []);
+if (!Array.isArray(shoppingNotes)) shoppingNotes = [];
 // Who to send logs to, and who they are from. See "send to coach" below.
 let coach = load(KEY.coach, { email: '', you: '', id: '', weeks: 8, itemised: false });
 // The calculator's inputs, kept so a coach gets more than a bare calorie
@@ -4802,6 +4810,10 @@ function saveBackup() {
   // back. See set-types.js.
   LiftSetTypes.normaliseRecords(stored.routines);
   LiftSetTypes.normaliseRecords(stored.workouts);
+  // The shopping list's added items and notes, each left out when empty.
+  // Ticks are never written. See backup.js, rule 5.
+  stored.shoppingItems = LiftBackup.shoppingItemsOut(shoppingItems);
+  stored.shoppingNotes = LiftBackup.shoppingNotesOut(shoppingNotes);
   // Sections a newer client wrote that this build does not store go back out
   // as they came in -- the same promise `ext` makes, for the same reason.
   const data = LiftBackup.buildData(stored, load(KEY.unknownData, {}));
@@ -4881,7 +4893,11 @@ function loadBackup(file) {
         // After recipes, so a meal whose recipe came in this same file keeps it.
         + LiftBackup.addMissingPlan(plan, incoming.plan, recipes)
         + addMissing(routines, (incoming.routines || []).filter((r) => r && Array.isArray(r.exercises)))
-        + addMissing(outdoor, (incoming.outdoor || []).map(LiftOutdoor.fromBackup).filter(Boolean));
+        + addMissing(outdoor, (incoming.outdoor || []).map(LiftOutdoor.fromBackup).filter(Boolean))
+        // Items by id and notes by key, this device's copy winning; junk is
+        // skipped. A file written before the list held anything has neither.
+        + LiftBackup.mergeShoppingItems(shoppingItems, incoming.shoppingItems, Date.now())
+        + LiftBackup.mergeShoppingNotes(shoppingNotes, incoming.shoppingNotes);
       fillGaps(steps, incoming.steps);
       fillGaps(weights, incoming.weights);
       if (!goal && incoming.goal) goal = incoming.goal;
@@ -4901,6 +4917,8 @@ function loadBackup(file) {
       save(KEY.plan, plan);
       save(KEY.routines, routines);
       save(KEY.outdoor, outdoor);
+      save(KEY.shoppingItems, shoppingItems);
+      save(KEY.shoppingNotes, shoppingNotes);
 
       render();
       alert(added
@@ -5285,12 +5303,11 @@ function parseIngredient(raw) {
   };
 }
 
-/* Counts print bare — "2", not "2 x banana". */
+/* Counts print bare — "2", not "2 x banana". The kit's ShoppingAmountFormat
+ * (dough.js): two decimals, half-up on the shortest decimal string, so the
+ * screen says what Share and Print say. */
 function amountsLabel(amounts) {
-  return Object.keys(amounts).sort().map((unit) => {
-    const value = trimNum(amounts[unit]);
-    return unit === COUNT_UNIT ? value : `${value} ${unit}`;
-  }).join(' + ');
+  return cookTextAmountsLabel(amounts);
 }
 
 const trimNum = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
@@ -5311,37 +5328,11 @@ function cookWeek() {
 /* Aggregates ingredients across planned meals.
  *
  * Amounts scale by each meal's servings against the recipe's own serving
- * count, so planning two servings of a four-serving recipe buys half. */
+ * count, so planning two servings of a four-serving recipe buys half. The
+ * aggregation is shopping.js's, the same one "Add ingredients to the list"
+ * runs, so the two cannot disagree. */
 function buildShoppingList(meals) {
-  const amounts = {}, names = {}, unparsed = {};
-
-  meals.forEach((meal) => {
-    const recipe = recipeById(meal.recipeId);
-    if (!recipe) return;
-    const factor = meal.servings / (recipe.servings > 0 ? recipe.servings : 1);
-
-    (recipe.ingredients || []).forEach((ing) => {
-      const name = (ing.item && ing.item.trim()) || ing.rawText;
-      const key = name.trim().toLowerCase();
-      if (!key) return;
-      if (!names[key]) names[key] = name;
-
-      if (ing.qty != null && ing.unit) {
-        amounts[key] = amounts[key] || {};
-        amounts[key][ing.unit] = (amounts[key][ing.unit] || 0) + ing.qty * factor;
-      } else {
-        unparsed[key] = unparsed[key] || [];
-        unparsed[key].push(ing.rawText);
-      }
-    });
-  });
-
-  return Object.keys(names).sort().map((key) => ({
-    key,
-    displayName: names[key],
-    amounts: amounts[key] || {},
-    unparsed: unparsed[key] || [],
-  }));
+  return LiftShopping.aggregate(meals.map((meal) => ({ recipe: recipeById(meal.recipeId), servings: meal.servings })));
 }
 
 /* ---------------- COOK views ---------------- */
@@ -5458,8 +5449,77 @@ function renderRecipes() {
     actions.appendChild(share);
     actions.appendChild(print);
     item.appendChild(actions);
+    if ((r.ingredients || []).length) addIngredientsControls(r, actions, item);
     list.appendChild(item);
   });
+}
+
+/* "Add ingredients to the list": a servings stepper that starts at the
+ * recipe's own servings and moves by 0.5 (never under 0.5), then Add. Each
+ * line the plan's aggregation makes of the recipe at those servings becomes
+ * one added item, in the kit's words ("Chicken thigh, 600 g"). Nothing is
+ * booked, and adding twice adds twice: an unmerged duplicate is one Remove
+ * away, where merging would need a unit rule added lines do not have. */
+function addIngredientsControls(r, actions, item) {
+  const open = el('button', 'ghost', 'Add ingredients to the list');
+  open.type = 'button';
+  open.setAttribute('aria-expanded', 'false');
+  actions.appendChild(open);
+
+  const panel = el('div', 'addpanel hidden');
+  panel.id = `add-ingredients-${r.id}`;
+  open.setAttribute('aria-controls', panel.id);
+  let servings = LiftShopping.startServings(r);
+
+  const row = el('div', 'stepperrow');
+  row.appendChild(el('span', 'stepperlabel', 'Servings'));
+  const value = el('span', 'steppervalue');
+  value.setAttribute('aria-live', 'polite');
+  const step = (by, text, name) => {
+    const b = el('button', 'ghost stepbtn', text);
+    b.type = 'button';
+    b.setAttribute('aria-label', name);
+    b.onclick = () => { servings = LiftShopping.stepServings(servings, by); show(); };
+    return b;
+  };
+  const fewer = step(-1, '\u2212', `${r.name}, half a serving fewer`);
+  const more = step(1, '+', `${r.name}, half a serving more`);
+  const show = () => {
+    value.textContent = servingsLabel(servings);
+    fewer.disabled = servings <= LiftShopping.SERVINGS_MIN;
+  };
+  row.appendChild(value);
+  row.appendChild(fewer);
+  row.appendChild(more);
+  panel.appendChild(row);
+
+  const add = el('button', 'wide', 'Add');
+  add.type = 'button';
+  add.setAttribute('aria-label', `Add ${r.name}'s ingredients to the list`);
+  const said = el('p', 'muted addsaid');
+  said.setAttribute('role', 'status');
+  add.onclick = () => {
+    const now = Date.now();
+    const lines = LiftShopping.forRecipe(r, servings);
+    // One addedAt per line, a millisecond apart, so lines of one add keep the
+    // order they were made in wherever two share a name.
+    const made = lines.map((line, i) => LiftShopping.newItem(LiftShopping.addedItemText(line), now + i, uid()))
+      .filter(Boolean);
+    shoppingItems = [...shoppingItems, ...made];
+    save(KEY.shoppingItems, shoppingItems);
+    said.textContent = LiftShopping.addedMessage(made.length);
+  };
+  panel.appendChild(add);
+  panel.appendChild(said);
+  show();
+
+  open.onclick = () => {
+    const opening = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !opening);
+    open.setAttribute('aria-expanded', String(opening));
+    if (opening) said.textContent = '';
+  };
+  item.appendChild(panel);
 }
 
 // Only the list: a full render would redraw nothing else, and the field keeps
@@ -6319,73 +6379,188 @@ function logPlannedMeal(id) {
   render();
 }
 
+/* Which line's note field is open, by its tick key; null when none. */
+let shoppingNoteOpen = null;
+
+function saveShopping() {
+  save(KEY.shoppingItems, shoppingItems);
+  save(KEY.shoppingNotes, shoppingNotes);
+  save(KEY.shopping, shoppingTicks);
+}
+
+/* Redraws the list and puts a keyboard user back where they were: the
+ * element in the line with this tick key that matches `selector`, or the Add
+ * field when the line is gone. */
+function renderShoppingKeepingFocus(tick, selector) {
+  render();
+  const wrap = $('#cook-shopping');
+  const line = [...wrap.querySelectorAll('.shopitem')].find((n) => n.dataset.key === tick);
+  const target = (line && line.querySelector(selector)) || $('#shop-add-text');
+  if (target) target.focus({ preventScroll: true });
+}
+
 function renderShopping() {
   const wrap = $('#cook-shopping');
   wrap.innerHTML = '';
+
+  // "Add an item": typed text, nothing parsed -- "2 lb chicken" is just the
+  // words. An empty field adds nothing.
+  const form = el('form', 'card shopadd');
+  const field = el('input');
+  field.type = 'text';
+  field.id = 'shop-add-text';
+  field.placeholder = 'Add an item';
+  field.setAttribute('aria-label', 'Add an item');
+  field.autocomplete = 'off';
+  form.appendChild(field);
+  const addButton = el('button', null, 'Add');
+  addButton.type = 'submit';
+  form.appendChild(addButton);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const item = LiftShopping.newItem(field.value, Date.now(), uid());
+    if (item) {
+      shoppingItems = [...shoppingItems, item];
+      saveShopping();
+      render();
+    }
+    $('#shop-add-text').focus({ preventScroll: true });
+  };
+  wrap.appendChild(form);
 
   // Only what is still ahead. A list that keeps yesterday's shopping on it
   // stops being a list you trust.
   const today = todayKey();
   const week = cookWeek();
   const upcoming = plan.filter((m) => m.date >= today && m.date <= week[week.length - 1]);
-  const lines = buildShoppingList(upcoming);
+  const rows = LiftShopping.rows(buildShoppingList(upcoming), shoppingItems, shoppingNotes, shoppingTicks);
 
-  if (!lines.length) {
+  if (!rows.length) {
     wrap.appendChild(el('p', 'muted',
       'Nothing planned for the next week, so there is nothing to buy yet.'));
     return;
   }
 
-  // Each line is a checkbox in a label, the way Coach's road picks are: the
-  // whole card still ticks on a tap, a keyboard reaches it, and a screen
-  // reader hears ticked or not -- which a strike-through alone never said.
-  lines.forEach((line) => {
-    const ticked = shoppingTicks.includes(line.key);
-    const card = el('label', 'card shopitem');
+  // Share and Print: the list as text, the order and ticks the screen shows,
+  // notes included (shopping.js listText, the kit's words).
+  const out = el('div', 'shopout');
+  const share = el('button', 'ghost', 'Share');
+  share.type = 'button';
+  share.setAttribute('aria-label', 'Share the shopping list');
+  share.onclick = () => shareText(LiftShopping.listText(rows), share);
+  const print = el('button', 'ghost', 'Print');
+  print.type = 'button';
+  print.setAttribute('aria-label', 'Print the shopping list');
+  print.onclick = () => printText(LiftShopping.listText(rows));
+  out.appendChild(share);
+  out.appendChild(print);
+  wrap.appendChild(out);
+
+  // Each line's checkbox is in a label, the way Coach's road picks are: a tap
+  // on the words ticks it, a keyboard reaches it, and a screen reader hears
+  // ticked or not -- which a strike-through alone never said. Note and Remove
+  // sit outside the label, because a label holds one control.
+  rows.forEach((row) => {
+    const card = el('div', 'card shopitem');
+    card.dataset.key = row.tick;
+    const label = el('label', 'shoprow');
     const box = el('input');
     box.type = 'checkbox';
-    box.checked = ticked;
-    card.appendChild(box);
+    box.checked = row.checked;
+    label.appendChild(box);
 
     const text = el('div', 'shoptext');
-    const label = el('div', null, line.displayName);
-    if (ticked) label.style.textDecoration = 'line-through';
-    text.appendChild(label);
-
-    if (Object.keys(line.amounts).length) {
-      text.appendChild(el('div', 'muted', amountsLabel(line.amounts)));
-    }
+    const name = el('div', null, row.name);
+    if (row.checked) name.style.textDecoration = 'line-through';
+    text.appendChild(name);
+    if (Object.keys(row.amounts).length) text.appendChild(el('div', 'muted', amountsLabel(row.amounts)));
     // Ingredients that never parsed, verbatim, so nothing silently drops off
     // the list you shop from.
-    line.unparsed.forEach((raw) => text.appendChild(el('div', 'muted', raw)));
-    card.appendChild(text);
+    row.unparsed.forEach((raw) => text.appendChild(el('div', 'muted', raw)));
+    const noteLine = el('div', row.note ? 'muted shopnote' : 'muted shopnote hidden', row.note || '');
+    text.appendChild(noteLine);
+    label.appendChild(text);
+    card.appendChild(label);
 
     box.onchange = () => {
       shoppingTicks = box.checked
-        ? [...shoppingTicks, line.key]
-        : shoppingTicks.filter((k) => k !== line.key);
-      save(KEY.shopping, shoppingTicks);
+        ? [...shoppingTicks, row.tick]
+        : shoppingTicks.filter((k) => k !== row.tick);
+      saveShopping();
       const hadFocus = document.activeElement === box;
-      render();
-      // The list is redrawn; keep a keyboard user on the line they ticked.
-      if (hadFocus) {
-        const again = [...$('#cook-shopping').querySelectorAll('.shopitem')]
-          .find((n) => n.dataset.key === line.key);
-        if (again) again.querySelector('input').focus({ preventScroll: true });
-      }
+      if (hadFocus) renderShoppingKeepingFocus(row.tick, 'input[type=checkbox]');
+      else render();
     };
-    card.dataset.key = line.key;
+
+    const actions = el('div', 'shopactions');
+    const editing = shoppingNoteOpen === row.tick;
+    const noteButton = el('button', 'ghost shopnotebtn', 'Note');
+    noteButton.type = 'button';
+    noteButton.setAttribute('aria-label', `Note on ${row.name}`);
+    noteButton.setAttribute('aria-expanded', String(editing));
+    noteButton.onclick = () => {
+      shoppingNoteOpen = editing ? null : row.tick;
+      renderShoppingKeepingFocus(row.tick, editing ? '.shopnotebtn' : '.shopnotefield');
+    };
+    actions.appendChild(noteButton);
+    if (row.kind === 'added') {
+      const remove = el('button', 'ghost', 'Remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', `Remove ${row.name}`);
+      remove.onclick = () => {
+        ({ items: shoppingItems, ticks: shoppingTicks } = LiftShopping.removeItem(shoppingItems, shoppingTicks, row.id));
+        if (shoppingNoteOpen === row.tick) shoppingNoteOpen = null;
+        saveShopping();
+        renderShoppingKeepingFocus(null, null);
+      };
+      actions.appendChild(remove);
+    }
+    card.appendChild(actions);
+
+    // The note field. Enter saves and closes it, Escape closes it, and
+    // leaving it saves what is there, in place, so a tap elsewhere is never
+    // lost. A note saved empty is removed.
+    if (editing) {
+      const noteField = el('input', 'shopnotefield');
+      noteField.type = 'text';
+      noteField.placeholder = 'Add a note';
+      noteField.setAttribute('aria-label', `Note on ${row.name}`);
+      noteField.value = row.note || '';
+      const keep = () => {
+        if (row.kind === 'added') shoppingItems = LiftShopping.setItemNote(shoppingItems, row.id, noteField.value);
+        else shoppingNotes = LiftShopping.setNote(shoppingNotes, row.tick, noteField.value);
+        saveShopping();
+        const t = noteField.value.trim();
+        noteLine.textContent = t;
+        noteLine.classList.toggle('hidden', !t);
+      };
+      let closing = false;
+      noteField.onkeydown = (e) => {
+        if (e.key !== 'Enter' && e.key !== 'Escape') return;
+        e.preventDefault();
+        closing = true;
+        if (e.key === 'Enter') keep();
+        shoppingNoteOpen = null;
+        renderShoppingKeepingFocus(row.tick, '.shopnotebtn');
+      };
+      noteField.onblur = () => { if (!closing) keep(); };
+      card.appendChild(noteField);
+    }
     wrap.appendChild(card);
   });
 
   if (shoppingTicks.length) {
     const clear = el('button', 'wide ghost', 'Clear ticks');
+    clear.setAttribute('aria-describedby', 'shop-clear-note');
     clear.onclick = () => {
-      shoppingTicks = [];
-      save(KEY.shopping, shoppingTicks);
+      ({ items: shoppingItems, ticks: shoppingTicks } = LiftShopping.clearTicks(shoppingItems, shoppingTicks));
+      saveShopping();
       render();
     };
     wrap.appendChild(clear);
+    const foot = el('p', 'muted shopfoot', 'Ticked items you added are removed.');
+    foot.id = 'shop-clear-note';
+    wrap.appendChild(foot);
   }
 }
 
