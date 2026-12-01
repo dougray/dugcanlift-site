@@ -234,9 +234,20 @@ test('added text is the kit\'s addedItemText', () => {
   assert.equal(text['chicken thigh'], 'Chicken thigh, 600 g');
   assert.equal(text['a handful of parsley'], 'a handful of parsley', 'nothing parsed: the raw text, bare');
   assert.equal(text.eggs, 'eggs, 5', 'a count prints bare');
-  assert.equal(text['olive oil'], 'olive oil, 1 tbsp + olive oil');
+  assert.equal(text['olive oil'], 'olive oil, 1 tbsp', 'unparsed text that repeats the name reads once');
   const third = LiftShopping.forRecipe(recipe('eggs', 3, ['5 eggs']), 1);
   assert.deepEqual(third.map(LiftShopping.addedItemText), ['eggs, 1.67']);
+});
+
+test('added text leaves out only unparsed text that repeats the name', () => {
+  const line = (unparsed) => ({ key: 'olive oil', displayName: 'Olive oil', amounts: { tbsp: 1 }, unparsed });
+  assert.equal(LiftShopping.addedItemText(line(['  OLIVE OIL '])), 'Olive oil, 1 tbsp', 'trimmed, any case');
+  assert.equal(LiftShopping.addedItemText(line(['olive oil', 'a splash more'])), 'Olive oil, 1 tbsp + a splash more');
+  assert.equal(LiftShopping.addedItemText({ ...line(['salt to taste']), displayName: 'salt to taste', amounts: {} }),
+    'salt to taste', 'no amounts: the name alone');
+  // The list's own text holds the same rule, so the two read alike.
+  assert.equal(LiftShopping.listText([{ name: 'Olive oil', amounts: { tbsp: 1 }, unparsed: ['olive oil'], checked: false, note: null }]),
+    'Shopping list\n[ ] Olive oil, 1 tbsp');
 });
 
 test('an optional ingredient is left off, as the kit leaves it off', () => {
