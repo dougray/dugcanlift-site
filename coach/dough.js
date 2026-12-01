@@ -347,9 +347,23 @@
     }).join(' + ');
   }
 
+  /* Trimmed and lowercased: how a line's unparsed text is compared with its
+   * own name. Unparsed text that only repeats the name is not printed again
+   * -- a line that never parsed is named by its raw text, and "salt to taste,
+   * salt to taste" says nothing twice. The kit's ShoppingListText.folded;
+   * shopping.js's addedItemText and detail drop the same repeats. */
+  function folded(text) {
+    return String(text == null ? '' : text).trim().toLowerCase();
+  }
+
+  /* A line's unparsed text without the entries that repeat its name. */
+  function unparsedBesidesName(name, unparsed) {
+    var own = folded(name);
+    return (unparsed || []).filter(function (u) { return folded(u) !== own; });
+  }
+
   /* The shopping list as text. With grouped off there are no headings and no
-   * indent; an empty section is skipped. Built and pinned now; the list's
-   * Share and Print use it in the next change. */
+   * indent; an empty section is skipped. */
   function shoppingListText(sections, isGrouped) {
     var out = ['Shopping list'];
     var indent = isGrouped ? '  ' : '';
@@ -359,7 +373,7 @@
       section.lines.forEach(function (line) {
         var parts = [];
         if (Object.keys(line.amounts || {}).length) parts.push(amountsLabel(line.amounts));
-        (line.unparsed || []).forEach(function (u) { parts.push(u); });
+        unparsedBesidesName(line.name, line.unparsed).forEach(function (u) { parts.push(u); });
         var tail = parts.join(' + ');
         out.push(indent + '[' + (line.checked ? 'x' : ' ') + '] ' + line.name + (tail ? ', ' + tail : ''));
         if (line.note) out.push(indent + '    note: ' + line.note);
@@ -417,6 +431,7 @@
     recipeText: recipeText,
     storedRecipeText: storedRecipeText,
     amountsLabel: amountsLabel,
+    unparsedBesidesName: unparsedBesidesName,
     shoppingListText: shoppingListText,
     recipeMatches: recipeMatches,
   };

@@ -75,11 +75,13 @@
    *  ShoppingList.addedItemText. "Chicken thigh, 600 g". A line with no
    *  amounts is its name alone, which for a line that never parsed is the raw
    *  text as written. Unparsed text under a parsed name follows the amounts,
-   *  joined with " + ", as the list prints it, so nothing the recipe said is
-   *  dropped: "olive oil, 1 tbsp + olive oil". */
+   *  joined with " + ", as the list prints it -- except text that only
+   *  repeats the name, which the list leaves out too: "1 tbsp olive oil" and
+   *  a bare "olive oil" read "olive oil, 1 tbsp" (kit 1.19.1). */
   function addedItemText(line) {
     if (!Object.keys(line.amounts || {}).length) return line.displayName;
-    var parts = [dough().amountsLabel(line.amounts)].concat(line.unparsed || []);
+    var parts = [dough().amountsLabel(line.amounts)]
+      .concat(dough().unparsedBesidesName(line.displayName, line.unparsed));
     return line.displayName + ', ' + parts.join(' + ');
   }
 
@@ -162,12 +164,13 @@
   }
 
   /** What follows a line's name on screen: its amounts, then any text that
-   *  never parsed, joined with " + " -- exactly the tail the Share text
-   *  prints after ", ". Empty when the line has neither. */
+   *  never parsed and does not repeat the name, joined with " + " --
+   *  exactly the tail the Share text prints after ", ". Empty when the line
+   *  has neither. */
   function detail(row) {
     var parts = [];
     if (Object.keys(row.amounts || {}).length) parts.push(dough().amountsLabel(row.amounts));
-    (row.unparsed || []).forEach(function (u) { parts.push(u); });
+    dough().unparsedBesidesName(row.name, row.unparsed).forEach(function (u) { parts.push(u); });
     return parts.join(' + ');
   }
 

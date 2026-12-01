@@ -3185,9 +3185,28 @@ function renderCookPlan() {
   if (!recipes.length) { updatePlanSize(); return; }
 
   const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
+  // The day's totals read against the selected client's own goal, from each
+  // recipe's current figures -- what the plan link sends. Two lines or none;
+  // the rule and every string are plan-day-totals.js's.
+  const planClient = clients.find((c) => c.id === planClientId);
   cookWeek().forEach((day) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, dayLabel(day)));
+    const totals = CoachPlanDayTotals.dayLines(plans, planClient, day, recipeById);
+    if (totals.length) {
+      // Each " · " part stays whole when the line wraps, so "Fat 57 of 70 g"
+      // never splits from its goal. The text is the rule's string unchanged.
+      const block = cookEl('div', 'plantotals');
+      totals.forEach((text) => {
+        const line = cookEl('p', 'muted');
+        text.split(' · ').forEach((part, i) => {
+          if (i) line.appendChild(document.createTextNode(' · '));
+          line.appendChild(cookEl('span', null, part));
+        });
+        block.appendChild(line);
+      });
+      card.appendChild(block);
+    }
 
     MEALS.forEach((meal) => {
       const forSlot = plans.filter(

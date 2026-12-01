@@ -284,6 +284,11 @@ button:disabled { opacity: 0.4; }
 .planrow > button { flex: 0 0 auto; }
 .planmeal { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 12rem; }
 .planmeal > button { flex: 0 0 auto; }
+/* A planned day's totals: two secondary lines under the heading. They wrap
+   at a space and never clip, so no number is ever cut off. */
+.plantotals { margin: 2px 0 6px; }
+.plantotals .muted { margin: 2px 0; white-space: normal; overflow: visible; }
+.plantotals .muted > span { white-space: nowrap; }
 
 .chips {
   display: flex;
@@ -752,6 +757,9 @@ canvas.route {
   #plan-days .planrow { flex-direction: column; align-items: flex-start; gap: 6px; }
   #plan-days .planrow > span:first-child { flex: none; }
   #plan-days .planmeal { flex: none; gap: 6px; }
+  /* A seventh of the page is narrower than "Protein 146 of 180 g": let the
+     parts wrap at any space there rather than run out of the card. */
+  #plan-days .plantotals .muted > span { white-space: normal; }
   #tplan-days .statline { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 

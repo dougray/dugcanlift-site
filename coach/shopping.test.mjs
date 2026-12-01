@@ -220,9 +220,26 @@ test('addedItemText is the kit\'s rule, case for case', () => {
   assert.equal(text['chicken thigh'], 'Chicken thigh, 600 g');
   assert.equal(text['a handful of parsley'], 'a handful of parsley', 'nothing parsed: the raw text, bare');
   assert.equal(text.eggs, 'eggs, 5', 'a count prints bare');
-  assert.equal(text['olive oil'], 'olive oil, 1 tbsp + olive oil');
+  assert.equal(text['olive oil'], 'olive oil, 1 tbsp', 'unparsed text that repeats the name reads once');
   const third = buildRecipeShoppingList(recipe('e', 'Eggs', 3, ['5 eggs']), 1);
   assert.deepEqual(third.map(S.addedItemText), ['eggs, 1.67']);
+});
+
+test('an added item reads an unparsed repeat of its name once', () => {
+  // Kit 1.19.1: "1 tbsp olive oil" plus a bare "olive oil" reads "olive oil,
+  // 1 tbsp" both on the list and when added. Compared trimmed and
+  // case-insensitively; other unparsed text still follows the amounts.
+  const line = (displayName, amounts, unparsed) => ({ displayName, amounts, unparsed });
+  assert.equal(S.addedItemText(line('olive oil', { tbsp: 1 }, ['olive oil'])), 'olive oil, 1 tbsp');
+  assert.equal(S.addedItemText(line('Olive oil', { tbsp: 1 }, [' OLIVE OIL '])), 'Olive oil, 1 tbsp');
+  assert.equal(S.addedItemText(line('olive oil', { tbsp: 1 }, ['olive oil', 'a splash'])),
+    'olive oil, 1 tbsp + a splash');
+  assert.equal(S.addedItemText(line('salt to taste', {}, ['salt to taste'])), 'salt to taste',
+    'a line with no amounts is still its name alone');
+  const r = recipe('o', 'Oil', 1, ['1 tbsp olive oil', 'olive oil']);
+  const rows = S.rows(buildRecipeShoppingList(r, 1), [], [], {}, 'c');
+  assert.equal(S.text(rows), 'Shopping list\n[ ] olive oil, 1 tbsp');
+  assert.deepEqual(buildRecipeShoppingList(r, 1).map(S.addedItemText), ['olive oil, 1 tbsp']);
 });
 
 test('adding the same recipe twice adds its lines twice', () => {
@@ -265,7 +282,7 @@ test('the screen\'s detail line is the text\'s tail', () => {
   const oil = rows.find((r) => r.tickKey === 'olive oil');
   assert.equal(S.detail(oil), '3 tbsp');
   const parsley = rows.find((r) => r.tickKey === 'a handful of parsley');
-  assert.equal(S.detail(parsley), 'a handful of parsley');
+  assert.equal(S.detail(parsley), '', 'a line that never parsed is its name alone');
   S.text(rows).split('\n').slice(1).forEach((line, i) => {
     const tail = S.detail(rows[i]);
     assert.equal(line, `[ ] ${rows[i].name}${tail ? ', ' + tail : ''}`);

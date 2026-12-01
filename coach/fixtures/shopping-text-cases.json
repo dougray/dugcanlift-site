@@ -204,6 +204,48 @@
       "grouped": false,
       "sections": [],
       "text": "Shopping list"
+    },
+    {
+      "id": "unparsed-line-reads-once",
+      "grouped": false,
+      "sections": [
+        {
+          "aisle": null,
+          "lines": [
+            {
+              "name": "salt to taste",
+              "amounts": {},
+              "unparsed": [
+                "salt to taste"
+              ],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "Fresh basil",
+              "amounts": {},
+              "unparsed": [
+                "fresh basil ",
+                "a handful of basil"
+              ],
+              "checked": false,
+              "note": null
+            },
+            {
+              "name": "olive oil",
+              "amounts": {
+                "tbsp": 1
+              },
+              "unparsed": [
+                "olive oil"
+              ],
+              "checked": false,
+              "note": null
+            }
+          ]
+        }
+      ],
+      "text": "Shopping list\n[ ] salt to taste\n[ ] Fresh basil, a handful of basil\n[ ] olive oil, 1 tbsp"
     }
   ]
 }
