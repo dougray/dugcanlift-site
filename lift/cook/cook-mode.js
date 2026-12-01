@@ -7,7 +7,8 @@
  *
  * One step a page; blank steps dropped; Back and Next stop at the ends (no
  * wrap); "Step 3 of 8". The Ingredients sheet has a servings stepper by 1,
- * floor 1, starting at the recipe's own servings (0 or missing reads as 1);
+ * floor 1, starting at the recipe's own servings (0, missing, or below
+ * 0.001, the iPhones' stand-in for blank, reads as 1);
  * a parsed line reads its quantity times servings / recipe servings, its unit
  * (the count unit dropped) and its item; an unparsed line is its raw text.
  * Numbers written inside a step never scale.
@@ -23,6 +24,8 @@
   'use strict';
 
   var NO_STEPS = 'This recipe has no steps yet.';
+  // A recipe's servings below this is "not set", read as 1.
+  var LEAST_RECIPE_SERVINGS = 0.001;
   // IngredientParser's count unit: NUL then "count". A stored count can come
   // back as "", which is a count too.
   var COUNT_UNIT = '\u0000count';
@@ -38,7 +41,8 @@
 
   function recipeServingsOf(value) {
     var n = Number(value);
-    return isFinite(n) && n > 0 ? n : 1;
+    // Below 0.001 is "not set": the iPhones store a blank as 0.0001.
+    return isFinite(n) && n >= LEAST_RECIPE_SERVINGS ? n : 1;
   }
 
   function copy(s, changes) {
@@ -145,6 +149,7 @@
 
   window.LiftCookMode = {
     NO_STEPS: NO_STEPS,
+    LEAST_RECIPE_SERVINGS: LEAST_RECIPE_SERVINGS,
     create: create,
     hasSteps: hasSteps,
     canGoBack: canGoBack,
