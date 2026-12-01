@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v69';
+const CACHE = 'lift-v70';
 
 const SHELL = [
   '/lift/',
@@ -37,6 +37,7 @@ const SHELL = [
   '/lift/recipe-catalog.js',
   '/lift/dough.js',
   '/lift/shopping.js',
+  '/lift/plan-day-totals.js',
   '/lift/splits.json',
   '/lift/jsqr.js',
   '/lift/watch-scan.js',

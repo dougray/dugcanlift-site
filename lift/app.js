@@ -6243,6 +6243,18 @@ function renderPlan() {
   cookWeek().forEach((day) => {
     const card = el('div', 'card');
     card.appendChild(el('strong', null, dateLabel(day)));
+    // The day's calories, protein, carbs and fat, against the goal Home reads
+    // (null until one is set), or nothing (plan-day-totals.js). Each
+    // " · "-separated clause is kept whole, so a narrow card wraps between
+    // clauses and never splits or cuts a number from its unit.
+    LiftPlanTotals.dayLines(plan, day, goal).forEach((text) => {
+      const p = el('p', 'muted plantotal');
+      text.split(' · ').forEach((clause, i) => {
+        if (i) p.appendChild(document.createTextNode(' · '));
+        p.appendChild(el('span', null, clause));
+      });
+      card.appendChild(p);
+    });
 
     ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'].forEach((meal) => {
       const forSlot = plan.filter((m) => m.date === day && m.meal === meal);
@@ -6258,10 +6270,12 @@ function renderPlan() {
         forSlot.forEach((m) => {
           const line = el('div', 'planmeal');
           line.appendChild(el('div', null, m.recipeName));
-          // snapshotNutrition is per serving; this row is a whole meal.
-          if (m.snapshotNutrition) {
-            line.appendChild(el('p', 'muted',
-              `${Math.round(m.snapshotNutrition.calories * m.servings)} kcal`));
+          // The whole meal: the per-serving snapshot times servings, or the
+          // per-gram one times grams for a meal planned by weight -- the
+          // figure the day's totals add up.
+          const figures = LiftPlanTotals.mealFigures(m);
+          if (figures) {
+            line.appendChild(el('p', 'muted', `${Math.round(figures.calories)} kcal`));
           }
           if (m.loggedFoodEntryId) {
             line.appendChild(el('span', 'muted', 'Logged'));

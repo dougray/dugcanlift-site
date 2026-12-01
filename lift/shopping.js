@@ -71,10 +71,13 @@ const LiftShopping = (() => {
   /* The text an added item is stored as, the kit's addedItemText: "Chicken
    * thigh, 600 g". A line with no amounts is its name alone, which for a line
    * that never parsed is the raw text as written. Unparsed text under a parsed
-   * name follows the amounts after " + " ("olive oil, 1 tbsp + olive oil"). */
+   * name follows the amounts after " + ", except text that only repeats the
+   * name, which the list leaves out too: "1 tbsp olive oil" and a bare "olive
+   * oil" read "olive oil, 1 tbsp" (kit 1.19.1). */
   function addedItemText(line) {
     if (!Object.keys(line.amounts || {}).length) return line.displayName;
-    return `${line.displayName}, ${[cookTextAmountsLabel(line.amounts), ...(line.unparsed || [])].join(' + ')}`;
+    const parts = [cookTextAmountsLabel(line.amounts), ...cookTextNewUnparsed(line.displayName, line.unparsed)];
+    return `${line.displayName}, ${parts.join(' + ')}`;
   }
 
   /* The servings stepper: 0.5 at a time, never under 0.5. */

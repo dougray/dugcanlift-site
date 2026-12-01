@@ -282,9 +282,18 @@ function recipeText({ title, servings, ingredients, steps, perServing }) {
   return out.join('\n');
 }
 
+/* Unparsed text that only repeats a line's own name, compared trimmed and
+ * case-insensitively: a line that never parsed is named by its raw text, and
+ * "salt to taste, salt to taste" says nothing twice. The kit's
+ * ShoppingListText.folded; the list and addedItemText both drop it. */
+const cookTextFolded = (t) => String(t).trim().toLowerCase();
+const cookTextNewUnparsed = (name, unparsed) =>
+  (unparsed || []).filter((u) => cookTextFolded(u) !== cookTextFolded(name));
+
 /* A shopping list as text. Each section is { aisle, lines }, aisles given
  * rather than matched; with grouping off there are no headings and no indent.
- * A line is { name, amounts, unparsed, checked, note }. */
+ * A line is { name, amounts, unparsed, checked, note }. An unparsed line reads
+ * once: text that repeats the name is not printed after it. */
 function shoppingListText(sections, grouped) {
   const out = ['Shopping list'];
   const indent = grouped ? '  ' : '';
@@ -292,7 +301,8 @@ function shoppingListText(sections, grouped) {
     if (!section.lines.length) continue;
     if (grouped) out.push(section.aisle);
     for (const line of section.lines) {
-      const parts = [Object.keys(line.amounts).length ? cookTextAmountsLabel(line.amounts) : null, ...line.unparsed]
+      const parts = [Object.keys(line.amounts).length ? cookTextAmountsLabel(line.amounts) : null,
+        ...cookTextNewUnparsed(line.name, line.unparsed)]
         .filter((p) => p !== null).join(' + ');
       out.push(`${indent}[${line.checked ? 'x' : ' '}] ${line.name}${parts ? `, ${parts}` : ''}`);
       if (line.note) out.push(`${indent}    note: ${line.note}`);

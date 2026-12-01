@@ -285,6 +285,12 @@ button:disabled { opacity: 0.4; }
 
 .planmeal .muted { margin: 0; }
 
+/* A day's totals under its heading (plan-day-totals.js). Each clause is kept
+   whole, so a narrow card wraps between "Protein 120 of 160 g" and "Carbs ...",
+   never inside a number and its unit, and nothing is cut off. */
+.plantotal { margin: 2px 0; }
+.plantotal span { white-space: nowrap; }
+
 
 .big { font-size: 24px; font-weight: 700; }
 

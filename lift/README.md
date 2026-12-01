@@ -407,6 +407,53 @@ all six Cook builds. LIFT web has no Scan (spec 1.3).
 
 `shopping.js` is in `sw.js`'s `SHELL`, so **bump `CACHE` when it changes.**
 
+**An unparsed line reads once** (kit 1.19.1). Share and Print leave out
+unparsed text whose trimmed, case-insensitive value is the line's own name, so
+a line that never parsed is not printed twice, and `addedItemText` follows the
+same rule: "1 tbsp olive oil" plus a bare "olive oil" reads "olive oil, 1 tbsp"
+on the list and when added. A line with no amounts is still its name alone.
+Both live in dough.js (`cookTextNewUnparsed`), and the kit's 7-case
+`shopping-text-cases.json` pins the first. The screen still lists unparsed text
+verbatim, as the native screens do.
+
+## Day totals in the plan (`plan-day-totals.js`)
+
+Under each day's heading, Cook → Plan shows that day's calories, protein, carbs
+and fat, against the goal Home reads when one is set:
+
+```
+1640 of 1748 kcal · from 3 of 4 meals
+Protein 120 of 160 g · Carbs 150 of 167 g · Fat 55 of 49 g
+```
+
+The rule is `LiftPlanTotals.lines`, a port of the kit's
+`data/plan-day-totals-reference.mjs` (LiftCore's and the Kotlin kit's
+`PlanDayTotals`); spec: LIFT superproject,
+`docs/superpowers/specs/2026-11-30-plan-day-totals-design.md`.
+`fixtures/plan-day-totals-cases.json` and its `.sha256` are the kit's bytes,
+run case for case by `plan-day-totals.test.mjs`. Never edit either here.
+
+- **A meal's figures** are `mealFigures`: the per-gram snapshot times
+  `amountGrams` for a meal planned by weight (which arrives in a backup from
+  LIFT iPhone or Android), otherwise the per-serving snapshot times servings.
+  The plan row's calories read the same function, which fixed a row that
+  ignored grams. Nothing is re-derived from ingredients.
+- **A meal without nutrition is never zero.** A missing snapshot, or one whose
+  four macros are all 0 ("macros not set"; fiber does not count), is left out
+  of the sums and the first line says "from N of M meals". A day with no
+  covered meal has no lines at all.
+- **The goal is `goal`**, null until the calculator saves one, so there is no
+  placeholder to show; a goal of 0 calories is no goal, and the lines read
+  totals only.
+- **Numbers** are summed unrounded and rounded once, last, by dough.js's
+  `doughRoundText` (half away from zero on the shortest decimal string), with
+  no digit grouping. No colour, bar or warning: the text says the numbers.
+- Each " · " clause is a no-wrap span, so a phone-width card wraps between
+  clauses and never inside a number. Nothing is stored and nothing is sent.
+
+`plan-day-totals.js` is in `sw.js`'s `SHELL`, so **bump `CACHE` when it
+changes.**
+
 ## Watch import (`watch-scan.js`)
 
 `watch-scan.js` reads food logs off an Apple Watch by QR code. The watch has
