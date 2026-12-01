@@ -4148,6 +4148,11 @@ function buildLiveCard() {
 let recording = load(KEY.recording, null);
 let geoWatch = null;
 let wakeLock = null;
+// Cook mode's recipe and state, { recipeId, state }, while it is open, and
+// null otherwise. Declared here, beside the screen hold that reads it, so it
+// exists before any render.
+let cookMode = null;
+function cookModeOpen() { return cookMode !== null; }
 let recordTimer = null;
 let lastFixAt = 0;
 let gpsProblem = '';
@@ -4163,9 +4168,19 @@ async function holdScreenOn() {
   }
 }
 
+/* Whether anything wants the screen held: a recording, a live session, or
+ * Cook mode open. One lock serves all three and is let go only when none of
+ * them wants it, so closing Cook mode between sets never lets a live session's
+ * screen sleep, and the session ending never drops Cook mode's. */
+function wantsScreen({ recording: rec, live, cooking }) {
+  return !!(rec || live || cooking);
+}
+
+const screenWanted = () => wantsScreen({ recording, live: liveHoldsScreen(), cooking: cookModeOpen() });
+
 document.addEventListener('visibilitychange', () => {
   // A wake lock is released whenever the page is hidden; take it back.
-  if ((recording || liveHoldsScreen()) && document.visibilityState === 'visible') holdScreenOn();
+  if (screenWanted() && document.visibilityState === 'visible') holdScreenOn();
 });
 
 /* The screen stays on during a live session too (Keep the screen on, in
@@ -4184,7 +4199,7 @@ function liveHoldsScreen() {
 function syncScreenHold() {
   clearTimeout(screenCutoff);
   screenCutoff = null;
-  if (recording || liveHoldsScreen()) {
+  if (screenWanted()) {
     holdScreenOn();
   } else if (wakeLock) {
     wakeLock.release().catch(() => {});
@@ -4879,7 +4894,13 @@ function loadBackup(file) {
           return { ...extra, ...parseIngredient(raw) };
         }),
         steps: r.steps || [],
-      }));
+        // Read leniently (not an array is none, non-strings dropped, then the
+        // tag rule), and no key at all when that leaves none.
+        ...LiftBackup.tagsField(r.tags, LiftRecipeTags),
+      })).map((r) => {
+        if (r.tags === undefined) delete r.tags;
+        return r;
+      });
 
       const arrivingFood = LiftBackup.foodWithIosDetails((incoming.food || []).filter(Boolean), parsed.ext);
       // Set types are read leniently: a `group` that is not a positive
@@ -4888,6 +4909,9 @@ function loadBackup(file) {
       // neither field and restores exactly as it did. See set-types.js.
       LiftSetTypes.normaliseRecords(incoming.routines);
       LiftSetTypes.normaliseRecords(incoming.workouts);
+      // A recipe already here keeps its tags and gains the file's it lacks,
+      // ignoring case; nothing is removed. Before addMissing, which skips it.
+      LiftBackup.mergeRecipeTags(recipes, arrivingRecipes, LiftRecipeTags);
       const added = addMissing(food, arrivingFood) + addMissing(workouts, incoming.workouts)
         + addMissing(recipes, arrivingRecipes)
         // After recipes, so a meal whose recipe came in this same file keeps it.
@@ -5350,8 +5374,10 @@ function renderCook() {
     (i) => i.v === cookSection,
     (i) => {
       cookSection = i.v;
-      // A search is for the list in front of you, not something to come back to.
+      // A search is for the list in front of you, not something to come back to,
+      // and so is a tag chip.
       $('#recipe-search').value = '';
+      recipeTagChip = null;
       $('#recipe-form').classList.add('hidden');
       $('#rp-panel').classList.add('hidden');
       $('#rb-panel').classList.add('hidden');
@@ -5381,10 +5407,28 @@ function recipeMatchesQuery(recipe, query) {
   return (recipe.ingredients || []).some((i) => String(i.rawText || '').toLowerCase().includes(q));
 }
 
+/* The tag chips over the list: All, then each tag in use, most-used first,
+ * in the spelling most recipes use (tags.js, the kit's LiftRecipeTags). One at
+ * a time, and not remembered. A chip whose last recipe went falls back to All,
+ * so the list is never filtered by a chip that is no longer there. */
+let recipeTagChip = null;
+
+function renderRecipeTagChips() {
+  const row = $('#recipe-tags');
+  const inUse = LiftRecipeTags.chips(recipes.map((r) => r.tags || []));
+  recipeTagChip = LiftRecipeTags.selection(recipeTagChip, inUse);
+  row.classList.toggle('hidden', !inUse.length);
+  if (!inUse.length) { row.innerHTML = ''; return; }
+  chips(row, [{ label: 'All', v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
+    (i) => i.v === recipeTagChip,
+    (i) => { recipeTagChip = i.v; renderRecipes(); });
+}
+
 function renderRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
   $('#recipe-search').classList.toggle('hidden', !recipes.length);
+  renderRecipeTagChips();
 
   if (!recipes.length) {
     list.appendChild(el('p', 'muted',
@@ -5392,10 +5436,14 @@ function renderRecipes() {
     return;
   }
 
+  // The search text AND the chip: a recipe shows when it matches both.
   const query = $('#recipe-search').value;
-  const shown = recipes.filter((r) => recipeMatchesQuery(r, query));
+  const shown = recipes.filter((r) => recipeMatchesQuery(r, query)
+    && LiftRecipeTags.matches(r.tags || [], recipeTagChip));
   if (!shown.length) {
-    list.appendChild(el('p', 'muted', `No recipes match \u201c${query.trim()}\u201d.`));
+    list.appendChild(el('p', 'muted', query.trim()
+      ? `No recipes match \u201c${query.trim()}\u201d.`
+      : `No recipes match \u201c${recipeTagChip}\u201d.`));
     return;
   }
 
@@ -5433,11 +5481,18 @@ function renderRecipes() {
       card.appendChild(el('div', 'muted',
         `${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'}`));
     }
+    if ((r.tags || []).length) card.appendChild(el('div', 'muted recipetags', r.tags.join(' \u00b7 ')));
 
     card.onclick = () => openRecipeForm(r.id);
     item.appendChild(card);
 
     const actions = el('div', 'recipeactions');
+    // Cook: the recipe a step at a time, screen held (cook mode, below).
+    const cook = el('button', 'ghost', 'Cook');
+    cook.type = 'button';
+    cook.setAttribute('aria-label', `Cook ${r.name}`);
+    cook.onclick = () => openCookMode(r.id);
+    actions.appendChild(cook);
     const share = el('button', 'ghost', 'Share');
     share.type = 'button';
     share.setAttribute('aria-label', `Share ${r.name}`);
@@ -5615,6 +5670,9 @@ function openRecipeForm(id) {
   renderRecipeWeightUnit();
   $('#r-ingredients').value = r ? (r.ingredients || []).map((i) => i.rawText).join('\n') : '';
   $('#r-steps').value = r ? (r.steps || []).join('\n') : '';
+  editingTags = r ? LiftRecipeTags.normalize(r.tags || []) : [];
+  $('#r-tag-input').value = '';
+  renderEditingTags();
   const n = r && r.nutritionPerServing;
   showStoredMacro('#r-cal', n ? n.calories : null);
   showStoredMacro('#r-p', n ? n.proteinG : null);
@@ -5712,6 +5770,9 @@ $('#r-save').onclick = () => {
     // Written even when null, so clearing the field on an existing recipe
     // actually clears it -- the spread below would otherwise keep the old one.
     totalWeightGrams: recipeWeightGrams(),
+    // Tags as the form holds them, with whatever is still typed in Add tag:
+    // a tag typed and not yet added is what the person meant to keep.
+    tags: LiftRecipeTags.normalize([...editingTags, $('#r-tag-input').value]),
     // A page's address and credit, when a "Send to LIFT" link filled the form.
     ...(editingRecipeId ? null : recipeLinkSource),
   }, $('#r-ingredients').value, editingRecipeId);
@@ -5748,15 +5809,70 @@ const recipeLines = (text) => String(text || '').split('\n').map((l) => l.trim()
  * credit) are kept. */
 function storeRecipe(fields, ingredientText, id) {
   const body = { ...fields, ingredients: recipeLines(ingredientText).map(parseIngredient) };
+  // Tags are written only when there are some: an empty list is no key at all,
+  // in storage and so in a backup. Fields without `tags` (the catalogue's Add)
+  // leave a recipe's tags as they are; catalogue and page imports arrive
+  // untagged.
+  const withTags = (r) => {
+    if (!('tags' in fields)) return r;
+    const tags = LiftRecipeTags.normalize(fields.tags || []);
+    const { tags: _, ...rest } = r;
+    return tags.length ? { ...rest, tags } : rest;
+  };
   if (id) {
-    recipes = recipes.map((r) => (r.id === id ? { ...r, ...body } : r));
+    recipes = recipes.map((r) => (r.id === id ? withTags({ ...r, ...body }) : r));
   } else {
     id = uid();
-    recipes.push({ id, importedAt: Date.now(), ...body });
+    recipes.push(withTags({ id, importedAt: Date.now(), ...body }));
   }
   save(KEY.recipes, recipes);
   return id;
 }
+
+/* The editor's tags: chips with a Remove each, and Add tag, which suggests
+ * the tags other recipes already use (a datalist). The field stops at 40
+ * characters; the rule itself never cuts, so a longer tag from a backup or
+ * another build is kept whole. Enter adds, as the button does. */
+let editingTags = [];
+
+function renderEditingTags() {
+  const box = $('#r-tags');
+  box.innerHTML = '';
+  editingTags.forEach((tag) => {
+    const chip = el('button', 'chip on', `${tag} \u00d7`);
+    chip.type = 'button';
+    chip.setAttribute('aria-label', `Remove ${tag}`);
+    chip.onclick = () => {
+      editingTags = editingTags.filter((t) => t !== tag);
+      renderEditingTags();
+      $('#r-tag-input').focus({ preventScroll: true });
+    };
+    box.appendChild(chip);
+  });
+  const inUse = LiftRecipeTags.chips(recipes.map((r) => r.tags || []));
+  const list = $('#r-tag-suggestions');
+  list.innerHTML = '';
+  LiftRecipeTags.suggestions($('#r-tag-input').value, editingTags, inUse).forEach((t) => {
+    const option = el('option');
+    option.value = t;
+    list.appendChild(option);
+  });
+}
+
+function addTypedTag() {
+  const field = $('#r-tag-input');
+  const next = LiftRecipeTags.normalize([...editingTags, field.value]);
+  field.value = '';
+  editingTags = next;
+  renderEditingTags();
+  field.focus({ preventScroll: true });
+}
+
+$('#r-tag-add').onclick = () => addTypedTag();
+$('#r-tag-input').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); addTypedTag(); }
+});
+$('#r-tag-input').addEventListener('input', () => renderEditingTags());
 
 /* Paste a recipe. Coach web's flow (coach/app.js), on this form.
  *
@@ -6447,7 +6563,11 @@ function renderShopping() {
   const today = todayKey();
   const week = cookWeek();
   const upcoming = plan.filter((m) => m.date >= today && m.date <= week[week.length - 1]);
-  const rows = LiftShopping.rows(buildShoppingList(upcoming), shoppingItems, shoppingNotes, shoppingTicks);
+  // Each line carries its aisle (shopping.js): a derived one from the plan's
+  // parsed item, an added one from its text through the same parser.
+  const rows = LiftShopping.rows(buildShoppingList(upcoming), shoppingItems, shoppingNotes, shoppingTicks,
+    parseIngredient);
+  const grouped = LiftShopping.groupsByAisle(localStorage);
 
   if (!rows.length) {
     wrap.appendChild(el('p', 'muted',
@@ -6461,20 +6581,32 @@ function renderShopping() {
   const share = el('button', 'ghost', 'Share');
   share.type = 'button';
   share.setAttribute('aria-label', 'Share the shopping list');
-  share.onclick = () => shareText(LiftShopping.listText(rows), share);
+  share.onclick = () => shareText(LiftShopping.listText(rows, grouped), share);
   const print = el('button', 'ghost', 'Print');
   print.type = 'button';
   print.setAttribute('aria-label', 'Print the shopping list');
-  print.onclick = () => printText(LiftShopping.listText(rows));
+  print.onclick = () => printText(LiftShopping.listText(rows, grouped));
   out.appendChild(share);
   out.appendChild(print);
   wrap.appendChild(out);
+
+  // "Group by aisle": on unless this device turned it off. Not in a backup:
+  // it is how this screen reads, not something you planned.
+  const groupSwitch = switchRow('Group by aisle', grouped, (on) => {
+    try { localStorage.setItem(LiftShopping.GROUP_KEY, on ? 'true' : 'false'); } catch (e) { /* this visit only */ }
+    render();
+    const box = $('#shop-group-switch');
+    if (box) box.focus({ preventScroll: true });
+  });
+  groupSwitch.classList.add('shopgroup');
+  groupSwitch.querySelector('input').id = 'shop-group-switch';
+  wrap.appendChild(groupSwitch);
 
   // Each line's checkbox is in a label, the way Coach's road picks are: a tap
   // on the words ticks it, a keyboard reaches it, and a screen reader hears
   // ticked or not -- which a strike-through alone never said. Note and Remove
   // sit outside the label, because a label holds one control.
-  rows.forEach((row) => {
+  const drawRow = (row) => {
     const card = el('div', 'card shopitem');
     card.dataset.key = row.tick;
     const label = el('label', 'shoprow');
@@ -6561,7 +6693,18 @@ function renderShopping() {
       card.appendChild(noteField);
     }
     wrap.appendChild(card);
-  });
+  };
+
+  // Grouped, each aisle with a line gets its heading and its lines in the
+  // list's own order; an empty aisle shows nothing. Flat, the list as it was.
+  if (grouped) {
+    LiftShopping.byAisle(rows).forEach((section) => {
+      wrap.appendChild(el('h2', 'aislehead', section.heading));
+      section.rows.forEach(drawRow);
+    });
+  } else {
+    rows.forEach(drawRow);
+  }
 
   if (shoppingTicks.length) {
     const clear = el('button', 'wide ghost', 'Clear ticks');
@@ -6577,6 +6720,114 @@ function renderShopping() {
     wrap.appendChild(foot);
   }
 }
+
+/* ---------------- COOK: cook mode ----------------
+ *
+ * A recipe one step at a time, in large type, with the screen held on. The
+ * rules are cook-mode.js's, the kit's bytes (LiftCookMode): blank steps
+ * dropped, "Step n of m", Next stopping at the last step, the servings
+ * stepper (by 1, never under 1, starting at the recipe's own servings, 0 or
+ * missing read as 1) and the scaled ingredient lines. Numbers inside a step's
+ * text never scale; the Ingredients panel's lines do.
+ *
+ * The screen hold is not cook-mode.js's own holder: LIFT web already holds the
+ * screen for a recording and a live session, and one lock with one owner
+ * (syncScreenHold, wantsScreen) is how none of the three lets go of another's.
+ * The browser drops the lock when the page is hidden; the visibilitychange
+ * listener takes it back while Cook mode is still open. */
+
+function openCookMode(id) {
+  const r = recipeById(id);
+  if (!r) return;
+  cookMode = { recipeId: id, state: LiftCookMode.create(r.steps || [], r.servings) };
+  $('#cm-title').textContent = r.name;
+  $('#cm-ingredients').classList.add('hidden');
+  $('#cm-ing-toggle').setAttribute('aria-expanded', 'false');
+  openModal($('#cook-mode'), $('#cm-title'));
+  renderCookMode();
+  syncScreenHold();
+}
+
+function closeCookMode() {
+  if (!cookMode) return;
+  closeModal($('#cook-mode'));
+  cookMode = null;
+  syncScreenHold();
+}
+
+function renderCookMode() {
+  if (!cookMode) return;
+  const r = recipeById(cookMode.recipeId);
+  const s = cookMode.state;
+  const has = LiftCookMode.hasSteps(s);
+  $('#cm-label').textContent = has ? LiftCookMode.stepLabel(s) : '';
+  $('#cm-step').textContent = has ? LiftCookMode.step(s) : LiftCookMode.NO_STEPS;
+  $('#cm-nav').classList.toggle('hidden', !has);
+  $('#cm-edit').classList.toggle('hidden', has);
+  $('#cm-back').disabled = !LiftCookMode.canGoBack(s);
+  $('#cm-next').disabled = !LiftCookMode.canGoNext(s);
+
+  $('#cm-servings').textContent = servingsLabel(s.servings);
+  $('#cm-fewer').disabled = s.servings <= 1;
+  const list = $('#cm-lines');
+  list.innerHTML = '';
+  LiftCookMode.ingredientLines(s, (r && r.ingredients) || []).forEach((line) => {
+    list.appendChild(el('li', null, line));
+  });
+}
+
+function cookModeStep(move) {
+  if (!cookMode) return;
+  cookMode.state = move(cookMode.state);
+  renderCookMode();
+}
+
+$('#cm-back').onclick = () => cookModeStep(LiftCookMode.back);
+$('#cm-next').onclick = () => cookModeStep(LiftCookMode.next);
+$('#cm-fewer').onclick = () => cookModeStep((s) => LiftCookMode.stepServings(s, -1));
+$('#cm-more').onclick = () => cookModeStep((s) => LiftCookMode.stepServings(s, 1));
+$('#cm-close').onclick = () => closeCookMode();
+$('#cm-ing-toggle').onclick = () => {
+  const panel = $('#cm-ingredients');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !opening);
+  $('#cm-ing-toggle').setAttribute('aria-expanded', String(opening));
+};
+// No steps yet: Edit opens the recipe's own form, where Method is.
+$('#cm-edit').onclick = () => {
+  const id = cookMode && cookMode.recipeId;
+  closeCookMode();
+  if (id) openRecipeForm(id);
+};
+
+// The keyboard pages: left and right arrows, and Escape closes. Not while
+// typing somewhere, though nothing in the overlay takes text.
+document.addEventListener('keydown', (ev) => {
+  if (!cookModeOpen()) return;
+  if (ev.key === 'Escape') { ev.preventDefault(); closeCookMode(); return; }
+  if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if (ev.key === 'ArrowRight') { ev.preventDefault(); cookModeStep(LiftCookMode.next); }
+  else if (ev.key === 'ArrowLeft') { ev.preventDefault(); cookModeStep(LiftCookMode.back); }
+});
+
+// A swipe across the step pages too, on a touch screen: mostly sideways and
+// at least 60px, so scrolling a long step never turns the page.
+(() => {
+  let from = null;
+  const page = $('#cm-step');
+  page.addEventListener('touchstart', (ev) => {
+    const t = ev.changedTouches[0];
+    from = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  page.addEventListener('touchend', (ev) => {
+    if (!from) return;
+    const t = ev.changedTouches[0];
+    const dx = t.clientX - from.x, dy = t.clientY - from.y;
+    from = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    cookModeStep(dx < 0 ? LiftCookMode.next : LiftCookMode.back);
+  }, { passive: true });
+})();
 
 /* ---------------- COOK: dough ----------------
  *

@@ -34,6 +34,12 @@
  *      left out when empty. Items merge by id and notes by key, the device's
  *      copy winning, and an older file never deletes one. Junk is skipped
  *      rather than failing the import. Ticks are still never written.
+ *
+ *   6. A recipe's `tags`, an array of strings left out when empty, read
+ *      leniently and unioned on restore, ignoring case: a recipe already here
+ *      keeps its tags and gains the file's; nothing is ever removed. A file
+ *      written before tags restores unchanged. Tags never reach a plan, a
+ *      total or the shopping list.
  */
 (function (global) {
   'use strict';
@@ -233,7 +239,53 @@
     });
   }
 
+  /**
+   * Rule 6, recipe tags. `tags` on a recipe is an array of strings, left out
+   * when empty. Read leniently -- not an array is none, a non-string is
+   * dropped, then the tag rule (trimmed, blank dropped, one tag per spelling
+   * ignoring case) -- so a hand-edited file never fails an import over them.
+   * `rules` is the kit's LiftRecipeTags (cook/tags.js), passed in so this file
+   * holds no second copy of the rule.
+   */
+  function tagsField(raw, rules) {
+    var tags = rules.normalize(rules.lenient(raw));
+    return tags.length ? { tags: tags } : { tags: undefined };
+  }
+
+  /**
+   * A recipe this device already has (same id, any case) keeps its tags and
+   * gains the file's that it does not have, ignoring case: "Dinner" here and
+   * "dinner", "meal prep" in the file is "Dinner", "meal prep". Nothing is
+   * removed, so an older file never takes a tag away. A recipe the device
+   * lacks is left to addMissing, which brings it with its own tags. `current`
+   * is changed in place; returns how many recipes gained a tag.
+   */
+  function mergeRecipeTags(current, arriving, rules) {
+    var byId = new Map();
+    (arriving || []).forEach(function (r) {
+      if (r && r.id != null && r.id !== '' && !byId.has(idKey(r.id))) byId.set(idKey(r.id), r);
+    });
+    var changed = 0;
+    current.forEach(function (r, i) {
+      if (!r || r.id == null) return;
+      var from = byId.get(idKey(r.id));
+      if (!from) return;
+      var mine = rules.normalize(rules.lenient(r.tags));
+      var theirs = rules.normalize(rules.lenient(from.tags));
+      var both = rules.union(mine, theirs);
+      if (both.length === mine.length) return;
+      var next = {};
+      Object.keys(r).forEach(function (k) { next[k] = r[k]; });
+      next.tags = both;
+      current[i] = next;
+      changed += 1;
+    });
+    return changed;
+  }
+
   global.LiftBackup = {
+    tagsField: tagsField,
+    mergeRecipeTags: mergeRecipeTags,
     STORED: STORED,
     NEVER_BACKED_UP: NEVER_BACKED_UP,
     OPTIONAL: OPTIONAL,

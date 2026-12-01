@@ -12,7 +12,10 @@
  * Kept apart from app.js so node can test it (shopping.test.mjs). It reads
  * `cookTextAmountsLabel` and `shoppingListText` from dough.js, which loads
  * first: the screen, the added text and Share/Print all use the one amount
- * formatter, so a printed list never disagrees with the screen.
+ * formatter, so a printed list never disagrees with the screen. It reads
+ * `LiftAisles` from cook/aisles.js (the kit's bytes), which loads before it
+ * too: this file is the one place a line's aisle is decided, and the screen
+ * and Share/Print read it from here.
  *
  * Stored in localStorage (app.js): `lift.shoppingItems`, an array of
  * {id, text, note?, addedAt}, and `lift.shoppingNotes`, an array of
@@ -34,7 +37,7 @@ const LiftShopping = (() => {
    * sort by key; an ingredient that never parsed is listed under its raw text,
    * verbatim, so nothing silently drops off the list. */
   function aggregate(portions) {
-    const amounts = {}, names = {}, unparsed = {};
+    const amounts = {}, names = {}, unparsed = {}, made = {};
 
     (portions || []).forEach(({ recipe, servings }) => {
       if (!recipe) return;
@@ -46,6 +49,8 @@ const LiftShopping = (() => {
         const key = name.trim().toLowerCase();
         if (!key) return;
         if (!names[key]) names[key] = name;
+        // The ingredients behind each line, which its aisle is read from.
+        (made[key] = made[key] || []).push(ing);
 
         if (ing.qty != null && ing.unit) {
           amounts[key] = amounts[key] || {};
@@ -62,8 +67,18 @@ const LiftShopping = (() => {
       displayName: names[key],
       amounts: amounts[key] || {},
       unparsed: unparsed[key] || [],
+      aisle: LiftAisles.aisleForLine(key, made[key]),
     }));
   }
+
+  /* The aisle a derived line goes under: the kit's rule (cook/aisles.js,
+   * LiftAisles.aisleForLine) on the ingredients that made it -- Other unless
+   * one had a parsed item, Canned & jarred when one had a can, jar or tin unit,
+   * so "1 can (14 oz) tomatoes" is not Produce; otherwise the line's key. An
+   * added line is the kit's aisleForAddedText on its text, read by the parser
+   * the app passes in (app.js's parseIngredient, the one Save runs). Nothing
+   * here re-derives the table. "Other is fine, a wrong aisle is not." */
+  const aisleOfAdded = (text, parse) => LiftAisles.aisleForAddedText(text, parse);
 
   /* One recipe at a servings number: what "Add ingredients to the list" adds. */
   const forRecipe = (recipe, servings) => aggregate([{ recipe, servings }]);
@@ -107,7 +122,7 @@ const LiftShopping = (() => {
    * A row is { kind, tick, name, amounts, unparsed, note, checked } plus `id`
    * for an added one. A note on a derived line is found by the line's key; a
    * note whose line the plan no longer makes is not shown, and not deleted. */
-  function rows(derived, items, notes, ticks) {
+  function rows(derived, items, notes, ticks, parse) {
     const ticked = new Set(ticks || []);
     const noteFor = new Map((notes || []).map((n) => [n.key, n.text]));
     const out = [];
@@ -119,6 +134,7 @@ const LiftShopping = (() => {
       unparsed: line.unparsed,
       note: noteFor.get(line.key) || null,
       checked: ticked.has(line.key),
+      aisle: line.aisle || 'other',
       sortName: line.key,
       addedAt: null,
     }));
@@ -131,6 +147,7 @@ const LiftShopping = (() => {
       unparsed: [],
       note: item.note || null,
       checked: ticked.has(tickKey(item)),
+      aisle: parse ? aisleOfAdded(item.text, parse) : 'other',
       sortName: item.text.toLowerCase(),
       addedAt: item.addedAt,
     }));
@@ -142,16 +159,33 @@ const LiftShopping = (() => {
     return out.map(({ sortName, addedAt, ...row }) => row);
   }
 
-  /* Share and Print: the kit's text, ungrouped (no aisles yet), the lines in
-   * the order the screen shows them, ticks and notes included. */
-  function listText(screenRows) {
-    return shoppingListText([{
-      aisle: null,
-      lines: screenRows.map((r) => ({
-        name: r.name, amounts: r.amounts, unparsed: r.unparsed, checked: r.checked, note: r.note,
-      })),
-    }], false);
+  /* The list under its aisles: one section per aisle that has a line, in the
+   * aisles' own order, each section keeping the list's order (lowercased name,
+   * derived first, then when added). Grouping moves lines and nothing else: no
+   * amount, tick or note changes, and a note stays with its line. */
+  const byAisle = (screenRows) => LiftAisles.group(screenRows)
+    .map((section) => ({ aisle: section.aisle, heading: section.title, rows: section.lines }));
+
+  /* Share and Print: the kit's text, the lines in the order the screen shows
+   * them, ticks and notes included. Grouped, it is one section per aisle with a
+   * line, headed by the aisle's title, as the screen shows it; flat, one
+   * section, ungrouped. */
+  function listText(screenRows, grouped) {
+    const lines = (rs) => rs.map((r) => ({
+      name: r.name, amounts: r.amounts, unparsed: r.unparsed, checked: r.checked, note: r.note,
+    }));
+    if (grouped) {
+      return shoppingListText(byAisle(screenRows).map((s) => ({ aisle: s.heading, lines: lines(s.rows) })), true);
+    }
+    return shoppingListText([{ aisle: null, lines: lines(screenRows) }], false);
   }
+
+  /* "Group by aisle" is on unless this device turned it off: stored per
+   * device as lift.shoppingByAisle, never in a backup, 'false' is off. */
+  const GROUP_KEY = 'lift.shoppingByAisle';
+  const groupsByAisle = (storage) => {
+    try { return storage.getItem(GROUP_KEY) !== 'false'; } catch (e) { return true; }
+  };
 
   /* A note on a derived line, by its key. Blank removes it. */
   function setNote(notes, key, text) {
@@ -201,7 +235,11 @@ const LiftShopping = (() => {
     newItem,
     addedMessage,
     rows,
+    aisleOfAdded,
+    byAisle,
     listText,
+    GROUP_KEY,
+    groupsByAisle,
     setNote,
     setItemNote,
     removeItem,

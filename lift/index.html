@@ -284,6 +284,9 @@
          is stored, and it clears when the Cook section changes. -->
     <input type="search" id="recipe-search" autocomplete="off" class="hidden"
       placeholder="Search your recipes" aria-label="Search your recipes">
+    <!-- Tag chips: All, then the tags in use. One at a time, not remembered. -->
+    <h2 class="visually-hidden" id="recipe-tags-title">Tags</h2>
+    <div class="chips hidden" id="recipe-tags"></div>
     <div id="recipe-list" aria-live="polite"></div>
   </div>
 
@@ -319,6 +322,17 @@
 
     <label for="r-steps">Method, one step per line</label>
     <textarea id="r-steps" rows="4"></textarea>
+
+    <!-- Tags: short words to find a recipe by (cook/tags.js). Never in a
+         total, a plan or the shopping list. -->
+    <label for="r-tag-input">Tags</label>
+    <div class="chips tagchips" id="r-tags"></div>
+    <div class="row">
+      <input type="text" id="r-tag-input" maxlength="40" list="r-tag-suggestions"
+        autocomplete="off" placeholder="Add tag">
+      <button type="button" class="ghost" id="r-tag-add">Add tag</button>
+    </div>
+    <datalist id="r-tag-suggestions"></datalist>
 
     <label>Macros per serving</label>
     <p class="muted">Leave blank if you don't know them. Blank stays unknown — it
@@ -691,6 +705,32 @@
   </div>
 </div>
 
+<!-- Cook mode: a recipe one step at a time, screen held on while it is open
+     (app.js, cook/cook-mode.js). Arrow keys page; Escape closes. -->
+<div id="cook-mode" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+  <div class="overlayhead">
+    <div class="big" id="cm-title" tabindex="-1"></div>
+    <button class="ghost" id="cm-close">Done</button>
+  </div>
+  <p class="muted" id="cm-label" aria-live="polite"></p>
+  <p class="cookstep" id="cm-step"></p>
+  <div class="cooknav" id="cm-nav">
+    <button class="ghost" id="cm-back">Back</button>
+    <button id="cm-next">Next</button>
+  </div>
+  <button class="wide hidden" id="cm-edit">Edit</button>
+  <button class="wide ghost" id="cm-ing-toggle" aria-expanded="false" aria-controls="cm-ingredients">Ingredients</button>
+  <div class="card hidden" id="cm-ingredients">
+    <div class="stepperrow">
+      <span class="stepperlabel">Servings</span>
+      <span class="steppervalue" id="cm-servings" aria-live="polite"></span>
+      <button class="ghost stepbtn" id="cm-fewer" aria-label="One serving fewer">&minus;</button>
+      <button class="ghost stepbtn" id="cm-more" aria-label="One serving more">+</button>
+    </div>
+    <ul class="cooklines" id="cm-lines"></ul>
+  </div>
+</div>
+
 <!-- What Print prints: a recipe or a dough, as text. Shown only by the print
      stylesheet, and only while app.js's printText has the page printing it. -->
 <pre id="print-text"></pre>
@@ -716,6 +756,9 @@
 <script src="recipe-link.js"></script>
 <script src="recipe-catalog.js"></script>
 <script src="dough.js"></script>
+<script src="cook/aisles.js"></script>
+<script src="cook/cook-mode.js"></script>
+<script src="cook/tags.js"></script>
 <script src="shopping.js"></script>
 <script src="plan-day-totals.js"></script>
 <script src="app.js"></script>
