@@ -474,6 +474,36 @@ recipe that matches the search text **and** the chip. The rules are the kit's
   keeps its spellings and gains the file's others. Nothing is ever removed.
 - **Never** in Send to Coach, a total, an amount or the shopping list.
 
+## Import from a photo (`ocr/`)
+
+**Import from a photo**, beside Paste a recipe, reads up to four pictures in
+the order the file picker gives them and puts their text in the paste box,
+replacing it as a paste does. It says "Reading the photo…" while it reads,
+then "Check the numbers. A photo can misread them." or "Couldn't read any text
+in that photo. Try a clearer or closer one." Nothing is saved: Read it, the
+split and Save are the paste flow's, and `parseIngredient` reads every number
+from the text as finally edited. The pictures are held in the page's memory
+while read, and never stored, backed up or sent.
+
+- **The reader is vendored, in `ocr/`**: the kit's `ocr/web/` files
+  (Tesseract.js 7.0.0, its worker, all three LSTM WebAssembly cores -- plain,
+  SIMD and relaxed SIMD, of which the browser fetches the one it can run --
+  `tessdata_fast` English and `photo-text.js`), and the data's licence, byte
+  for byte with the kit's `ocr-files.sha256`; `VENDOR.md` says where each came
+  from. Never edit one here, and never take one from npm: copy the folder and
+  the manifest over together. 13.8 MB here; about 6 MB on first use.
+- **Same origin only.** `LiftPhotoText.configure({ base: '/lift/ocr/' })`
+  points the worker, the cores and the language data at this site
+  (`workerOptions`: no blob worker, no Tesseract cache);
+  `photo-import.test.mjs` pins that no CDN default can be used. The no-network
+  guard exempts the vendored library files by their pinned hashes and nothing
+  else.
+- **Loaded on the first pick, never before.** Only `ocr/photo-text.js` is in
+  `sw.js`'s `SHELL`. The rest is cached the first time it is used, in
+  `lift-ocr-assets-<first 8 hex of the SIMD core's sha256>`, which a shell
+  bump keeps and a new reader replaces; offline before first use, a missing
+  file is a 404 and the box shows the failure line.
+
 ## Day totals in the plan (`plan-day-totals.js`)
 
 Under each day's heading, Cook → Plan shows that day's calories, protein, carbs
