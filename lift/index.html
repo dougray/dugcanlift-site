@@ -212,6 +212,7 @@
       <button class="wide" id="recipe-new">New recipe</button>
       <button class="wide ghost" id="rc-open">Browse the catalog</button>
       <button class="wide ghost" id="rp-open">Paste a recipe</button>
+      <button class="wide ghost" id="rp-photo">Import from a photo</button>
       <button class="wide ghost" id="rb-open">Send recipes from your browser</button>
     </div>
 
@@ -261,6 +262,11 @@
       <label for="rp-text">Recipe text</label>
       <textarea id="rp-text" rows="8" placeholder="Creamy Tuscan Chicken&#10;&#10;Ingredients:&#10;- 2 chicken breasts&#10;- 200 g spinach&#10;&#10;Method:&#10;1. Sear the chicken&#10;&#10;Serves 4"></textarea>
       <p class="muted" id="rp-note" role="status"></p>
+      <!-- Import from a photo: up to four pictures, read on this device by the
+           vendored reader in ocr/ (loaded only on the first pick), their text
+           put in the box above. The pictures are never kept or sent. -->
+      <input type="file" id="rp-photo-input" accept="image/*" multiple class="hidden"
+        aria-label="Import from a photo">
       <button class="wide" id="rp-go">Read it</button>
       <button class="wide ghost" id="rp-cancel">Cancel</button>
     </div>
@@ -761,6 +767,7 @@
 <script src="cook/tags.js"></script>
 <script src="shopping.js"></script>
 <script src="plan-day-totals.js"></script>
+<script src="ocr/photo-text.js"></script>
 <script src="app.js"></script>
 <script src="watch-scan.js"></script>
 </body>

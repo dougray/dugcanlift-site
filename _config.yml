@@ -128,6 +128,7 @@ exclude:
   - lift/cook-mode.test.mjs
   - lift/recipe-tags.test.mjs
   - lift/sw.test.mjs
+  - lift/photo-import.test.mjs
   - lift/fixtures/
   - lift/README.md
   # Coach's copies of the same kind of thing. coach/ is rsynced in whole from

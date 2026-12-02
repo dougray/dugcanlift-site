@@ -5897,6 +5897,55 @@ $('#rp-open').onclick = () => {
 };
 $('#rp-cancel').onclick = () => $('#rp-panel').classList.add('hidden');
 
+/* Import from a photo. The same panel as Paste a recipe: up to four pictures,
+ * in the order the file picker gives them, read on this device by the kit's
+ * vendored reader (ocr/photo-text.js, Tesseract.js under /lift/ocr/), and the
+ * text put in the box -- replacing it, as a paste does. Nothing is saved: the
+ * person reads it over, taps Read it, checks the split and saves, and
+ * parseIngredient still reads every number from the text as finally edited.
+ *
+ * The reader is loaded the first time a picture is picked, never before, and
+ * only from this site: the files are ours, and sw.js keeps them in a cache of
+ * their own on first use. The pictures stay in this page's memory while they
+ * are read and are never stored, backed up or sent. */
+LiftPhotoText.configure({ base: '/lift/ocr/' });
+let photoReading = false;
+
+$('#rp-photo').onclick = () => {
+  if (photoReading) return;
+  $('#rp-open').click();
+  // Cancelling the picker changes nothing: no change event, the box as it was.
+  $('#rp-photo-input').click();
+};
+
+$('#rp-photo-input').addEventListener('change', async () => {
+  const input = $('#rp-photo-input');
+  const files = [...(input.files || [])].slice(0, LiftPhotoText.MAX_PICTURES);
+  // Reset at once, so picking the same picture again is a change too.
+  input.value = '';
+  if (!files.length || photoReading) return;
+  photoReading = true;
+  $('#rp-photo').disabled = true;
+  $('#rp-panel').classList.remove('hidden');
+  $('#rp-note').textContent = 'Reading the photo\u2026';
+  let text = '';
+  try {
+    text = await LiftPhotoText.read(files);
+  } catch (e) {
+    // Offline before the reader was ever cached, or a picture the browser
+    // cannot open: the same failure line as a picture with no text.
+    text = '';
+  }
+  photoReading = false;
+  $('#rp-photo').disabled = false;
+  if (text.trim()) {
+    $('#rp-text').value = text;
+    $('#rp-note').textContent = 'Check the numbers. A photo can misread them.';
+  } else {
+    $('#rp-note').textContent = "Couldn't read any text in that photo. Try a clearer or closer one.";
+  }
+});
+
 $('#rp-go').onclick = () => {
   const parsed = parseCaption($('#rp-text').value);
 
