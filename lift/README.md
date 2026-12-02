@@ -424,7 +424,7 @@ Spices, Drinks, Other. **Group by aisle** turns it back into the flat list. It
 is on unless this device turned it off (`lift.shoppingByAisle`, `'false'` is
 off), and it is never in a backup: it is how the screen reads.
 
-- **The rule is the kit's** (`cook/aisles.js`, `LiftAisles`, copied byte for
+- **The rule is the kit's** (kit 1.21.0: `cook/aisles.js`, `LiftAisles`, copied byte for
   byte with `cook/cook-files.sha256`), checked against the kit's hand-written
   `fixtures/aisles-cases.json` through this app's own builder and parser. Never
   edit either here; copy both over together.
@@ -448,7 +448,7 @@ off), and it is never in a backup: it is how the screen reads.
 under 1, starting at the recipe's own servings (0 or missing reads as 1).
 Numbers inside a step's text never scale. A recipe with no steps says "This
 recipe has no steps yet." with **Edit**, which opens its form. The rules are
-the kit's `LiftCookMode`.
+the kit's `LiftCookMode` (kit 1.21.0).
 
 **The screen is held while it is open**, through the one owner LIFT web
 already has: `wantsScreen({ recording, live, cooking })` decides, and
@@ -465,7 +465,7 @@ use), and a chip row over the list: **All**, then each tag in use, most-used
 first. One chip at a time, not remembered, cleared with the search on a section
 change; a chip whose last recipe went falls back to All. The list shows a
 recipe that matches the search text **and** the chip. The rules are the kit's
-`LiftRecipeTags`.
+`LiftRecipeTags` (kit 1.21.0).
 
 - **Stored** on the recipe as `tags`, an array, and **no key at all when
   empty** (`storeRecipe`). Deleting a recipe deletes its tags with it.
@@ -485,7 +485,7 @@ split and Save are the paste flow's, and `parseIngredient` reads every number
 from the text as finally edited. The pictures are held in the page's memory
 while read, and never stored, backed up or sent.
 
-- **The reader is vendored, in `ocr/`**: the kit's `ocr/web/` files
+- **The reader is vendored, in `ocr/`**: the kit's `ocr/web/` files at 1.21.0
   (Tesseract.js 7.0.0, its worker, all three LSTM WebAssembly cores -- plain,
   SIMD and relaxed SIMD, of which the browser fetches the one it can run --
   `tessdata_fast` English and `photo-text.js`), and the data's licence, byte
