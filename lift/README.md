@@ -416,6 +416,64 @@ Both live in dough.js (`cookTextNewUnparsed`), and the kit's 7-case
 `shopping-text-cases.json` pins the first. The screen still lists unparsed text
 verbatim, as the native screens do.
 
+## The list by aisle (`cook/aisles.js`, `shopping.js`)
+
+Cook → Shopping groups its lines under ten fixed aisles, in this order:
+Produce, Meat & seafood, Dairy & eggs, Bakery, Frozen, Canned & jarred, Pantry,
+Spices, Drinks, Other. **Group by aisle** turns it back into the flat list. It
+is on unless this device turned it off (`lift.shoppingByAisle`, `'false'` is
+off), and it is never in a backup: it is how the screen reads.
+
+- **The rule is the kit's** (`cook/aisles.js`, `LiftAisles`, copied byte for
+  byte with `cook/cook-files.sha256`), checked against the kit's hand-written
+  `fixtures/aisles-cases.json` through this app's own builder and parser. Never
+  edit either here; copy both over together.
+- **One place decides a line's aisle**: `shopping.js`. A derived line reads its
+  parsed item name, and a can, jar or tin unit on any ingredient that made it
+  wins, so "1 can (14 oz) tomatoes" is Canned & jarred. A line no ingredient
+  parsed an item for is Other. An added line's text goes through the same
+  `parseIngredient` a recipe's line does, then the same rule; no item is Other.
+  "Other is fine, a wrong aisle is not."
+- **Grouping moves lines and nothing else.** Within an aisle the list keeps
+  its order (lowercased name, derived first, then when added); an empty aisle
+  has no heading; ticks, amounts, notes, Remove and Clear ticks are unchanged.
+- **Share and Print follow the switch**: grouped, one section per aisle with a
+  line, headed by its title; off, the flat text as before.
+
+## Cook mode (`cook/cook-mode.js`)
+
+**Cook** on a recipe card opens it one step at a time in large type, with
+"Step n of m", Back and Next (the arrow keys, or a sideways swipe), and
+**Ingredients**: the lines scaled by a servings stepper that moves by 1, never
+under 1, starting at the recipe's own servings (0 or missing reads as 1).
+Numbers inside a step's text never scale. A recipe with no steps says "This
+recipe has no steps yet." with **Edit**, which opens its form. The rules are
+the kit's `LiftCookMode`.
+
+**The screen is held while it is open**, through the one owner LIFT web
+already has: `wantsScreen({ recording, live, cooking })` decides, and
+`syncScreenHold` holds or lets go. Closing Cook mode between sets never lets a
+live session's screen sleep, and the browser's own release when the page is
+hidden is taken back by the `visibilitychange` listener while it is still
+open. `cook-mode.js`'s own `screen` holder is Coach web's, not used here.
+
+## Tags (`cook/tags.js`)
+
+A recipe can carry tags: the form's **Tags** field (**Add tag**, Enter adds,
+the field stops at 40 characters, suggestions from the tags other recipes
+use), and a chip row over the list: **All**, then each tag in use, most-used
+first. One chip at a time, not remembered, cleared with the search on a section
+change; a chip whose last recipe went falls back to All. The list shows a
+recipe that matches the search text **and** the chip. The rules are the kit's
+`LiftRecipeTags`.
+
+- **Stored** on the recipe as `tags`, an array, and **no key at all when
+  empty** (`storeRecipe`). Deleting a recipe deletes its tags with it.
+- **Backup** (`backup.js`, rule 6): `tags` on each recipe, omitted when empty,
+  read leniently, and unioned on restore ignoring case -- a recipe already here
+  keeps its spellings and gains the file's others. Nothing is ever removed.
+- **Never** in Send to Coach, a total, an amount or the shopping list.
+
 ## Day totals in the plan (`plan-day-totals.js`)
 
 Under each day's heading, Cook → Plan shows that day's calories, protein, carbs
