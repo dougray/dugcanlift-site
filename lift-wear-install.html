@@ -11,16 +11,25 @@ hide_title: true
   <h1 class="calc-title">LIFT on Wear OS</h1>
   <p class="calc-sub">LIFT on the watch itself. Log food from the bundled USDA library, and work through a training session set by set, with a rest timer and your heart rate on the screen. Pair it with LIFT for Android and the phone sends the day&rsquo;s workout to your wrist, and the sessions you finish go back into your log on the phone. Pairing is optional: with no phone at all the watch still logs food, with no network connection of any kind, and draws the food log as a QR code you scan with the web version.</p>
 
+  <h2>From Google Play</h2>
+  <p class="calc-sub">LIFT for Wear OS is in a closed test on <strong>Google Play</strong>, so it installs on your watch from the Play Store with no computer involved. It has its own test link, separate from the phone app&rsquo;s, through the same tester group.</p>
+  <ol>
+    <li>Join the <a href="https://groups.google.com/g/dugcanlift-app-testers">DugCanLift App Testers group</a> with the Google account your watch uses. One join covers every app</li>
+    <li>Open the <a href="https://play.google.com/apps/testing/com.dugcanlift.liftwear">LIFT for Wear OS test link</a> and tap <strong>Become a tester</strong></li>
+    <li>Install it from its Play page, choosing your watch as the device, or open the Play Store on the watch and find LIFT there</li>
+  </ol>
+  <p class="btn-row"><a class="btn" href="https://groups.google.com/g/dugcanlift-app-testers">Join the tester group</a></p>
+  <p class="calc-sub">Google lets an app onto the Play Store only after 12 testers have kept it installed for 14 days, so leaving it on your watch for two weeks is a real help.</p>
+
   <div class="card card--accent">
-    <p class="calc-sub"><strong>This one is genuinely awkward to install, and there is no way around it.</strong>
-      Wear OS has exactly one route onto a watch &mdash; the Play Store &mdash; and
-      LIFT isn&rsquo;t there yet. So this is a sideload: you need a computer on
-      the same Wi-Fi network as the watch, and about five minutes with a
-      command line. If that sounds like more than you want to do, the
-      <a href="{{ '/lift/install/' | relative_url }}">phone app</a> needs none of it.</p>
+    <p class="calc-sub"><strong>Rather not use Google Play?</strong>
+      The rest of this page is the other way in: a sideload. You need a
+      computer on the same Wi-Fi network as the watch, and about five minutes
+      with a command line. If that sounds like more than you want to do, the
+      Play test above needs none of it.</p>
   </div>
 
-  <h2>What you need</h2>
+  <h2>What you need for a sideload</h2>
   <ul>
     <li>A watch running <strong>Wear OS 3 or newer</strong> &mdash; Pixel Watch, Galaxy Watch 4 and up, TicWatch Pro 5. Wear OS 2 watches can&rsquo;t run it</li>
     <li>A computer with <strong>adb</strong> on it. It comes in <a href="https://developer.android.com/tools/releases/platform-tools">Android platform-tools</a>, a single download from Google &mdash; no Android Studio needed</li>
