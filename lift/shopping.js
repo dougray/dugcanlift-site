@@ -111,6 +111,24 @@ const LiftShopping = (() => {
     return { id: idKey(id), text: t, addedAt: now };
   }
 
+  /* The added items a set of portions makes: one aggregate over all of them,
+   * so "Add all to the list" (several recipes) and "Add ingredients to the
+   * list" (one) come through the same rule, and each line becomes one added
+   * item in the kit's words. One addedAt per line, a millisecond apart, so
+   * lines of one add keep the order they were made in wherever two share a
+   * name. Added lines never merge with what the list already holds. */
+  function addedItems(portions, now, makeId) {
+    return aggregate(portions).map((line, i) => newItem(addedItemText(line), now + i, makeId())).filter(Boolean);
+  }
+
+  /* Add all to the list: shown with a tag chip selected (a collection is a
+   * tag), over every recipe the list shows. Spec: LIFT superproject,
+   * docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md,
+   * section 30. */
+  const ADD_ALL = 'Add all to the list';
+  const NO_INGREDIENTS = 'No ingredients';
+  const addAllHeading = (tag, n) => `${tag} \u00b7 ${n} ${n === 1 ? 'recipe' : 'recipes'}`;
+
   /* "Added 1 item to the list", "Added 3 items to the list". */
   const addedMessage = (n) => `Added ${n === 1 ? '1 item' : `${n} items`} to the list`;
 
@@ -233,6 +251,10 @@ const LiftShopping = (() => {
     startServings,
     tickKey,
     newItem,
+    addedItems,
+    ADD_ALL,
+    NO_INGREDIENTS,
+    addAllHeading,
     addedMessage,
     rows,
     aisleOfAdded,

@@ -3635,6 +3635,8 @@ let openRoutineId = null;
 // Routine exercises whose "Drop / rest-pause" sets are open, by id. Not stored
 // either; an exercise that has a kind shows its sets whether or not it is here.
 const openSetKinds = new Set();
+// The routine whose "Duplicate routine" name panel is open. Not stored.
+let duplicatingRoutineId = null;
 
 async function loadStarterRoutines() {
   if (starterRoutines || startersError) return;
@@ -3840,6 +3842,61 @@ function progressionHint(session, ex, sided) {
   return box;
 }
 
+/* "Duplicate routine": the name, then Duplicate. The copy keeps the
+ * original's folder, so in a named folder it takes a turn in that rotation,
+ * and the panel says so. It opens in the routine's exercises, where its
+ * supersets and drop sets can be changed; its sets are what they were. */
+function duplicateRoutinePanel(routine) {
+  const panel = el('div', 'card duppanel');
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-labelledby', 'dup-routine-title');
+  const title = el('strong', null, LiftDuplicate.ROUTINE_TITLE);
+  title.id = 'dup-routine-title';
+  panel.appendChild(title);
+  const label = el('label', null, 'Name');
+  label.htmlFor = 'dup-routine-name';
+  panel.appendChild(label);
+  const field = el('input');
+  field.type = 'text';
+  field.id = 'dup-routine-name';
+  field.autocomplete = 'off';
+  field.value = LiftDuplicate.routineName(routine, routines);
+  panel.appendChild(field);
+  const sentence = LiftDuplicate.folderSentence(routine);
+  if (sentence) panel.appendChild(el('p', 'muted', sentence));
+  const go = el('button', 'wide', 'Duplicate');
+  go.type = 'button';
+  const sync = () => { go.disabled = !LiftDuplicate.routineNameOk(field.value); };
+  field.addEventListener('input', sync);
+  sync();
+  const finish = () => {
+    if (!LiftDuplicate.routineNameOk(field.value)) return;
+    const copy = LiftDuplicate.routine(routine, field.value, uid, Date.now());
+    routines.push(copy);
+    save(KEY.routines, routines);
+    duplicatingRoutineId = null;
+    openRoutineId = copy.id;
+    render();
+    const opened = document.querySelector('#routine-list .routinehead[aria-expanded="true"]');
+    if (opened) { opened.focus({ preventScroll: true }); opened.scrollIntoView({ block: 'nearest' }); }
+  };
+  go.onclick = finish;
+  // Enter duplicates, as the button does. Its default is stopped: focus moves
+  // to the copy's name during this keydown, and the key's own press would
+  // land on it and close the copy straight away.
+  field.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    finish();
+  });
+  const cancel = el('button', 'wide ghost', 'Cancel');
+  cancel.type = 'button';
+  cancel.onclick = () => { duplicatingRoutineId = null; render(); };
+  panel.appendChild(go);
+  panel.appendChild(cancel);
+  return panel;
+}
+
 function renderRoutines() {
   const wrap = $('#routine-list');
   wrap.innerHTML = '';
@@ -3879,6 +3936,18 @@ function renderRoutines() {
         head.appendChild(count);
         head.onclick = () => { openRoutineId = open ? null : routine.id; render(); };
         row.replaceChild(head, row.firstChild);
+        // Duplicate asks for the name first: this build cannot rename a
+        // routine later (duplicate.js, spec section 31).
+        const dup = el('button', 'ghost', 'Duplicate');
+        dup.type = 'button';
+        dup.setAttribute('aria-label', LiftDuplicate.actionName(routine.name));
+        dup.setAttribute('aria-expanded', String(duplicatingRoutineId === routine.id));
+        dup.onclick = () => {
+          duplicatingRoutineId = duplicatingRoutineId === routine.id ? null : routine.id;
+          render();
+          const field = $('#dup-routine-name');
+          if (field) { field.focus(); field.select(); }
+        };
         const drop = el('button', 'x', '×');
         drop.setAttribute('aria-label', `Delete ${routine.name}`);
         drop.onclick = () => {
@@ -3887,8 +3956,16 @@ function renderRoutines() {
           save(KEY.routines, routines);
           render();
         };
-        row.appendChild(drop);
+        // Start, Duplicate and Delete as one group, which wraps under the
+        // name on a phone rather than squeezing it.
+        const buttons = el('div', 'routineactions');
+        buttons.appendChild(go);
+        buttons.appendChild(dup);
+        buttons.appendChild(drop);
+        row.classList.add('routinerow');
+        row.appendChild(buttons);
         card.appendChild(row);
+        if (duplicatingRoutineId === routine.id) card.appendChild(duplicateRoutinePanel(routine));
         if (open) card.appendChild(routineExercises(routine));
       });
       // Said once, under the first folder it applies to.
@@ -5383,11 +5460,17 @@ function renderCook() {
       $('#rb-panel').classList.add('hidden');
       $('#rl-note').classList.add('hidden');
       closeRecipeCatalog();
+      // The plan's sheets belong to the plan.
+      fill.suggestions = null;
+      $('#fill-panel').classList.add('hidden');
+      $('#picker').classList.add('hidden');
+      closeMovePanel();
       render();
     });
 
+  const filling = !$('#fill-panel').classList.contains('hidden');
   $('#cook-recipes').classList.toggle('hidden', cookSection !== 'recipes');
-  $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan');
+  $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan' || filling);
   $('#cook-shopping').classList.toggle('hidden', cookSection !== 'shopping');
   $('#cook-dough').classList.toggle('hidden', cookSection !== 'dough');
 
@@ -5424,6 +5507,13 @@ function renderRecipeTagChips() {
     (i) => { recipeTagChip = i.v; renderRecipes(); });
 }
 
+/* The recipes the list shows: the search text AND the chip, sorted by name.
+ * "Add all to the list" adds exactly these. */
+function shownRecipes(list, query, chip) {
+  return list.filter((r) => recipeMatchesQuery(r, query) && LiftRecipeTags.matches(r.tags || [], chip))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function renderRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
@@ -5431,6 +5521,7 @@ function renderRecipes() {
   renderRecipeTagChips();
 
   if (!recipes.length) {
+    renderAddAll([]);
     list.appendChild(el('p', 'muted',
       'No recipes yet. Add one you already cook — the plan and the shopping list build themselves from here.'));
     return;
@@ -5438,8 +5529,8 @@ function renderRecipes() {
 
   // The search text AND the chip: a recipe shows when it matches both.
   const query = $('#recipe-search').value;
-  const shown = recipes.filter((r) => recipeMatchesQuery(r, query)
-    && LiftRecipeTags.matches(r.tags || [], recipeTagChip));
+  const shown = shownRecipes(recipes, query, recipeTagChip);
+  renderAddAll(shown);
   if (!shown.length) {
     list.appendChild(el('p', 'muted', query.trim()
       ? `No recipes match \u201c${query.trim()}\u201d.`
@@ -5447,7 +5538,7 @@ function renderRecipes() {
     return;
   }
 
-  shown.sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+  shown.forEach((r) => {
     // The card holds the recipe's button and its Share and Print, which a
     // button cannot: one button inside another is not valid HTML.
     const item = el('div', 'card recipeitem');
@@ -5503,6 +5594,12 @@ function renderRecipes() {
     print.onclick = () => printText(recipeShareText(r));
     actions.appendChild(share);
     actions.appendChild(print);
+    // Duplicate: a variation saved at once, its form open on "... copy".
+    const dup = el('button', 'ghost', 'Duplicate');
+    dup.type = 'button';
+    dup.setAttribute('aria-label', LiftDuplicate.actionName(r.name));
+    dup.onclick = () => duplicateRecipe(r.id);
+    actions.appendChild(dup);
     item.appendChild(actions);
     if ((r.ingredients || []).length) addIngredientsControls(r, actions, item);
     list.appendChild(item);
@@ -5525,28 +5622,7 @@ function addIngredientsControls(r, actions, item) {
   panel.id = `add-ingredients-${r.id}`;
   open.setAttribute('aria-controls', panel.id);
   let servings = LiftShopping.startServings(r);
-
-  const row = el('div', 'stepperrow');
-  row.appendChild(el('span', 'stepperlabel', 'Servings'));
-  const value = el('span', 'steppervalue');
-  value.setAttribute('aria-live', 'polite');
-  const step = (by, text, name) => {
-    const b = el('button', 'ghost stepbtn', text);
-    b.type = 'button';
-    b.setAttribute('aria-label', name);
-    b.onclick = () => { servings = LiftShopping.stepServings(servings, by); show(); };
-    return b;
-  };
-  const fewer = step(-1, '\u2212', `${r.name}, half a serving fewer`);
-  const more = step(1, '+', `${r.name}, half a serving more`);
-  const show = () => {
-    value.textContent = servingsLabel(servings);
-    fewer.disabled = servings <= LiftShopping.SERVINGS_MIN;
-  };
-  row.appendChild(value);
-  row.appendChild(fewer);
-  row.appendChild(more);
-  panel.appendChild(row);
+  panel.appendChild(servingsStepper('Servings', r.name, servings, (v) => { servings = v; }));
 
   const add = el('button', 'wide', 'Add');
   add.type = 'button';
@@ -5554,19 +5630,14 @@ function addIngredientsControls(r, actions, item) {
   const said = el('p', 'muted addsaid');
   said.setAttribute('role', 'status');
   add.onclick = () => {
-    const now = Date.now();
-    const lines = LiftShopping.forRecipe(r, servings);
-    // One addedAt per line, a millisecond apart, so lines of one add keep the
-    // order they were made in wherever two share a name.
-    const made = lines.map((line, i) => LiftShopping.newItem(LiftShopping.addedItemText(line), now + i, uid()))
-      .filter(Boolean);
+    // The plan's own aggregate, one added item a line (shopping.js).
+    const made = LiftShopping.addedItems([{ recipe: r, servings }], Date.now(), uid);
     shoppingItems = [...shoppingItems, ...made];
     save(KEY.shoppingItems, shoppingItems);
     said.textContent = LiftShopping.addedMessage(made.length);
   };
   panel.appendChild(add);
   panel.appendChild(said);
-  show();
 
   open.onclick = () => {
     const opening = panel.classList.contains('hidden');
@@ -5575,6 +5646,129 @@ function addIngredientsControls(r, actions, item) {
     if (opening) said.textContent = '';
   };
   item.appendChild(panel);
+}
+
+/* A servings stepper: 0.5 at a time, never under 0.5 (shopping.js). `label`
+ * is the word beside it, or the recipe's name (an element) in a list of
+ * several; the buttons are named by the recipe either way. */
+function servingsStepper(label, name, start, onChange) {
+  let servings = start;
+  const row = el('div', 'stepperrow');
+  row.appendChild(typeof label === 'string' ? el('span', 'stepperlabel', label) : label);
+  const value = el('span', 'steppervalue');
+  value.setAttribute('aria-live', 'polite');
+  const step = (by, text, spoken) => {
+    const b = el('button', 'ghost stepbtn', text);
+    b.type = 'button';
+    b.setAttribute('aria-label', spoken);
+    b.onclick = () => { servings = LiftShopping.stepServings(servings, by); onChange(servings); show(); };
+    return b;
+  };
+  const fewer = step(-1, '\u2212', `${name}, half a serving fewer`);
+  const more = step(1, '+', `${name}, half a serving more`);
+  const show = () => {
+    value.textContent = servingsLabel(servings);
+    fewer.disabled = servings <= LiftShopping.SERVINGS_MIN;
+  };
+  row.appendChild(value);
+  row.appendChild(fewer);
+  row.appendChild(more);
+  show();
+  return row;
+}
+
+/* "Add all to the list" (LIFT superproject,
+ * docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md,
+ * section 30). A collection is a tag: with a tag chip selected, a button under
+ * the chips opens a sheet listing every recipe shown -- the chip and the
+ * search text both apply -- each with the Add ingredients stepper, starting at
+ * its own servings. Add puts one aggregate of them on the list as added lines,
+ * exactly as Add ingredients does for one: they never merge with what is
+ * there. Nothing is stored about the sheet. */
+let addAllOpen = false;
+let addAllSaid = '';
+let addAllChip = null;
+const addAllServings = new Map();
+
+function renderAddAll(shown) {
+  const box = $('#recipe-addall');
+  box.innerHTML = '';
+  // Another chip is another collection: the sheet and what it said start over.
+  if (recipeTagChip !== addAllChip) { addAllOpen = false; addAllSaid = ''; addAllChip = recipeTagChip; }
+  // A status line that stays in the page, so what Add did is announced.
+  const said = $('#recipe-addall-said');
+  if (said.textContent !== addAllSaid) said.textContent = addAllSaid;
+  if (!recipeTagChip) return;
+
+  const open = el('button', 'wide ghost', LiftShopping.ADD_ALL);
+  open.type = 'button';
+  open.id = 'recipe-addall-open';
+  open.disabled = !shown.length;
+  open.setAttribute('aria-expanded', String(addAllOpen));
+  open.setAttribute('aria-controls', 'recipe-addall-panel');
+  open.onclick = () => {
+    addAllOpen = !addAllOpen;
+    addAllSaid = '';
+    addAllServings.clear();
+    renderRecipes();
+    if (addAllOpen) $('#recipe-addall-panel').focus({ preventScroll: false });
+  };
+  box.appendChild(open);
+
+  if (addAllOpen && shown.length) {
+    const panel = el('div', 'card addallpanel');
+    panel.id = 'recipe-addall-panel';
+    panel.tabIndex = -1;
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-labelledby', 'recipe-addall-title');
+    const title = el('strong', null, LiftShopping.ADD_ALL);
+    title.id = 'recipe-addall-title';
+    panel.appendChild(title);
+    panel.appendChild(el('p', 'muted', LiftShopping.addAllHeading(recipeTagChip, shown.length)));
+    shown.forEach((r) => {
+      if (!addAllServings.has(r.id)) addAllServings.set(r.id, LiftShopping.startServings(r));
+      const label = el('span', 'stepperlabel');
+      label.appendChild(el('span', null, r.name));
+      if (!(r.ingredients || []).length) label.appendChild(el('span', 'muted noingredients', LiftShopping.NO_INGREDIENTS));
+      panel.appendChild(servingsStepper(label, r.name, addAllServings.get(r.id), (v) => addAllServings.set(r.id, v)));
+    });
+    const add = el('button', 'wide', 'Add');
+    add.type = 'button';
+    add.onclick = () => {
+      const portions = shown.map((r) => ({ recipe: r, servings: addAllServings.get(r.id) }));
+      const made = LiftShopping.addedItems(portions, Date.now(), uid);
+      shoppingItems = [...shoppingItems, ...made];
+      save(KEY.shoppingItems, shoppingItems);
+      addAllOpen = false;
+      addAllSaid = LiftShopping.addedMessage(made.length);
+      renderRecipes();
+      $('#recipe-addall-open').focus({ preventScroll: true });
+    };
+    const cancel = el('button', 'wide ghost', 'Cancel');
+    cancel.type = 'button';
+    cancel.onclick = () => {
+      addAllOpen = false;
+      renderRecipes();
+      $('#recipe-addall-open').focus({ preventScroll: true });
+    };
+    panel.appendChild(add);
+    panel.appendChild(cancel);
+    box.appendChild(panel);
+  }
+}
+
+/* Duplicate a recipe (spec section 31): a new recipe with a new id, now as
+ * its import time and the kit's copy name, carrying everything else the
+ * original stores, tags and sources included (duplicate.js). Saved at once,
+ * and its form opens on it: Cancel keeps the copy, Delete removes it. */
+function duplicateRecipe(id) {
+  const original = recipeById(id);
+  if (!original) return;
+  const copy = LiftDuplicate.recipe(original, recipes, uid, Date.now());
+  recipes.push(copy);
+  save(KEY.recipes, recipes);
+  render();
+  openRecipeForm(copy.id);
 }
 
 // Only the list: a full render would redraw nothing else, and the field keeps
@@ -6396,6 +6590,17 @@ $('#rc-credits-toggle').onclick = () => {
   $('#rc-credits-toggle').setAttribute('aria-expanded', String(open));
 };
 
+/* A day's totals line, each " · " clause kept whole so a narrow card wraps
+ * between clauses and never splits or cuts a number from its unit. */
+function planTotalLine(text) {
+  const p = el('p', 'muted plantotal');
+  text.split(' · ').forEach((clause, i) => {
+    if (i) p.appendChild(document.createTextNode(' · '));
+    p.appendChild(el('span', null, clause));
+  });
+  return p;
+}
+
 function renderPlan() {
   const wrap = $('#cook-plan');
   wrap.innerHTML = '';
@@ -6405,26 +6610,34 @@ function renderPlan() {
     return;
   }
 
+  // Fill my week: offered whenever the plan shows, off with one line saying
+  // why when there is no goal or no recipe has macros (fill-input.js).
+  const fillWhy = LiftFillInput.offer(goal, recipes);
+  const fillOpen = el('button', 'wide ghost', LiftFillInput.TITLE);
+  fillOpen.type = 'button';
+  fillOpen.id = 'fill-open';
+  fillOpen.disabled = !!fillWhy;
+  fillOpen.onclick = openFill;
+  wrap.appendChild(fillOpen);
+  if (fillWhy) {
+    const why = el('p', 'muted', fillWhy);
+    why.id = 'fill-why';
+    fillOpen.setAttribute('aria-describedby', why.id);
+    wrap.appendChild(why);
+  }
+
   cookWeek().forEach((day) => {
     const card = el('div', 'card');
     card.appendChild(el('strong', null, dateLabel(day)));
     // The day's calories, protein, carbs and fat, against the goal Home reads
-    // (null until one is set), or nothing (plan-day-totals.js). Each
-    // " · "-separated clause is kept whole, so a narrow card wraps between
-    // clauses and never splits or cuts a number from its unit.
-    LiftPlanTotals.dayLines(plan, day, goal).forEach((text) => {
-      const p = el('p', 'muted plantotal');
-      text.split(' · ').forEach((clause, i) => {
-        if (i) p.appendChild(document.createTextNode(' · '));
-        p.appendChild(el('span', null, clause));
-      });
-      card.appendChild(p);
-    });
+    // (null until one is set), or nothing (plan-day-totals.js).
+    LiftPlanTotals.dayLines(plan, day, goal).forEach((text) => card.appendChild(planTotalLine(text)));
 
-    ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'].forEach((meal) => {
+    LiftPlanMove.SLOTS.forEach((meal) => {
       const forSlot = plan.filter((m) => m.date === day && m.meal === meal);
       const row = el('div', 'statline planrow');
-      row.appendChild(el('span', 'muted', meal.charAt(0) + meal.slice(1).toLowerCase()));
+      row.appendChild(el('span', 'muted', LiftPlanMove.slotLabel(meal)));
+      planDropTarget(row, day, meal);
 
       const right = el('div');
       if (!forSlot.length) {
@@ -6449,6 +6662,21 @@ function renderPlan() {
             log.onclick = () => logPlannedMeal(m.id);
             line.appendChild(log);
           }
+          // Move, and a drag onto any slot: never on a logged meal, which is
+          // in the food log on its day (plan-move.js).
+          if (LiftPlanMove.canMove(m)) {
+            const mv = el('button', 'chip', 'Move');
+            mv.type = 'button';
+            mv.setAttribute('aria-label', LiftPlanMove.buttonName(m.recipeName));
+            mv.onclick = () => openMovePanel(m.id);
+            line.appendChild(mv);
+            line.draggable = true;
+            line.classList.add('draggable');
+            line.addEventListener('dragstart', (e) => {
+              e.dataTransfer.setData(LiftPlanMove.DRAG_TYPE, m.id);
+              e.dataTransfer.effectAllowed = 'move';
+            });
+          }
           const rm = el('button', 'chip', 'Remove');
           rm.onclick = () => {
             plan = plan.filter((x) => x.id !== m.id);
@@ -6467,10 +6695,272 @@ function renderPlan() {
   });
 }
 
+/* ---------------- plan: moving a meal ----------------
+ *
+ * A planned meal moves to another day or meal two ways: Move, a button on
+ * every meal not yet logged, opening a panel with the plan's days and the four
+ * meals; and a drag onto any slot of a shown day, which carries only the
+ * meal's id under this app's own type. Touch browsers that send no drag
+ * events still have Move, and so do the keyboard, a switch and a screen
+ * reader. Either way the move is LiftPlanMove.move: day and meal change and
+ * nothing else; an occupied slot gains the meal beside what is there; its own
+ * slot does nothing. Spec section 20. */
+let movingMealId = null;
+
+function moveMeal(id, day, meal) {
+  const out = LiftPlanMove.move(plan, id, day, meal);
+  if (!out.moved) return false;
+  plan = out.plan;
+  save(KEY.plan, plan);
+  render();
+  $('#plan-said').textContent = LiftPlanMove.announcement(out.moved.recipeName, dateLabel(day), meal);
+  return true;
+}
+
+/* A slot a dragged meal can land on, outlined while one is over it. */
+function planDropTarget(row, day, meal) {
+  let depth = 0;
+  const off = () => { depth = 0; row.classList.remove('droptarget'); };
+  row.addEventListener('dragenter', (e) => {
+    if (!LiftPlanMove.carriesMeal(e.dataTransfer)) return;
+    e.preventDefault();
+    depth += 1;
+    row.classList.add('droptarget');
+  });
+  row.addEventListener('dragover', (e) => {
+    if (!LiftPlanMove.carriesMeal(e.dataTransfer)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  row.addEventListener('dragleave', () => {
+    depth -= 1;
+    if (depth <= 0) off();
+  });
+  row.addEventListener('drop', (e) => {
+    const id = LiftPlanMove.droppedId(e.dataTransfer);
+    off();
+    if (!id) return;
+    e.preventDefault();
+    moveMeal(id, day, meal);
+  });
+}
+
+function openMovePanel(id) {
+  const m = plan.find((x) => x.id === id);
+  if (!m || !LiftPlanMove.canMove(m)) return;
+  movingMealId = id;
+  $('#move-title').textContent = LiftPlanMove.title(m.recipeName);
+  const days = $('#move-day');
+  days.innerHTML = '';
+  cookWeek().forEach((day) => {
+    const option = el('option', null, dateLabel(day));
+    option.value = day;
+    days.appendChild(option);
+  });
+  days.value = m.date;
+  const meals = $('#move-meal');
+  meals.innerHTML = '';
+  LiftPlanMove.SLOTS.forEach((meal) => {
+    const option = el('option', null, LiftPlanMove.slotLabel(meal));
+    option.value = meal;
+    meals.appendChild(option);
+  });
+  meals.value = m.meal;
+  syncMoveButton();
+  $('#move-panel').classList.remove('hidden');
+  $('#move-panel').scrollIntoView({ block: 'nearest' });
+  days.focus({ preventScroll: true });
+}
+
+/* Move is off until the day or the meal changes. */
+function syncMoveButton() {
+  const m = plan.find((x) => x.id === movingMealId);
+  $('#move-go').disabled = !m || ($('#move-day').value === m.date && $('#move-meal').value === m.meal);
+}
+
+function closeMovePanel() {
+  movingMealId = null;
+  $('#move-panel').classList.add('hidden');
+}
+
+$('#move-day').addEventListener('change', syncMoveButton);
+$('#move-meal').addEventListener('change', syncMoveButton);
+$('#move-cancel').onclick = closeMovePanel;
+$('#move-go').onclick = () => {
+  const id = movingMealId;
+  const day = $('#move-day').value;
+  const meal = $('#move-meal').value;
+  closeMovePanel();
+  moveMeal(id, day, meal);
+  // Back to the moved meal's own Move button, wherever it now is.
+  const m = plan.find((x) => x.id === id);
+  const again = m && [...document.querySelectorAll('#cook-plan .planmeal .chip')]
+    .find((b) => b.getAttribute('aria-label') === LiftPlanMove.buttonName(m.recipeName));
+  if (again) again.focus({ preventScroll: true });
+};
+
+/* ---------------- plan: Fill my week ----------------
+ *
+ * The sheet over the plan (fill-input.js, the kit's cook/fill-week.js). The
+ * settings, then Suggest, then a review the person edits; only "Add N meals
+ * to the plan" books anything, all of it in one save. Back drops the
+ * suggestions and returns to the settings; Cancel closes. Spec section 19. */
+const fill = { slots: [], chip: null, summary: [], suggestions: null, days: [] };
+
+function openFill() {
+  fill.slots = LiftFillInput.slots(localStorage);
+  fill.chip = null;
+  fill.suggestions = null;
+  closeMovePanel();
+  $('#picker').classList.add('hidden');
+  $('#cook-plan').classList.add('hidden');
+  $('#fill-panel').classList.remove('hidden');
+  renderFill();
+  $('#fill-title').focus({ preventScroll: true });
+  $('#fill-panel').scrollIntoView({ block: 'start' });
+}
+
+function closeFill() {
+  fill.suggestions = null;
+  $('#fill-panel').classList.add('hidden');
+  $('#picker').classList.add('hidden');
+  $('#cook-plan').classList.remove('hidden');
+  render();
+  const again = $('#fill-open');
+  if (again) again.focus({ preventScroll: true });
+}
+
+function renderFill() {
+  const reviewing = fill.suggestions !== null;
+  $('#fill-settings').classList.toggle('hidden', reviewing);
+  $('#fill-review').classList.toggle('hidden', !reviewing);
+  if (reviewing) { renderFillReview(); return; }
+
+  chips($('#fill-slots'), LiftFillWeek.MEAL_WORDS.map((w) => ({ label: LiftPlanMove.slotLabel(w.toUpperCase()), v: w })),
+    (i) => fill.slots.includes(i.v),
+    (i) => {
+      fill.slots = fill.slots.includes(i.v) ? fill.slots.filter((w) => w !== i.v) : [...fill.slots, i.v];
+      LiftFillInput.saveSlots(localStorage, fill.slots);
+      fill.slots = LiftFillInput.slots(localStorage);
+      renderFill();
+    });
+  // The list's own chips, All first, only when any recipe has a tag.
+  const inUse = LiftRecipeTags.chips(recipes.map((r) => r.tags || []));
+  fill.chip = LiftRecipeTags.selection(fill.chip, inUse);
+  $('#fill-tags-wrap').classList.toggle('hidden', !inUse.length);
+  if (inUse.length) {
+    chips($('#fill-tags'), [{ label: 'All', v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
+      (i) => i.v === fill.chip,
+      (i) => { fill.chip = i.v; renderFill(); });
+  }
+  $('#fill-suggest').disabled = !fill.slots.length;
+}
+
+$('#fill-suggest').onclick = () => {
+  const result = LiftFillWeek.suggest(LiftFillInput.request({
+    today: todayKey(), days: cookWeek(), slots: fill.slots, goal, chip: fill.chip, recipes, plan,
+  }));
+  fill.summary = LiftFillWeek.summary(result);
+  fill.suggestions = LiftFillInput.fromPicks(result.picks);
+  fill.days = LiftFillInput.reviewDays(fill.suggestions);
+  renderFill();
+  $('#fill-summary').focus({ preventScroll: true });
+};
+
+function renderFillReview() {
+  const summary = $('#fill-summary');
+  summary.innerHTML = '';
+  fill.summary.forEach((line) => summary.appendChild(el('p', null, line)));
+
+  const box = $('#fill-days');
+  box.innerHTML = '';
+  fill.days.forEach((day) => {
+    const card = el('div', 'fillday');
+    const label = dateLabel(day);
+    card.appendChild(el('strong', null, label));
+    LiftFillInput.dayLines(plan, day, fill.suggestions, recipeById, goal)
+      .forEach((text) => card.appendChild(planTotalLine(text)));
+    LiftPlanMove.SLOTS.forEach((meal) => {
+      const planned = plan.filter((m) => m.date === day && m.meal === meal);
+      const suggested = fill.suggestions.filter((x) => x.day === day && x.meal === meal);
+      if (!planned.length && !suggested.length) return;
+      const row = el('div', 'statline planrow');
+      row.appendChild(el('span', 'muted', LiftPlanMove.slotLabel(meal)));
+      const right = el('div');
+      planned.forEach((m) => right.appendChild(el('div', 'planmeal muted', `${LiftFillInput.ALREADY} ${m.recipeName}`)));
+      suggested.forEach((x) => {
+        const r = recipeById(x.recipeId);
+        if (!r) return;
+        const line = el('div', 'planmeal');
+        line.appendChild(el('div', null, r.name));
+        const servings = el('select', 'fillservings');
+        servings.setAttribute('aria-label', LiftFillInput.servingsName(r.name));
+        LiftFillInput.servingOptions(x.servings).forEach((v) => {
+          const option = el('option', null, servingsLabel(v));
+          option.value = String(v);
+          servings.appendChild(option);
+        });
+        servings.value = String(x.servings);
+        servings.onchange = () => { x.servings = parseFloat(servings.value); renderFillReview(); refocus(servings); };
+        line.appendChild(servings);
+        const change = el('button', 'chip', 'Change');
+        change.type = 'button';
+        change.setAttribute('aria-label', LiftFillInput.changeName(label, meal));
+        change.onclick = () => pickRecipe(day, meal, (picked, n) => {
+          x.recipeId = picked.id;
+          x.servings = n;
+          renderFillReview();
+          refocus(change);
+        });
+        line.appendChild(change);
+        const rm = el('button', 'chip', 'Remove');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', LiftFillInput.removeName(r.name));
+        rm.onclick = () => {
+          fill.suggestions = fill.suggestions.filter((y) => y !== x);
+          renderFillReview();
+          $('#fill-summary').focus({ preventScroll: true });
+        };
+        line.appendChild(rm);
+        right.appendChild(line);
+      });
+      row.appendChild(right);
+      card.appendChild(row);
+    });
+    box.appendChild(card);
+  });
+
+  const left = fill.suggestions.filter((x) => recipeById(x.recipeId)).length;
+  $('#fill-add').textContent = LiftFillInput.addLabel(left);
+  $('#fill-add').classList.toggle('hidden', !left);
+}
+
+/* After a redraw, focus goes back to the control of the same name. */
+function refocus(was) {
+  const name = was.getAttribute('aria-label');
+  const now = [...document.querySelectorAll('#fill-days [aria-label]')].find((n) => n.getAttribute('aria-label') === name);
+  if (now) now.focus({ preventScroll: true });
+}
+
+$('#fill-add').onclick = () => {
+  if (!fill.suggestions || !fill.suggestions.length) return;
+  plan = LiftFillInput.book(plan, fill.suggestions, recipeById, uid);
+  save(KEY.plan, plan);
+  closeFill();
+};
+$('#fill-back').onclick = () => {
+  fill.suggestions = null;
+  $('#picker').classList.add('hidden');
+  renderFill();
+  $('#fill-suggest').focus({ preventScroll: true });
+};
+$('#fill-cancel').onclick = closeFill;
+$('#fill-close').onclick = closeFill;
+
 /* Two browser dialogs to place one dinner was the roughest edge in here. This
  * is the same choice made in the page, where the servings you pick are
  * reflected in the calories on every row before you commit to one. */
-function pickRecipe(day, meal) {
+function pickRecipe(day, meal, onPick = (r, servings) => placeMeal(r, day, meal, servings)) {
   const panel = $('#picker');
   $('#picker-title').textContent =
     `${dateLabel(day)} · ${meal.charAt(0) + meal.slice(1).toLowerCase()}`;
@@ -6488,7 +6978,7 @@ function pickRecipe(day, meal) {
       row.textContent = n ? `${r.name} — ${Math.round(n.calories * servings)} kcal` : r.name;
       row.onclick = () => {
         panel.classList.add('hidden');
-        placeMeal(r, day, meal, servings);
+        onPick(r, servings);
       };
       list.appendChild(row);
     });
