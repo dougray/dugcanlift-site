@@ -7,8 +7,10 @@ import { readFileSync } from 'node:fs';
 // the same names in every Cook build, plus the rules shopping.js and backup.js
 // hold for it.
 
-// dough.js then shopping.js, plain globals, the order index.html loads them.
-const S = new Function(readFileSync('lift/dough.js', 'utf8') + '\n' + readFileSync('lift/shopping.js', 'utf8')
+// dough.js, cook/aisles.js then shopping.js, plain globals, the order
+// index.html loads them.
+const S = new Function(readFileSync('lift/dough.js', 'utf8') + '\n' + readFileSync('lift/cook/aisles.js', 'utf8')
+  + '\n' + readFileSync('lift/shopping.js', 'utf8')
   + '\nreturn { LiftShopping, shoppingListText, cookTextAmountsLabel };')();
 const { LiftShopping } = S;
 
@@ -155,7 +157,7 @@ test('planLinkByteIdenticalWithNotesAndItems', () => {
       const f = new Function('shoppingItems', 'shoppingNotes', 'shoppingTicks',
         'todayKey', 'shiftDate', 'lastNDays', 'sessionsFor', 'entriesFor', 'outdoorOn', 'settings', 'LiftSides',
         'MEALS', 'mealOf', 'totals', 'LiftNutrients', 'LiftOutdoor', 'outdoor', 'steps', 'weights', 'clientId',
-        'coach', 'profile', 'goal',
+        'coach', 'profile', 'goal', 'LiftTape', 'localStorage',
         code + '\nreturn buildPayload(1, true);');
       return JSON.stringify(f(shoppingItems, shoppingNotes, shoppingTicks,
         () => day, () => day, () => [day],
@@ -165,7 +167,8 @@ test('planLinkByteIdenticalWithNotesAndItems', () => {
         ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'], (e) => e.meal, () => ({}),
         { itemRows: () => null, dayTotals: () => null },
         { shareDay: () => [], shareBests: () => null, shareLastRoute: () => null }, [],
-        { [day]: 8000 }, {}, () => 'abc123', { you: 'Sam', route: false }, null, null));
+        { [day]: 8000 }, {}, () => 'abc123', { you: 'Sam', route: false }, null, null,
+        { load: () => ({}), shareDay: () => null }, {}));
     } finally {
       Date.now = saved;
     }

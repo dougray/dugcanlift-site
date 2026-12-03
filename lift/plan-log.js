@@ -356,6 +356,14 @@
    * Weights are pounds, which is the only unit this build stores or shows.
    * Blank stays blank: `{ reps: 5 }` is "5 reps", never "0 x 5".
    */
+  /* Effort as the lifter chose to read it (effort.js): "@8", or "RIR 2" with
+   * "Show effort as RIR" on. RPE is what is stored and sent either way. */
+  var effortScale = 'rpe';
+  function setEffortScale(scale) { effortScale = scale === 'rir' ? 'rir' : 'rpe'; }
+  function effortText(rpe) {
+    return effortScale === 'rir' && global.LiftEffort ? global.LiftEffort.inline(rpe, 'rir') : '@' + rpe;
+  }
+
   function setText(set) {
     var s = set || {};
     var parts = [];
@@ -368,7 +376,7 @@
         ? Math.floor(s.durationSec / 60) + ':' + pad2(s.durationSec % 60)
         : s.durationSec + 's');
     }
-    if (s.rpe != null) parts.push('@' + s.rpe);
+    if (s.rpe != null) parts.push(effortText(s.rpe));
     return parts.join(' ') || 'as written';
   }
 
@@ -386,7 +394,7 @@
         ? Math.floor(s.durationSec / 60) + ':' + pad2(s.durationSec % 60)
         : s.durationSec + 's');
     }
-    if (s.rpe != null) parts.push('@' + s.rpe);
+    if (s.rpe != null) parts.push(effortText(s.rpe));
     return parts.join(' ') || 'as written';
   }
 
@@ -985,6 +993,7 @@
     dayLabel: dayLabel,
     exerciseKey: exerciseKey,
     setText: setText,
+    setEffortScale: setEffortScale,
     setGroups: setGroups,
     compare: compare,
     adjacentWeek: adjacentWeek,

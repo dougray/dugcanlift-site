@@ -63,6 +63,8 @@ schedule, and your own name and email address are stored only on your device:
   iPhone itself is backed up to iCloud or a computer, iOS includes app data in
   that backup as it does for every app, under Apple's terms.
 
+Photos you choose are read on your device and never leave it.
+
 Uninstalling the app, or clearing the web app's site data, removes it all.
 
 ## What leaves your device

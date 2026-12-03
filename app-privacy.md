@@ -36,7 +36,7 @@ do not all do the same things.
 All of this is written to storage that belongs to LIFT on your device — the
 app's private storage on Android and Wear OS, the app's own container on iPhone
 and Apple Watch, and your browser's storage for the web app. It is never
-uploaded.
+uploaded. Photos you choose are read on your device and never leave it.
 
 - Your calorie and macro goal, and the profile figures used to work it out
 - Your food log: what you ate, how much, which meal, and when
@@ -303,6 +303,9 @@ permission at all.
   OS 6 and later; say no and the session runs without it.
 - **Vibrate** is the buzz at the end of a rest. Android grants it when you
   install; it asks you nothing.
+
+Your shopping list is shared with your paired watch the same way workouts
+already are.
 
 ## Analytics, advertising, and tracking
 

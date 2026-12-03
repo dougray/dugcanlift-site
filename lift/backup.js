@@ -29,11 +29,26 @@
  *      arrive with none. The common field wins whenever both exist. iOS never
  *      recorded saturated fat, so there is nothing to fall back to for it.
  *
+ *   6. A warm-up set is `isWarmup: true` in the file (BACKUP-FORMAT's common
+ *      shape), omitted when false; this build keeps it as `warmup: true` on
+ *      the set. Read back from `isWarmup`, from an older web file's own
+ *      `warmup`, or from `ext.ios.sets[id].isWarmup`, where an iPhone kept it
+ *      before the common field existed.
+ *
+ *   7. Tape measurements are `tape`, day -> site -> inches, written only when
+ *      there are some and merged by (day, site), the device winning (tape.js).
+ *
  *   5. The shopping list's added items and notes, `shoppingItems`
  *      [{id, text, note?, addedAt}] and `shoppingNotes` [{key, text}], each
  *      left out when empty. Items merge by id and notes by key, the device's
  *      copy winning, and an older file never deletes one. Junk is skipped
  *      rather than failing the import. Ticks are still never written.
+ *
+ *   6. A recipe's `tags`, an array of strings left out when empty, read
+ *      leniently and unioned on restore, ignoring case: a recipe already here
+ *      keeps its tags and gains the file's; nothing is ever removed. A file
+ *      written before tags restores unchanged. Tags never reach a plan, a
+ *      total or the shopping list.
  */
 (function (global) {
   'use strict';
@@ -50,7 +65,7 @@
   /** Sections this build stores but writes only when it has some: the
    *  shopping list's added items and notes (rule 5). Never kept as unknown
    *  sections, or a stale copy would ride back out over the device's own. */
-  var OPTIONAL = ['shoppingItems', 'shoppingNotes'];
+  var OPTIONAL = ['shoppingItems', 'shoppingNotes', 'tape'];
 
   var handled = function (k) {
     return STORED.indexOf(k) !== -1 || NEVER_BACKED_UP.indexOf(k) !== -1 || OPTIONAL.indexOf(k) !== -1;
@@ -111,9 +126,55 @@
     });
     STORED.forEach(function (k) { data[k] = stored[k] === undefined ? null : stored[k]; });
     OPTIONAL.forEach(function (k) {
-      if (Array.isArray(stored[k]) && stored[k].length) data[k] = stored[k];
+      var v = stored[k];
+      if (Array.isArray(v) ? v.length : v && typeof v === 'object' && Object.keys(v).length) data[k] = v;
     });
     return data;
+  }
+
+  // MARK: - Rule 6: warm-ups
+
+  /** Workouts as the file writes them: a warm-up is `isWarmup: true`. A copy;
+   *  the stored workouts are not touched. */
+  function workoutsOut(workouts) {
+    return (workouts || []).map(function (w) {
+      if (!w || !Array.isArray(w.exercises)) return w;
+      var copy = Object.assign({}, w);
+      copy.exercises = w.exercises.map(function (e) {
+        if (!e || !Array.isArray(e.sets)) return e;
+        var ex = Object.assign({}, e);
+        ex.sets = e.sets.map(function (st) {
+          if (!st || typeof st !== 'object') return st;
+          var set = Object.assign({}, st);
+          var warm = set.warmup === true;
+          delete set.warmup;
+          if (warm) set.isWarmup = true;
+          return set;
+        });
+        return ex;
+      });
+      return copy;
+    });
+  }
+
+  /** Workouts from a file, warm-ups as this build keeps them, in place. */
+  function workoutsIn(workouts, ext) {
+    var iosSets = ext && ext.ios && ext.ios.sets && typeof ext.ios.sets === 'object' ? ext.ios.sets : {};
+    var byId = {};
+    Object.keys(iosSets).forEach(function (k) { byId[idKey(k)] = iosSets[k]; });
+    (workouts || []).forEach(function (w) {
+      ((w && w.exercises) || []).forEach(function (e) {
+        ((e && e.sets) || []).forEach(function (st) {
+          if (!st || typeof st !== 'object') return;
+          var fromIos = st.id != null && byId[idKey(st.id)] && byId[idKey(st.id)].isWarmup === true;
+          var warm = st.isWarmup === true || st.warmup === true || fromIos;
+          delete st.isWarmup;
+          if (warm) st.warmup = true;
+          else delete st.warmup;
+        });
+      });
+    });
+    return workouts;
   }
 
   // MARK: - Rule 5: the shopping list's added items and notes
@@ -233,7 +294,53 @@
     });
   }
 
+  /**
+   * Rule 6, recipe tags. `tags` on a recipe is an array of strings, left out
+   * when empty. Read leniently -- not an array is none, a non-string is
+   * dropped, then the tag rule (trimmed, blank dropped, one tag per spelling
+   * ignoring case) -- so a hand-edited file never fails an import over them.
+   * `rules` is the kit's LiftRecipeTags (cook/tags.js), passed in so this file
+   * holds no second copy of the rule.
+   */
+  function tagsField(raw, rules) {
+    var tags = rules.normalize(rules.lenient(raw));
+    return tags.length ? { tags: tags } : { tags: undefined };
+  }
+
+  /**
+   * A recipe this device already has (same id, any case) keeps its tags and
+   * gains the file's that it does not have, ignoring case: "Dinner" here and
+   * "dinner", "meal prep" in the file is "Dinner", "meal prep". Nothing is
+   * removed, so an older file never takes a tag away. A recipe the device
+   * lacks is left to addMissing, which brings it with its own tags. `current`
+   * is changed in place; returns how many recipes gained a tag.
+   */
+  function mergeRecipeTags(current, arriving, rules) {
+    var byId = new Map();
+    (arriving || []).forEach(function (r) {
+      if (r && r.id != null && r.id !== '' && !byId.has(idKey(r.id))) byId.set(idKey(r.id), r);
+    });
+    var changed = 0;
+    current.forEach(function (r, i) {
+      if (!r || r.id == null) return;
+      var from = byId.get(idKey(r.id));
+      if (!from) return;
+      var mine = rules.normalize(rules.lenient(r.tags));
+      var theirs = rules.normalize(rules.lenient(from.tags));
+      var both = rules.union(mine, theirs);
+      if (both.length === mine.length) return;
+      var next = {};
+      Object.keys(r).forEach(function (k) { next[k] = r[k]; });
+      next.tags = both;
+      current[i] = next;
+      changed += 1;
+    });
+    return changed;
+  }
+
   global.LiftBackup = {
+    tagsField: tagsField,
+    mergeRecipeTags: mergeRecipeTags,
     STORED: STORED,
     NEVER_BACKED_UP: NEVER_BACKED_UP,
     OPTIONAL: OPTIONAL,
@@ -242,6 +349,8 @@
     mergeShoppingItems: mergeShoppingItems,
     mergeShoppingNotes: mergeShoppingNotes,
     addMissing: addMissing,
+    workoutsOut: workoutsOut,
+    workoutsIn: workoutsIn,
     addMissingPlan: addMissingPlan,
     unknownSections: unknownSections,
     buildData: buildData,

@@ -1,0 +1,335 @@
+{
+  "about": "Starter splits picked by days and equipment: the cases every build's StarterSplitPicker is checked against, over data/splits.json (Swift and Kotlin kits, LIFT web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md, rule 5, never regenerated from code. A folder in splits.json's splits list is a strength split; its needs are the lowercased, non-empty equipment of its exercises. It fits (days, notOwned) when days is within its range and none of its needs is in notOwned (compared lowercased). Fitting splits keep the splits list's order. gym names the four profiles the validator checks: full (nothing missing), home (no cable, no machine), dumbbells (dumbbell and body only), bodyweight (body only); other is a one-off.",
+  "cases": [
+    {
+      "id": "full-2-days",
+      "gym": "full",
+      "days": 2,
+      "notOwned": [],
+      "expect": [
+        "Full Body",
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "full-3-days",
+      "gym": "full",
+      "days": 3,
+      "notOwned": [],
+      "expect": [
+        "Full Body",
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "full-4-days",
+      "gym": "full",
+      "days": 4,
+      "notOwned": [],
+      "expect": [
+        "Upper/Lower",
+        "Home Gym Upper/Lower",
+        "Dumbbell Upper/Lower",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "full-5-days",
+      "gym": "full",
+      "days": 5,
+      "notOwned": [],
+      "expect": [
+        "Push/Pull/Legs",
+        "Home Gym Push/Pull/Legs",
+        "Dumbbell Push/Pull/Legs",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "full-6-days",
+      "gym": "full",
+      "days": 6,
+      "notOwned": [],
+      "expect": [
+        "Push/Pull/Legs",
+        "Home Gym Push/Pull/Legs",
+        "Dumbbell Push/Pull/Legs",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "home-2-days",
+      "gym": "home",
+      "days": 2,
+      "notOwned": [
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Full Body",
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "home-3-days",
+      "gym": "home",
+      "days": 3,
+      "notOwned": [
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Full Body",
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "home-4-days",
+      "gym": "home",
+      "days": 4,
+      "notOwned": [
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Home Gym Upper/Lower",
+        "Dumbbell Upper/Lower",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "home-5-days",
+      "gym": "home",
+      "days": 5,
+      "notOwned": [
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Home Gym Push/Pull/Legs",
+        "Dumbbell Push/Pull/Legs",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "home-6-days",
+      "gym": "home",
+      "days": 6,
+      "notOwned": [
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Home Gym Push/Pull/Legs",
+        "Dumbbell Push/Pull/Legs",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "dumbbells-2-days",
+      "gym": "dumbbells",
+      "days": 2,
+      "notOwned": [
+        "barbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "dumbbells-3-days",
+      "gym": "dumbbells",
+      "days": 3,
+      "notOwned": [
+        "barbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "dumbbells-4-days",
+      "gym": "dumbbells",
+      "days": 4,
+      "notOwned": [
+        "barbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Dumbbell Upper/Lower",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "dumbbells-5-days",
+      "gym": "dumbbells",
+      "days": 5,
+      "notOwned": [
+        "barbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Dumbbell Push/Pull/Legs",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "dumbbells-6-days",
+      "gym": "dumbbells",
+      "days": 6,
+      "notOwned": [
+        "barbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Dumbbell Push/Pull/Legs",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "bodyweight-2-days",
+      "gym": "bodyweight",
+      "days": 2,
+      "notOwned": [
+        "barbell",
+        "dumbbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "bodyweight-3-days",
+      "gym": "bodyweight",
+      "days": 3,
+      "notOwned": [
+        "barbell",
+        "dumbbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Bodyweight Full Body"
+      ]
+    },
+    {
+      "id": "bodyweight-4-days",
+      "gym": "bodyweight",
+      "days": 4,
+      "notOwned": [
+        "barbell",
+        "dumbbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "bodyweight-5-days",
+      "gym": "bodyweight",
+      "days": 5,
+      "notOwned": [
+        "barbell",
+        "dumbbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "bodyweight-6-days",
+      "gym": "bodyweight",
+      "days": 6,
+      "notOwned": [
+        "barbell",
+        "dumbbell",
+        "cable",
+        "machine"
+      ],
+      "expect": [
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "one-day-fits-nothing",
+      "gym": "full",
+      "days": 1,
+      "notOwned": [],
+      "expect": []
+    },
+    {
+      "id": "seven-days-fits-nothing",
+      "gym": "full",
+      "days": 7,
+      "notOwned": [],
+      "expect": []
+    },
+    {
+      "id": "not-owned-ignores-case",
+      "gym": "other",
+      "days": 4,
+      "notOwned": [
+        "Cable",
+        "MACHINE"
+      ],
+      "expect": [
+        "Home Gym Upper/Lower",
+        "Dumbbell Upper/Lower",
+        "Bodyweight Upper/Lower"
+      ]
+    },
+    {
+      "id": "no-body-only-at-4",
+      "gym": "other",
+      "days": 4,
+      "notOwned": [
+        "body only"
+      ],
+      "expect": [
+        "Upper/Lower"
+      ]
+    },
+    {
+      "id": "no-body-only-at-2-fits-nothing",
+      "gym": "other",
+      "days": 2,
+      "notOwned": [
+        "body only"
+      ],
+      "expect": []
+    },
+    {
+      "id": "equipment-no-split-uses",
+      "gym": "other",
+      "days": 3,
+      "notOwned": [
+        "kettlebells",
+        "bands"
+      ],
+      "expect": [
+        "Full Body",
+        "Dumbbell Full Body",
+        "Bodyweight Full Body"
+      ]
+    }
+  ]
+}

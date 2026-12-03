@@ -554,7 +554,18 @@ document.querySelectorAll('#tabs button').forEach((b) => {
  * My equipment (my-equipment.js). Each is its own localStorage key and none is
  * in the backup -- preferences about this device's screen, like lift.perSide.
  * LIFT iOS keeps them all in Settings -> Training, under the same words. */
-let equipmentListOpen = false;
+/* Which parts of Gyms are open, by gym id and part: where you are on the
+ * screen, not stored. */
+const openGymParts = new Set();
+const gymPart = (id, part, summary) => {
+  const d = el('details', 'equipment');
+  const k = `${id}:${part}`;
+  d.open = openGymParts.has(k);
+  d.ontoggle = () => { if (d.open) openGymParts.add(k); else openGymParts.delete(k); };
+  d.appendChild(el('summary', null, summary));
+  return d;
+};
+const gymById = (id) => LiftGyms.load(localStorage, uid).gyms.find((g) => g.id === id);
 
 function switchRow(text, on, onChange) {
   const row = el('label', 'switchrow');
@@ -600,16 +611,17 @@ function restStepperRow() {
 }
 
 /* Plates and bars: what each bar weighs and which plates are on the rack, in
- * pounds, the one unit this build weighs in (plates.js). iOS's Settings ->
- * Training -> Plates and bars, under the same words. */
-let platesOpen = false;
-
-function platesPanel() {
-  const setup = LiftPlates.load('lb', localStorage);
-  const list = el('details', 'equipment plates');
-  list.open = platesOpen;
-  list.ontoggle = () => { platesOpen = list.open; };
-  list.appendChild(el('summary', null, 'Plates and bars'));
+ * pounds, the one unit this build weighs in (plates.js), for one gym
+ * (gyms.js). iOS's Settings -> Training -> Plates and bars, same words. */
+function platesPanel(gymId) {
+  const setup = gymById(gymId).plates;
+  const list = gymPart(gymId, 'plates', 'Plates and bars');
+  const store = (change) => {
+    const fresh = gymById(gymId).plates;
+    change(fresh);
+    LiftGyms.setPlates(localStorage, gymId, fresh);
+    return fresh;
+  };
 
   list.appendChild(el('h3', 'platehead', 'Bars'));
   LiftPlates.BARS.forEach((bar) => {
@@ -624,9 +636,7 @@ function platesPanel() {
     input.value = LiftPlates.text(LiftPlates.barWeight(setup, bar.id));
     input.setAttribute('aria-label', `${bar.displayName} weight, lb`);
     input.onchange = () => {
-      const fresh = LiftPlates.load('lb', localStorage);
-      LiftPlates.setBar(fresh, bar.id, parseFloat(input.value) || 0);
-      LiftPlates.save(fresh, 'lb', localStorage);
+      const fresh = store((rack) => LiftPlates.setBar(rack, bar.id, parseFloat(input.value) || 0));
       input.value = LiftPlates.text(LiftPlates.barWeight(fresh, bar.id));
       if (currentTab === 'train') render();
     };
@@ -644,16 +654,14 @@ function platesPanel() {
     row.appendChild(el('span', 'stepperlabel', name));
     row.appendChild(el('span', 'steppervalue',
       plate.pairs === 0 ? 'None' : `${plate.pairs} pair${plate.pairs === 1 ? '' : 's'}`));
-    [[-1, '\u2212', 'one pair fewer'], [1, '+', 'one pair more']].forEach(([by, text, words]) => {
+    [[-1, '−', 'one pair fewer'], [1, '+', 'one pair more']].forEach(([by, text, words]) => {
       const b = el('button', 'ghost stepbtn', text);
       b.type = 'button';
       const label = `${name}, ${words}`;
       b.setAttribute('aria-label', label);
       b.disabled = by < 0 ? plate.pairs <= 0 : plate.pairs >= LiftPlates.MOST_PAIRS;
       b.onclick = () => {
-        const fresh = LiftPlates.load('lb', localStorage);
-        LiftPlates.setPairs(fresh, LiftPlates.pairsOf(fresh, plate.weight) + by, plate.weight);
-        LiftPlates.save(fresh, 'lb', localStorage);
+        store((rack) => LiftPlates.setPairs(rack, LiftPlates.pairsOf(rack, plate.weight) + by, plate.weight));
         renderTrainingSettings();
         const again = $('#training-settings').querySelector(`[aria-label="${label}"]`);
         if (again && !again.disabled) again.focus({ preventScroll: true });
@@ -666,10 +674,105 @@ function platesPanel() {
     + "a set's weight exactly, LIFT shows the closest load under it."));
   const reset = el('button', 'ghost wide', 'Reset to a standard gym');
   reset.onclick = () => {
-    LiftPlates.save(LiftPlates.standard('lb'), 'lb', localStorage);
+    LiftGyms.setPlates(localStorage, gymId, LiftPlates.standard('lb'));
     renderTrainingSettings();
   };
   list.appendChild(reset);
+  return list;
+}
+
+/* A gym's equipment: My equipment's switches, for this gym. */
+function equipmentPanel(gymId) {
+  const notOwned = new Set(gymById(gymId).notOwned);
+  const list = gymPart(gymId, 'equipment', 'Equipment');
+  LiftEquipment.KINDS.forEach((kind) => {
+    list.appendChild(switchRow(kind.displayName, !notOwned.has(kind.id), (owned) => {
+      if (owned) notOwned.delete(kind.id); else notOwned.add(kind.id);
+      LiftGyms.setNotOwned(localStorage, gymId, notOwned);
+      renderTrainingSettings();
+    }));
+  });
+  list.appendChild(el('p', 'muted',
+    "Exercise search shows what you can do with what's switched on, and says how many it left out. "
+    + 'An exercise with no equipment listed always shows.'));
+  if (notOwned.size) {
+    const all = el('button', 'ghost wide', 'I have all of it');
+    all.onclick = () => { LiftGyms.setNotOwned(localStorage, gymId, new Set()); renderTrainingSettings(); };
+    list.appendChild(all);
+  }
+  return list;
+}
+
+/* A gym's dumbbells: the weights owned, in pounds. A dumbbell lift's next
+ * weight goes up to the next one here, and warm-ups round down to them. */
+function dumbbellsPanel(gymId) {
+  const list = gymPart(gymId, 'dumbbells', 'Dumbbells');
+  const label = el('label', null, 'Dumbbells you have (lb)');
+  const input = el('input');
+  input.type = 'text';
+  input.inputMode = 'decimal';
+  input.id = `dumbbells-${gymId}`;
+  label.htmlFor = input.id;
+  input.value = gymById(gymId).dumbbells.map((d) => LiftPlates.text(d)).join(', ');
+  input.onchange = () => {
+    const weights = input.value.split(/[,\s]+/).map((v) => parseFloat(v)).filter((v) => isFinite(v) && v > 0);
+    LiftGyms.setDumbbells(localStorage, gymId, weights);
+    input.value = gymById(gymId).dumbbells.map((d) => LiftPlates.text(d)).join(', ');
+    if (currentTab === 'train') render();
+  };
+  list.appendChild(label);
+  list.appendChild(input);
+  list.appendChild(el('p', 'muted', 'Separated by commas, one weight per pair. A dumbbell lift goes up to '
+    + 'the next one you have.'));
+  const reset = el('button', 'ghost wide', 'Reset to 5 to 100 lb');
+  reset.onclick = () => { LiftGyms.setDumbbells(localStorage, gymId, LiftGyms.defaultDumbbells()); renderTrainingSettings(); };
+  list.appendChild(reset);
+  return list;
+}
+
+/* Gyms (gyms.js): each with its equipment, plates and bars, and dumbbells.
+ * The first one is built from the settings this browser already had. */
+function gymsPanel() {
+  const state = LiftGyms.load(localStorage, uid);
+  const list = gymPart('all', 'gyms', 'Gyms');
+  state.gyms.forEach((g) => {
+    const gym = gymPart(g.id, 'gym', g.name + (state.gyms.length > 1 && g.id === state.current ? ' (current)' : ''));
+    gym.classList.add('gym');
+    const nameLabel = el('label', null, 'Name');
+    const name = el('input');
+    name.type = 'text';
+    name.id = `gym-name-${g.id}`;
+    nameLabel.htmlFor = name.id;
+    name.value = g.name;
+    name.onchange = () => { LiftGyms.rename(localStorage, g.id, name.value); renderTrainingSettings(); if (currentTab === 'train') render(); };
+    gym.appendChild(nameLabel);
+    gym.appendChild(name);
+    gym.appendChild(equipmentPanel(g.id));
+    gym.appendChild(platesPanel(g.id));
+    gym.appendChild(dumbbellsPanel(g.id));
+    if (state.gyms.length > 1) {
+      const del = el('button', 'ghost wide', 'Delete gym');
+      del.onclick = () => {
+        if (!confirm(LiftGyms.deleteQuestion(g.name))) return;
+        LiftGyms.remove(localStorage, g.id);
+        renderTrainingSettings();
+        if (currentTab === 'train') render();
+      };
+      gym.appendChild(del);
+    }
+    list.appendChild(gym);
+  });
+  const add = el('button', 'ghost wide', 'Add a gym');
+  add.onclick = () => {
+    const name = prompt('Name this gym', '');
+    if (name === null) return;
+    const gym = LiftGyms.add(localStorage, name, uid);
+    openGymParts.add(`${gym.id}:gym`);
+    renderTrainingSettings();
+  };
+  list.appendChild(add);
+  list.appendChild(el('p', 'muted', 'Train shows which gym you are in once you have two. Plates, equipment '
+    + "and dumbbells follow it. Your training log doesn't record a gym."));
   return list;
 }
 
@@ -681,36 +784,24 @@ function renderTrainingSettings() {
     (on) => { LiftLiveSession.setScreenEnabled(on, localStorage); syncScreenHold(); }));
   card.appendChild(switchRow('Suggest the next weight', LiftProgression.enabled(localStorage),
     (on) => LiftProgression.setEnabled(on, localStorage)));
+  card.appendChild(switchRow('Suggest a lighter week', LiftDeload.enabled(localStorage),
+    (on) => LiftDeload.setEnabled(on, localStorage)));
+  card.appendChild(switchRow('Suggest warmups', LiftWarmup.enabled(localStorage),
+    (on) => LiftWarmup.setEnabled(on, localStorage)));
   card.appendChild(el('p', 'muted',
     'In a live session, tick a set done to start your rest. While a live session is running, the '
-    + "screen doesn't lock. Plates and bars work out what to load for a set on a bar. "
-    + 'My equipment narrows exercise search to what you have. For an exercise from one of your own '
+    + "screen doesn't lock. A gym's plates and bars work out what to load for a set on a bar, and its "
+    + 'equipment narrows exercise search to what you have. For an exercise from one of your own '
     + 'routines, LIFT suggests the next weight from your last session: up a step when every set '
     + "reached its reps, the same again when one didn't, and a little lighter after two short "
-    + 'sessions in a row.'));
-  card.appendChild(platesPanel());
-
-  const notOwned = LiftEquipment.load(localStorage);
-  const list = el('details', 'equipment');
-  list.open = equipmentListOpen;
-  list.ontoggle = () => { equipmentListOpen = list.open; };
-  list.appendChild(el('summary', null, 'My equipment'));
-  LiftEquipment.KINDS.forEach((kind) => {
-    list.appendChild(switchRow(kind.displayName, !notOwned.has(kind.id), (owned) => {
-      if (owned) notOwned.delete(kind.id); else notOwned.add(kind.id);
-      LiftEquipment.save(notOwned, localStorage);
-      renderTrainingSettings();
-    }));
-  });
-  list.appendChild(el('p', 'muted',
-    "Exercise search shows what you can do with what's switched on, and says how many it left out. "
-    + 'An exercise with no equipment listed always shows.'));
-  if (notOwned.size) {
-    const all = el('button', 'ghost wide', 'I have all of it');
-    all.onclick = () => { LiftEquipment.save(new Set(), localStorage); renderTrainingSettings(); };
-    list.appendChild(all);
-  }
-  card.appendChild(list);
+    + 'sessions in a row. LIFT works out warmups from your working weight and the plates you have, '
+    + 'and adds them when you tap Add.'));
+  card.appendChild(switchRow('Show effort as RIR', effortScale() === 'rir',
+    (on) => { LiftEffort.setScale(on ? 'rir' : 'rpe', localStorage); }));
+  card.appendChild(el('p', 'muted',
+    'RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and '
+    + 'still saves RPE, so your log and your coach read the same.'));
+  card.appendChild(gymsPanel());
 }
 
 function renderHome() {
@@ -1295,6 +1386,94 @@ function closePhotos() {
 }
 
 $('#bw-photos').onclick = openPhotos;
+
+/* ---- tape measurements ----
+ *
+ * Thirteen sites, in inches (tape.js): stored in this browser as
+ * `lift.tape`, in the backup file as `tape`, and sent to a coach only inside
+ * a Send to Coach link, as `tm`. Today's fields first -- all optional, a blank
+ * one is not measured, and saving again replaces today's reading -- then each
+ * site's latest, and a site's last 90 days as a line. Shown, never graded:
+ * no goal line, no colour. */
+let tapeSite = null;
+
+function openTape() {
+  tapeSite = null;
+  renderTape();
+  openModal($('#tape'), $('#tape-title'));
+}
+
+function closeTape() { closeModal($('#tape')); }
+
+function renderTape() {
+  const tape = LiftTape.load(localStorage);
+  const body = $('#tape-body');
+  body.innerHTML = '';
+  const today = tape[todayKey()] || {};
+
+  body.appendChild(el('p', 'muted', 'Today, in inches. Leave a site blank if you didn\'t measure it.'));
+  const grid = el('div', 'tapegrid');
+  LiftTape.SITES.forEach((site) => {
+    const label = el('label', 'tapefield');
+    label.appendChild(el('span', null, site.label));
+    const input = el('input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.min = '0';
+    input.step = 'any';
+    input.dataset.site = site.backup;
+    input.value = today[site.backup] != null ? LiftTrainNumbers.text(today[site.backup]) : '';
+    label.appendChild(input);
+    grid.appendChild(label);
+  });
+  body.appendChild(grid);
+  const saveTape = el('button', 'wide', 'Save');
+  saveTape.onclick = () => {
+    const values = {};
+    grid.querySelectorAll('input').forEach((i) => { values[i.dataset.site] = LiftTape.typed(i.value); });
+    const fresh = LiftTape.load(localStorage);
+    LiftTape.setDay(fresh, todayKey(), values);
+    LiftTape.save(fresh, localStorage);
+    renderTape();
+    $('#tape-say').textContent = 'Saved.';
+  };
+  body.appendChild(saveTape);
+  const say = el('p', 'muted small');
+  say.id = 'tape-say';
+  say.setAttribute('role', 'status');
+  body.appendChild(say);
+
+  const latest = LiftTape.latest(tape);
+  if (latest.length) {
+    body.appendChild(el('h3', 'platehead', 'Latest'));
+    latest.forEach((l) => {
+      const open = tapeSite === l.site.backup;
+      const row = el('button', 'tapelatest' + (open ? ' on' : ''));
+      row.type = 'button';
+      row.setAttribute('aria-expanded', String(open));
+      row.appendChild(el('span', null, l.site.label));
+      row.appendChild(el('span', 'muted', `${LiftTape.text(l.inches)} \u00b7 ${shortLabel(l.day)}`));
+      row.onclick = () => { tapeSite = open ? null : l.site.backup; renderTape(); };
+      body.appendChild(row);
+      if (!open) return;
+      const pts = LiftTape.points(tape, l.site.backup, shiftDate(todayKey(), -90));
+      if (pts.length < 2) {
+        body.appendChild(el('p', 'muted small', 'One reading in the last 90 days. A line needs two.'));
+        return;
+      }
+      const canvas = el('canvas', 'tapechart');
+      canvas.setAttribute('height', '150');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', `${l.site.label} over the last 90 days, in inches`);
+      body.appendChild(canvas);
+      requestAnimationFrame(() => drawWeightChart(canvas, pts.map((p) => ({ key: p.key, lb: p.value })), 0));
+    });
+  }
+  body.appendChild(el('p', 'muted small', LiftTape.FOOTER));
+}
+
+$('#bw-tape').onclick = openTape;
+$('#tape-done').onclick = closeTape;
 $('#photos-done').onclick = closePhotos;
 $('#photos-add').onclick = () => $('#photos-file').click();
 $('#photos-file').onchange = async (e) => {
@@ -1367,6 +1546,7 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
   if (!$('#compare').classList.contains('hidden')) { ev.preventDefault(); $('#compare-done').click(); }
   else if (!$('#photos').classList.contains('hidden')) { ev.preventDefault(); closePhotos(); }
+  else if (!$('#tape').classList.contains('hidden')) { ev.preventDefault(); closeTape(); }
 });
 
 /* ---- muscles this week ---- */
@@ -2745,9 +2925,15 @@ async function loadExerciseLibrary() {
   return exerciseLibrary;
 }
 
-async function openExercisePicker(session) {
+/* `onPick(name, equipment)`, when given, takes the pick instead of a
+ * workout: the routine editor's Add exercise. */
+let pickerOnPick = null;
+
+async function openExercisePicker(session, onPick) {
   pickerSession = session;
-  equipmentNotOwned = LiftEquipment.load(localStorage);
+  pickerOnPick = onPick || null;
+  // The current gym's equipment (gyms.js).
+  equipmentNotOwned = LiftGyms.now(localStorage, uid).notOwned;
   showsAllEquipment = false;
   const panel = $('#exercise-picker');
   panel.classList.remove('hidden');
@@ -2770,6 +2956,11 @@ function renderExercisePicker() {
   // Typing a name nothing matches still has to work: the library is a
   // convenience, not a gate on what you are allowed to have done.
   const addByHand = (name, equipment) => {
+    if (pickerOnPick) {
+      $('#exercise-picker').classList.add('hidden');
+      pickerOnPick(name, equipment);
+      return;
+    }
     pickerSession.exercises = pickerSession.exercises || [];
     pickerSession.exercises.push({
       id: uid(), name: name.trim(), equipment: (equipment || '').trim(), note: '', sets: [],
@@ -2795,8 +2986,25 @@ function renderExercisePicker() {
     (i) => i.v === exerciseFilter,
     (i) => { exerciseFilter = i.v; renderExercisePicker(); });
 
+  // Sort: Recent (your newest lifts first), Most done, A to Z
+  // (exercise-sort.js), kept on this device. Applied before the first 40 are
+  // taken, so a lift you do is never cut off below ones you never have.
+  const sortMode = LiftExerciseSort.load(localStorage);
+  const sortRow = $('#ex-sort');
+  sortRow.innerHTML = '';
+  sortRow.appendChild(el('span', 'muted small', 'Sort'));
+  const sortChips = el('div', 'chips');
+  sortChips.setAttribute('role', 'group');
+  sortChips.setAttribute('aria-label', 'Sort');
+  chips(sortChips, LiftExerciseSort.SORTS.map((x) => ({ label: x.label, v: x.id })),
+    (i) => i.v === sortMode,
+    (i) => { LiftExerciseSort.save(i.v, localStorage); renderExercisePicker(); });
+  sortRow.appendChild(sortChips);
+
   const needle = query.toLowerCase();
-  const matches = (exerciseLibrary || [])
+  const library = LiftExerciseSort.sort(exerciseLibrary || [], sortMode, LiftExerciseSort.history(workouts),
+    (x) => x.name, (x) => x.equipment);
+  const matches = library
     .filter((x) => !exerciseFilter || x.equipment === exerciseFilter)
     .filter((x) => !needle
       || x.name.toLowerCase().includes(needle)
@@ -3164,6 +3372,8 @@ function renderTrain() {
     (i) => i.k === settings.focus,
     (i) => { settings.focus = i.k; save(KEY.settings, settings); render(); });
 
+  renderGymMenu();
+  renderLighterWeek();
   renderPrescribed();
   renderUpNext();
   renderPlanWeek();
@@ -3176,8 +3386,10 @@ function renderTrain() {
   const out = $('#session-list');
   out.innerHTML = '';
   forgetMissingLiveSession();
-  // The pound rack, read once a render: "Per side: 45 · 25" under a bar set.
-  const rack = LiftPlates.load('lb', localStorage);
+  // The current gym (gyms.js), read once a render: its pound rack for
+  // "Per side: 45 · 25" under a bar set, and its dumbbells for warm-ups.
+  const gym = LiftGyms.now(localStorage, uid);
+  const rack = gym.plates;
 
   sessionsFor(trainDate).forEach((session) => {
     const card = el('div', 'card');
@@ -3219,10 +3431,14 @@ function renderTrain() {
       if (prev) block.appendChild(el('p', 'muted', 'Last time: ' + prev.sets.map(formatSet).join('   ')));
 
       (ex.sets || []).forEach((st, i) => {
-        const row = el('div', 'entry');
+        const row = el('div', 'entry' + (st.warmup ? ' warmup' : ''));
         // "drop" or "rest-pause" when the plan or routine asked for one.
         const text = el('div', null,
           `${i + 1}.  ${formatSet(st)}${kindSuffix(LiftSetTypes.kindAt(ex.sets, i))}`);
+        // A warm-up reads in the secondary color with "warmup" beside it, as
+        // on LIFT iPhone, and is left out of the next weight, lighter weeks,
+        // records, the estimated max and the counts on Home.
+        if (st.warmup) text.appendChild(el('span', 'warmupword', ' warmup'));
         // What to load, for a lift on a bar: plates.js, LIFT iOS's PlateLine.
         const plates = f.weight ? LiftPlates.setLine(ex.name, ex.equipment, st.weightLb, rack) : null;
         if (plates) {
@@ -3231,6 +3447,17 @@ function renderTrain() {
           text.appendChild(line);
         }
         row.appendChild(text);
+        // "Warmup" makes a working set a warm-up; "Working" undoes it.
+        const flag = el('button', 'ghost setflag', st.warmup ? 'Working' : 'Warmup');
+        flag.type = 'button';
+        flag.setAttribute('aria-label', st.warmup
+          ? `Set ${i + 1}: make it a working set` : `Set ${i + 1}: make it a warmup`);
+        flag.onclick = () => {
+          if (st.warmup) delete st.warmup; else st.warmup = true;
+          save(KEY.workouts, workouts);
+          render();
+        };
+        row.appendChild(flag);
         if (live) row.appendChild(doneTick(session, ex, st, i));
         const x = el('button', 'x', '\u00d7');
         x.onclick = () => {
@@ -3245,6 +3472,8 @@ function renderTrain() {
 
       const hint = progressionHint(session, ex, sided);
       if (hint) block.appendChild(hint);
+      const warm = f.weight ? warmupHint(ex, gym, sided) : null;
+      if (warm) block.appendChild(warm);
 
       /* One tap more than a normal set, not two: the side is already picked
        * -- whichever has fewer sets so far -- and Add set logs it there. */
@@ -3310,6 +3539,81 @@ function renderTrain() {
 
     out.appendChild(card);
   });
+
+  // New bests on this day, under its exercises: worked out now and never
+  // stored, so editing a set or an earlier day changes it (personal-bests.js).
+  // One card for the day, under its last workout. No badge, no count.
+  const bests = LiftPersonalBests.results(LiftPersonalBests.liftsOn(trainDate, workouts), 'lb');
+  if (bests.length) {
+    const card = el('div', 'card bests');
+    card.appendChild(el('strong', null, LiftPersonalBests.TITLE));
+    bests.forEach((b) => {
+      const lift = el('div', 'best');
+      lift.appendChild(el('div', null, b.title));
+      b.lines.forEach((line) => lift.appendChild(el('div', 'muted', line)));
+      card.appendChild(lift);
+    });
+    out.appendChild(card);
+  }
+}
+
+/* "Gym: Home", at the top of the day, only when there are two or more gyms:
+ * someone with one gym sees nothing new (gyms.js). Changing it changes plate
+ * math, search's equipment, the next weight's dumbbells and the warm-ups. */
+function renderGymMenu() {
+  const wrap = $('#gym-menu');
+  wrap.innerHTML = '';
+  const state = LiftGyms.load(localStorage, uid);
+  if (state.gyms.length < 2) return;
+  const label = el('label', 'gymmenu');
+  label.appendChild(el('span', null, 'Gym: '));
+  const pick = el('select');
+  state.gyms.forEach((g) => {
+    const option = el('option', null, g.name);
+    option.value = g.id;
+    if (g.id === state.current) option.selected = true;
+    pick.appendChild(option);
+  });
+  pick.onchange = () => { LiftGyms.choose(localStorage, pick.value); render(); };
+  label.appendChild(pick);
+  wrap.appendChild(label);
+}
+
+/* A lighter week (deload.js): offered at the top of Train when two or more of
+ * your lifts have stopped going up, with the reason said; while one runs,
+ * when it ends. Today only, like Up next. A coach's sessions are not read. */
+function renderLighterWeek() {
+  const wrap = $('#lighter-week');
+  wrap.innerHTML = '';
+  const today = todayKey();
+  if (trainDate !== today) return;
+  const weeks = LiftDeload.readWeeks(localStorage);
+  const now = LiftDeload.active(weeks, today);
+  if (now) {
+    const card = el('div', 'card lighter');
+    card.appendChild(el('strong', null, LiftDeload.untilText(now)));
+    const end = el('button', 'ghost', 'End it now');
+    end.onclick = () => { LiftDeload.endNow(localStorage, today); render(); };
+    card.appendChild(end);
+    wrap.appendChild(card);
+    return;
+  }
+  if (!LiftDeload.enabled(localStorage)) return;
+  const lifts = LiftDeload.lifts(ownSessions(), today, (key) => LiftDeload.inside(weeks, key));
+  const offer = LiftDeload.suggestion(lifts, today, LiftDeload.lastEnd(weeks), LiftDeload.snoozedUntil(localStorage));
+  if (!offer) return;
+  const card = el('div', 'card lighter');
+  card.appendChild(el('strong', null, LiftDeload.TITLE));
+  offer.lines.forEach((line) => card.appendChild(el('p', null, line)));
+  const row = el('div', 'row');
+  const go = el('button', null, 'Start a lighter week');
+  go.onclick = () => { LiftDeload.start(localStorage, today); render(); };
+  const later = el('button', 'ghost', 'Not now');
+  later.onclick = () => { LiftDeload.snooze(localStorage, today); render(); };
+  row.appendChild(go);
+  row.appendChild(later);
+  card.appendChild(row);
+  wrap.appendChild(card);
 }
 
 /* ---------------- live session ----------------
@@ -3324,6 +3628,8 @@ const restTimer = new LiftLiveSession.RestTimer(localStorage);
 restTimer.restore(Date.now());
 
 const isLive = (session) => !!liveSession && liveSession.sessionId === session.id;
+/* RPE or RIR, as Home -> Training settings has it (effort.js). */
+const effortScale = () => LiftEffort.scale(localStorage);
 
 /* A live workout deleted, or replaced by a restore, takes its session along. */
 function forgetMissingLiveSession() {
@@ -3558,8 +3864,15 @@ function addSetPrompt(ex, f, side) {
     if (v !== '') set.reps = parseInt(v, 10);
   }
   if (f.rpe) {
-    const v = prompt('RPE (optional)', asked && asked.rpe != null ? asked.rpe : '');
-    if (v) set.rpe = parseFloat(v);
+    // Asked and typed in the scale the lifter reads, stored as RPE: a typed
+    // RIR 2 is RPE 8, and outside 0 to 10 is not kept (effort.js).
+    const scale = effortScale();
+    const v = prompt(`${LiftEffort.label(scale)} (optional)`,
+      asked && asked.rpe != null ? LiftEffort.text(asked.rpe, scale) : '');
+    if (v) {
+      const rpe = LiftEffort.rpe(parseFloat(v), scale);
+      if (rpe != null) set.rpe = rpe;
+    }
   }
   if (f.time) {
     const v = prompt('Time (mm:ss or seconds)', asked && asked.durationSec != null ? asked.durationSec : '');
@@ -3596,7 +3909,8 @@ function formatSet(s) {
     if (s.weightLb != null) parts.push(`${s.weightLb} lb`);
     if (s.reps != null) parts.push(`${s.reps} reps`);
   }
-  if (s.rpe != null) parts.push(`@${s.rpe}`);
+  // "@8", or "RIR 2" with Show effort as RIR on (effort.js). RPE is stored.
+  if (s.rpe != null) parts.push(LiftEffort.inline(s.rpe, effortScale()));
   if (s.durationSec != null) {
     parts.push(s.durationSec >= 60
       ? `${Math.floor(s.durationSec / 60)}:${String(s.durationSec % 60).padStart(2, '0')}`
@@ -3628,20 +3942,32 @@ $('#train-start').onclick = () => {
  */
 
 let starterRoutines = null;
+let starterFile = null;
 let startersError = false;
+// The routine being edited, and the folder being arranged (its label, as
+// byFolder names it). Where you are on the screen, not stored.
+let editingRoutineId = null;
+let arrangingFolder = null;
+let copyInOpen = false;
+// "Show all splits" after "Nothing ready-made fits that."
+let showAllSplits = false;
+let startersOpen = false;
 // The one saved routine whose exercises are open, for "Superset with next".
 // Not stored: it is where you are on the screen, not something you chose.
 let openRoutineId = null;
 // Routine exercises whose "Drop / rest-pause" sets are open, by id. Not stored
 // either; an exercise that has a kind shows its sets whether or not it is here.
 const openSetKinds = new Set();
+// The routine whose "Duplicate routine" name panel is open. Not stored.
+let duplicatingRoutineId = null;
 
 async function loadStarterRoutines() {
   if (starterRoutines || startersError) return;
   try {
     const response = await fetch('splits.json');
     if (!response.ok) throw new Error('HTTP ' + response.status);
-    starterRoutines = LiftRoutines.parseStarters(await response.json(), uid, Date.now());
+    starterFile = await response.json();
+    starterRoutines = LiftRoutines.parseStarters(starterFile, uid, Date.now());
   } catch (e) {
     // Costs the starter list and nothing else; writing your own still works.
     startersError = true;
@@ -3742,14 +4068,15 @@ function routineSetKindsPanel(e) {
   return panel;
 }
 
-function routineExercises(routine) {
+function routineExercises(routine, editing) {
   const list = el('div', 'routine-exercises');
   const labels = LiftSetTypes.groupLabels(routine.exercises);
   routine.exercises.forEach((e, i) => {
     const block = el('div', 'exercise');
     groupHeading(block, labels[i]);
     block.appendChild(exerciseHeading(e, labels[i]));
-    block.appendChild(el('p', 'muted', routineTargets(e)));
+    if (editing) block.appendChild(routineTargetFields(routine, e, i));
+    else block.appendChild(el('p', 'muted', routineTargets(e)));
     const actions = el('div', 'exercise-actions');
     if (i + 1 < routine.exercises.length) {
       const joined = LiftSetTypes.groupedWithNext(routine.exercises, i);
@@ -3783,11 +4110,187 @@ function routineExercises(routine) {
       };
       actions.appendChild(chip);
     }
+    if (editing) {
+      const remove = el('button', 'ghost', 'Remove');
+      remove.setAttribute('aria-label', `Remove ${e.name}`);
+      remove.onclick = () => {
+        LiftRoutines.removeExercise(routine, i);
+        save(KEY.routines, routines);
+        render();
+      };
+      actions.appendChild(remove);
+    }
     if (actions.childNodes.length) block.appendChild(actions);
     if (kindsOpen) block.appendChild(routineSetKindsPanel(e));
     list.appendChild(block);
   });
   return list;
+}
+
+/* The routine editor's numbers for one exercise: sets, reps, weight, effort
+ * (RPE or RIR, stored as RPE: effort.js), time and distance. Blank stays
+ * blank, never 0: a blank target is laid out as a set with nothing in it. */
+function routineTargetFields(routine, e, i) {
+  const grid = el('div', 'targetgrid');
+  const scale = effortScale();
+  const field = (label, key, read, show) => {
+    const wrap = el('label', 'targetfield');
+    wrap.appendChild(el('span', 'muted small', label));
+    const input = el('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.value = e[key] != null ? show(e[key]) : '';
+    input.setAttribute('aria-label', `${e.name}, ${label}`);
+    input.onchange = () => {
+      const text = input.value.trim();
+      const v = text === '' ? null : read(text);
+      if (v == null) e[key] = null; else e[key] = v;
+      LiftSetTypes.normaliseRecords([routine]);
+      save(KEY.routines, routines);
+      render();
+    };
+    wrap.appendChild(input);
+    grid.appendChild(wrap);
+  };
+  const whole = (t) => { const v = parseInt(t, 10); return v > 0 ? v : null; };
+  const positive = (t) => { const v = parseFloat(t); return isFinite(v) && v > 0 ? v : null; };
+  field('Sets', 'targetSets', whole, String);
+  field('Reps', 'targetReps', whole, String);
+  field('Weight (lb)', 'targetWeightLb', positive, String);
+  field(LiftEffort.label(scale), 'targetRpe', (t) => LiftEffort.rpe(parseFloat(t), scale),
+    (v) => LiftEffort.text(v, scale));
+  field('Time (mm:ss)', 'targetDurationSec', (t) => parseDuration(t) || null,
+    (v) => formatSet({ durationSec: v }));
+  field('Distance (m)', 'targetDistanceMeters', positive, String);
+  return grid;
+}
+
+/* The routine editor: its name, its exercises in order with their numbers,
+ * Add exercise (the Add Exercise picker), Remove, and the set-type and side
+ * controls each exercise already had. Changes save as they are made; Done
+ * closes it. LIFT superproject spec 2026-12-02 item 28. */
+function routineEditor(routine) {
+  const panel = el('div', 'routine-editor');
+  const label = el('label', null, 'Name');
+  const name = el('input');
+  name.type = 'text';
+  name.id = `routine-name-${routine.id}`;
+  label.htmlFor = name.id;
+  name.value = routine.name;
+  name.onchange = () => { LiftRoutines.rename(routine, name.value); save(KEY.routines, routines); render(); };
+  panel.appendChild(label);
+  panel.appendChild(name);
+  panel.appendChild(routineExercises(routine, true));
+  const add = el('button', 'ghost wide', 'Add exercise');
+  add.onclick = () => openExercisePicker(null, (exName, equipment) => {
+    routine.exercises.push(LiftRoutines.newExercise(exName, equipment, uid));
+    save(KEY.routines, routines);
+    render();
+  });
+  panel.appendChild(add);
+  const done = el('button', 'wide', 'Done');
+  done.onclick = () => { editingRoutineId = null; render(); };
+  panel.appendChild(done);
+  return panel;
+}
+
+/* Arrange: a folder's routines as sections of exercises. Drag an exercise to
+ * reorder it, or onto another routine to move it there; the same as a menu per
+ * exercise (Move up / Move down / Move to Pull) for the keyboard and screen
+ * readers. "Copy a routine in" copies one from another folder. A moved
+ * exercise leaves its superset (routines.js). */
+let dragging = null;
+
+function arrangePanel(folderLabel, listed) {
+  const panel = el('div', 'arrange');
+  const folderValue = listed.some((r) => !(r.folder || '').trim()) ? '' : (listed[0].folder || '').trim();
+  const moveTo = (from, index, to, toIndex) => {
+    LiftRoutines.moveExercise(from, index, to, toIndex);
+    save(KEY.routines, routines);
+    render();
+  };
+  listed.forEach((routine) => {
+    const section = el('div', 'arrange-routine');
+    section.appendChild(el('strong', null, routine.name));
+    section.addEventListener('dragover', (ev) => { if (dragging) ev.preventDefault(); });
+    section.addEventListener('drop', (ev) => {
+      if (!dragging || ev.defaultPrevented) return;
+      ev.preventDefault();
+      const from = routines.find((r) => r.id === dragging.routineId);
+      if (from) moveTo(from, dragging.index, routine, routine.exercises.length);
+      dragging = null;
+    });
+    if (!routine.exercises.length) section.appendChild(el('p', 'muted small', 'No exercises. Drag one here.'));
+    routine.exercises.forEach((e, i) => {
+      const item = el('div', 'arrange-item');
+      item.draggable = true;
+      item.addEventListener('dragstart', (ev) => {
+        dragging = { routineId: routine.id, index: i };
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', e.name);
+      });
+      item.addEventListener('dragend', () => { dragging = null; });
+      item.addEventListener('dragover', (ev) => { if (dragging) ev.preventDefault(); });
+      item.addEventListener('drop', (ev) => {
+        if (!dragging) return;
+        ev.preventDefault();
+        // It takes the place of the exercise it was dropped on.
+        const from = routines.find((r) => r.id === dragging.routineId);
+        if (from) moveTo(from, dragging.index, routine, i);
+        dragging = null;
+      });
+      item.appendChild(el('span', 'grip', '\u2630'));
+      const text = el('span', null, e.equipment ? `${e.name} (${e.equipment})` : e.name);
+      item.appendChild(text);
+      const menu = el('select');
+      menu.setAttribute('aria-label', `Move ${e.name}`);
+      const options = [['', 'Move\u2026']];
+      if (i > 0) options.push(['up', 'Move up']);
+      if (i + 1 < routine.exercises.length) options.push(['down', 'Move down']);
+      listed.filter((r) => r !== routine).forEach((r) => options.push([`to:${r.id}`, `Move to ${r.name}`]));
+      options.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; menu.appendChild(o); });
+      menu.onchange = () => {
+        const v = menu.value;
+        if (v === 'up') moveTo(routine, i, routine, i - 1);
+        else if (v === 'down') moveTo(routine, i, routine, i + 1);
+        else if (v.startsWith('to:')) {
+          const to = routines.find((r) => r.id === v.slice(3));
+          if (to) moveTo(routine, i, to, to.exercises.length);
+        }
+      };
+      item.appendChild(menu);
+      section.appendChild(item);
+    });
+    panel.appendChild(section);
+  });
+
+  const others = routines.filter((r) => (r.folder || '').trim().toLowerCase() !== folderValue.toLowerCase());
+  if (others.length) {
+    const copy = el('button', 'ghost wide', 'Copy a routine in');
+    copy.setAttribute('aria-expanded', String(copyInOpen));
+    copy.onclick = () => { copyInOpen = !copyInOpen; render(); };
+    panel.appendChild(copy);
+    if (copyInOpen) {
+      LiftRoutines.byFolder(others).forEach((group) => {
+        panel.appendChild(el('div', 'muted small', group.folder));
+        group.routines.forEach((r) => {
+          const b = el('button', 'chip wide', r.name);
+          b.setAttribute('aria-label', `Copy ${r.name} from ${group.folder} into ${folderLabel}`);
+          b.onclick = () => {
+            routines.push(LiftRoutines.copyInto(r, folderValue, routines, uid, Date.now()));
+            save(KEY.routines, routines);
+            copyInOpen = false;
+            render();
+          };
+          panel.appendChild(b);
+        });
+      });
+    }
+  }
+  const done = el('button', 'wide', 'Done');
+  done.onclick = () => { arrangingFolder = null; copyInOpen = false; render(); };
+  panel.appendChild(done);
+  return panel;
 }
 
 /* The lifter's own sessions, without a coach's: rotation.js and
@@ -3818,10 +4321,34 @@ function renderUpNext() {
  * for a coach's session: the coach sets those numbers. LIFT iOS's
  * ProgressionHint. */
 function progressionHint(session, ex, sided) {
+  const weeks = LiftDeload.readWeeks(localStorage);
   const ctx = {
     routines, workouts, training, templates, today: todayKey(),
     enabled: LiftProgression.enabled(localStorage), perSide: sided,
+    // Days in a lighter week are not read; a dumbbell lift steps by the
+    // current gym's dumbbells.
+    skip: (key) => LiftDeload.inside(weeks, key),
+    dumbbells: LiftGyms.now(localStorage, uid).dumbbells,
   };
+  // During a lighter week: "Lighter week: 165 lb, 2 sets of 8. About 10%
+  // under 185 lb." "Use" fills the weight; the set count is words.
+  if (LiftDeload.active(weeks, todayKey())) {
+    const light = LiftProgression.lighter(session, ex, ctx);
+    if (!light) return null;
+    const box = el('div', 'progression');
+    box.appendChild(el('p', 'muted', LiftDeload.line(light.weight, light.from, light.sets, light.reps, 'lb')));
+    const open = LiftProgression.openSets(ex, LiftProgression.routineExercise(session, ex, ctx), light.weight);
+    if (open.length) {
+      const use = el('button', 'ghost', `Use ${LiftProgression.text(light.weight)} lb`);
+      use.onclick = () => {
+        open.forEach((st) => { st.weightLb = light.weight; });
+        save(KEY.workouts, workouts);
+        render();
+      };
+      box.appendChild(use);
+    }
+    return box;
+  }
   const next = LiftProgression.suggestion(session, ex, ctx);
   if (!next) return null;
   const box = el('div', 'progression');
@@ -3840,6 +4367,81 @@ function progressionHint(session, ex, sided) {
   return box;
 }
 
+/* "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x 2" and Add, under
+ * the next-weight line, while the exercise has a working weight and no
+ * warm-up yet (warmup.js). Shown for a coach's session too: warm-ups are not
+ * prescribed, and PLAN-FORMAT never sends one. */
+function warmupHint(ex, gym, sided) {
+  const s = LiftWarmup.suggestion(ex, gym, { enabled: LiftWarmup.enabled(localStorage), perSide: sided, unit: 'lb' });
+  if (!s) return null;
+  const box = el('div', 'progression');
+  box.appendChild(el('p', 'muted', s.line));
+  const add = el('button', 'ghost', 'Add');
+  add.setAttribute('aria-label', `Add warmups for ${ex.name}`);
+  add.onclick = () => {
+    ex.sets = LiftWarmup.withRamp(ex, s.steps, uid);
+    save(KEY.workouts, workouts);
+    render();
+  };
+  box.appendChild(add);
+  return box;
+}
+
+/* "Duplicate routine": the name, then Duplicate. The copy keeps the
+ * original's folder, so in a named folder it takes a turn in that rotation,
+ * and the panel says so. It opens in the routine's exercises, where its
+ * supersets and drop sets can be changed; its sets are what they were. */
+function duplicateRoutinePanel(routine) {
+  const panel = el('div', 'card duppanel');
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-labelledby', 'dup-routine-title');
+  const title = el('strong', null, LiftDuplicate.ROUTINE_TITLE);
+  title.id = 'dup-routine-title';
+  panel.appendChild(title);
+  const label = el('label', null, 'Name');
+  label.htmlFor = 'dup-routine-name';
+  panel.appendChild(label);
+  const field = el('input');
+  field.type = 'text';
+  field.id = 'dup-routine-name';
+  field.autocomplete = 'off';
+  field.value = LiftDuplicate.routineName(routine, routines);
+  panel.appendChild(field);
+  const sentence = LiftDuplicate.folderSentence(routine);
+  if (sentence) panel.appendChild(el('p', 'muted', sentence));
+  const go = el('button', 'wide', 'Duplicate');
+  go.type = 'button';
+  const sync = () => { go.disabled = !LiftDuplicate.routineNameOk(field.value); };
+  field.addEventListener('input', sync);
+  sync();
+  const finish = () => {
+    if (!LiftDuplicate.routineNameOk(field.value)) return;
+    const copy = LiftDuplicate.routine(routine, field.value, uid, Date.now());
+    routines.push(copy);
+    save(KEY.routines, routines);
+    duplicatingRoutineId = null;
+    openRoutineId = copy.id;
+    render();
+    const opened = document.querySelector('#routine-list .routinehead[aria-expanded="true"]');
+    if (opened) { opened.focus({ preventScroll: true }); opened.scrollIntoView({ block: 'nearest' }); }
+  };
+  go.onclick = finish;
+  // Enter duplicates, as the button does. Its default is stopped: focus moves
+  // to the copy's name during this keydown, and the key's own press would
+  // land on it and close the copy straight away.
+  field.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    finish();
+  });
+  const cancel = el('button', 'wide ghost', 'Cancel');
+  cancel.type = 'button';
+  cancel.onclick = () => { duplicatingRoutineId = null; render(); };
+  panel.appendChild(go);
+  panel.appendChild(cancel);
+  return panel;
+}
+
 function renderRoutines() {
   const wrap = $('#routine-list');
   wrap.innerHTML = '';
@@ -3855,10 +4457,26 @@ function renderRoutines() {
     LiftRoutines.byFolder(routines).forEach((group) => {
       const head = el('div', 'mealhead');
       head.appendChild(el('span', null, group.folder));
-      head.appendChild(el('span', null, String(group.routines.length)));
+      const arranging = arrangingFolder === group.folder;
+      const arrange = el('button', 'ghost small', arranging ? 'Done' : 'Arrange');
+      arrange.setAttribute('aria-label', arranging ? `Done arranging ${group.folder}` : `Arrange ${group.folder}`);
+      arrange.onclick = () => {
+        arrangingFolder = arranging ? null : group.folder;
+        editingRoutineId = null;
+        copyInOpen = false;
+        render();
+      };
+      const right = el('span', 'folderhead-right');
+      right.appendChild(el('span', null, String(group.routines.length)));
+      right.appendChild(arrange);
+      head.appendChild(right);
       card.appendChild(head);
       const isDefault = group.routines.some((r) => !(r.folder || '').trim());
       const listed = LiftRotation.listed(isDefault ? '' : group.folder, group.routines);
+      if (arranging) {
+        card.appendChild(arrangePanel(group.folder, listed));
+        return;
+      }
       listed.forEach((routine) => {
         const go = el('button', 'ghost', 'Start');
         go.onclick = () => startRoutine(routine);
@@ -3879,6 +4497,18 @@ function renderRoutines() {
         head.appendChild(count);
         head.onclick = () => { openRoutineId = open ? null : routine.id; render(); };
         row.replaceChild(head, row.firstChild);
+        // Duplicate asks for the name first: this build cannot rename a
+        // routine later (duplicate.js, spec section 31).
+        const dup = el('button', 'ghost', 'Duplicate');
+        dup.type = 'button';
+        dup.setAttribute('aria-label', LiftDuplicate.actionName(routine.name));
+        dup.setAttribute('aria-expanded', String(duplicatingRoutineId === routine.id));
+        dup.onclick = () => {
+          duplicatingRoutineId = duplicatingRoutineId === routine.id ? null : routine.id;
+          render();
+          const field = $('#dup-routine-name');
+          if (field) { field.focus(); field.select(); }
+        };
         const drop = el('button', 'x', '×');
         drop.setAttribute('aria-label', `Delete ${routine.name}`);
         drop.onclick = () => {
@@ -3887,9 +4517,22 @@ function renderRoutines() {
           save(KEY.routines, routines);
           render();
         };
-        row.appendChild(drop);
+        // Edit, Start, Duplicate and Delete as one group, which wraps under
+        // the name on a phone rather than squeezing it.
+        const edit = el('button', 'ghost', 'Edit');
+        edit.setAttribute('aria-label', `Edit ${routine.name}`);
+        edit.onclick = () => { editingRoutineId = editingRoutineId === routine.id ? null : routine.id; render(); };
+        const buttons = el('div', 'routineactions');
+        buttons.appendChild(edit);
+        buttons.appendChild(go);
+        buttons.appendChild(dup);
+        buttons.appendChild(drop);
+        row.classList.add('routinerow');
+        row.appendChild(buttons);
         card.appendChild(row);
-        if (open) card.appendChild(routineExercises(routine));
+        if (duplicatingRoutineId === routine.id) card.appendChild(duplicateRoutinePanel(routine));
+        if (editingRoutineId === routine.id) card.appendChild(routineEditor(routine));
+        else if (open) card.appendChild(routineExercises(routine));
       });
       // Said once, under the first folder it applies to.
       if (!rotationSaid && listed.some((r) => upNext.has(r.id))) {
@@ -3902,17 +4545,97 @@ function renderRoutines() {
   }
 
   const unclaimed = (starterRoutines || []).filter((s) => !LiftRoutines.alreadySaved(s, routines));
-  if (unclaimed.length) {
-    // Closed until asked for: open, ten starters push the day's own workout
-    // off the bottom of a phone screen.
-    const card = el('details', 'card starters');
-    card.appendChild(el('summary', null, `Starter routines (${unclaimed.length})`));
-    LiftRoutines.byFolder(unclaimed).forEach((group) => {
+  if (starterRoutines && starterRoutines.length) wrap.appendChild(startersCard(unclaimed));
+}
+
+/* Ready-made routines, picked by days a week and the current gym's equipment
+ * (split-picks.js): the strength splits that fit, each with its routines and
+ * their exercises shown before anything is saved, and one button to add them.
+ * Then Mobility and runs, which fit any week, one at a time as before. */
+function startersCard(unclaimed) {
+  // Closed until asked for: open, the list pushes the day's own workout off
+  // the bottom of a phone screen.
+  const card = el('details', 'card starters');
+  card.open = startersOpen;
+  card.ontoggle = () => { startersOpen = card.open; };
+  card.appendChild(el('summary', null, `Starter routines (${unclaimed.length})`));
+
+  const days = LiftSplitPicks.days(localStorage);
+  const gym = LiftGyms.now(localStorage, uid);
+  card.appendChild(el('div', 'muted small', 'Days a week'));
+  const dayChips = el('div', 'chips');
+  dayChips.setAttribute('role', 'group');
+  dayChips.setAttribute('aria-label', 'Days a week');
+  chips(dayChips, LiftSplitPicks.DAY_CHOICES.map((d) => ({ label: String(d), d })),
+    (i) => i.d === days,
+    (i) => { LiftSplitPicks.setDays(i.d, localStorage); showAllSplits = false; render(); });
+  card.appendChild(dayChips);
+  const where = el('p', 'muted small');
+  where.appendChild(document.createTextNode(`With your equipment at ${gym.name} \u00b7 `));
+  const change = el('button', 'linkbutton', 'Change');
+  change.onclick = () => {
+    openGymParts.add('all:gyms');
+    openGymParts.add(`${gym.id}:gym`);
+    openGymParts.add(`${gym.id}:equipment`);
+    showTab('home');
+    const target = $('#training-settings');
+    if (target) target.scrollIntoView({ block: 'start' });
+  };
+  where.appendChild(change);
+  card.appendChild(where);
+
+  const strength = LiftSplitPicks.splits(starterFile);
+  const fits = LiftSplitPicks.fitting(strength, days, [...gym.notOwned]);
+  const shown = fits.length ? fits : showAllSplits ? strength : [];
+  if (!fits.length) {
+    const none = el('p', null, LiftSplitPicks.NOTHING_FITS + ' ');
+    if (!showAllSplits) {
+      const all = el('button', 'linkbutton', LiftSplitPicks.SHOW_ALL);
+      all.onclick = () => { showAllSplits = true; render(); };
+      none.appendChild(all);
+    }
+    card.appendChild(none);
+  }
+  shown.forEach((split) => {
+    const head = el('div', 'mealhead');
+    head.appendChild(el('span', null, split.folder));
+    card.appendChild(head);
+    const members = starterRoutines.filter((r) => r.folder === split.folder);
+    members.forEach((starter) => {
+      const box = el('div', 'starter-preview');
+      box.appendChild(el('div', null, starter.name));
+      const ul = el('ul', 'muted small');
+      starter.exercises.forEach((e) => ul.appendChild(el('li', null, `${e.name} \u00b7 ${routineTargets(e)}`)));
+      box.appendChild(ul);
+      card.appendChild(box);
+    });
+    const missing = members.filter((r) => !LiftRoutines.alreadySaved(r, routines));
+    if (missing.length) {
+      const add = el('button', 'ghost wide', LiftSplitPicks.addText(missing.length));
+      add.setAttribute('aria-label', `${LiftSplitPicks.addText(missing.length)} from ${split.folder}`);
+      add.onclick = () => {
+        // It skips any already saved.
+        missing.forEach((r) => routines.push(LiftRoutines.copyOf(r, uid, Date.now())));
+        save(KEY.routines, routines);
+        render();
+      };
+      card.appendChild(add);
+    } else {
+      card.appendChild(el('p', 'muted small', 'Added to your routines.'));
+    }
+  });
+
+  const otherFolders = LiftSplitPicks.otherFolders(starterFile);
+  const others = unclaimed.filter((r) => otherFolders.includes(r.folder));
+  if (others.length) {
+    card.appendChild(el('h3', 'platehead', LiftSplitPicks.OTHERS_HEADING));
+    LiftRoutines.byFolder(others).forEach((group) => {
       const head = el('div', 'mealhead');
       head.appendChild(el('span', null, group.folder));
       card.appendChild(head);
       group.routines.forEach((starter) => {
         const add = el('button', 'ghost', 'Add');
+        add.setAttribute('aria-label', `Add ${starter.name} from ${group.folder}`);
         add.onclick = () => {
           routines.push(LiftRoutines.copyOf(starter, uid, Date.now()));
           save(KEY.routines, routines);
@@ -3923,8 +4646,8 @@ function renderRoutines() {
         card.appendChild(row);
       });
     });
-    wrap.appendChild(card);
   }
+  return card;
 }
 
 /* ---------------- outdoor ----------------
@@ -4148,6 +4871,11 @@ function buildLiveCard() {
 let recording = load(KEY.recording, null);
 let geoWatch = null;
 let wakeLock = null;
+// Cook mode's recipe and state, { recipeId, state }, while it is open, and
+// null otherwise. Declared here, beside the screen hold that reads it, so it
+// exists before any render.
+let cookMode = null;
+function cookModeOpen() { return cookMode !== null; }
 let recordTimer = null;
 let lastFixAt = 0;
 let gpsProblem = '';
@@ -4163,9 +4891,19 @@ async function holdScreenOn() {
   }
 }
 
+/* Whether anything wants the screen held: a recording, a live session, or
+ * Cook mode open. One lock serves all three and is let go only when none of
+ * them wants it, so closing Cook mode between sets never lets a live session's
+ * screen sleep, and the session ending never drops Cook mode's. */
+function wantsScreen({ recording: rec, live, cooking }) {
+  return !!(rec || live || cooking);
+}
+
+const screenWanted = () => wantsScreen({ recording, live: liveHoldsScreen(), cooking: cookModeOpen() });
+
 document.addEventListener('visibilitychange', () => {
   // A wake lock is released whenever the page is hidden; take it back.
-  if ((recording || liveHoldsScreen()) && document.visibilityState === 'visible') holdScreenOn();
+  if (screenWanted() && document.visibilityState === 'visible') holdScreenOn();
 });
 
 /* The screen stays on during a live session too (Keep the screen on, in
@@ -4184,7 +4922,7 @@ function liveHoldsScreen() {
 function syncScreenHold() {
   clearTimeout(screenCutoff);
   screenCutoff = null;
-  if (recording || liveHoldsScreen()) {
+  if (screenWanted()) {
     holdScreenOn();
   } else if (wakeLock) {
     wakeLock.release().catch(() => {});
@@ -4521,6 +5259,7 @@ function buildPayload(weeks, itemised) {
   };
 
   const days = [];
+  const tapeNow = LiftTape.load(localStorage);
   keys.forEach((key, offset) => {
     const day = { k: offset };
     let any = false;
@@ -4572,6 +5311,10 @@ function buildPayload(weeks, itemised) {
 
     if (steps[key] != null) { day.st = steps[key]; any = true; }
     if (weights[key] != null) { day.bw = weights[key]; any = true; }
+    // Tape measurements, wire code -> inches (tape.js). A day holding only
+    // `tm` is still a day.
+    const tm = LiftTape.shareDay(tapeNow, key);
+    if (tm) { day.tm = tm; any = true; }
 
     if (any) days.push(day);
   });
@@ -4769,6 +5512,8 @@ $('#coach-send').onclick = sendToCoach;
 /* ---------------- boot ---------------- */
 
 function render() {
+  // The week card prints logged and asked sets as "@8", or "RIR 2" (effort.js).
+  LiftPlanLog.setEffortScale(effortScale());
   if (currentTab === 'home') renderHome();
   else if (currentTab === 'calc') renderCalc();
   else if (currentTab === 'food') renderFood();
@@ -4810,6 +5555,10 @@ function saveBackup() {
   // back. See set-types.js.
   LiftSetTypes.normaliseRecords(stored.routines);
   LiftSetTypes.normaliseRecords(stored.workouts);
+  // A warm-up is `isWarmup: true` (BACKUP-FORMAT's common shape), and tape
+  // measurements are `tape`, left out when there are none. backup.js 6 and 7.
+  stored.workouts = LiftBackup.workoutsOut(stored.workouts);
+  stored.tape = LiftTape.backupOut(LiftTape.load(localStorage));
   // The shopping list's added items and notes, each left out when empty.
   // Ticks are never written. See backup.js, rule 5.
   stored.shoppingItems = LiftBackup.shoppingItemsOut(shoppingItems);
@@ -4879,7 +5628,13 @@ function loadBackup(file) {
           return { ...extra, ...parseIngredient(raw) };
         }),
         steps: r.steps || [],
-      }));
+        // Read leniently (not an array is none, non-strings dropped, then the
+        // tag rule), and no key at all when that leaves none.
+        ...LiftBackup.tagsField(r.tags, LiftRecipeTags),
+      })).map((r) => {
+        if (r.tags === undefined) delete r.tags;
+        return r;
+      });
 
       const arrivingFood = LiftBackup.foodWithIosDetails((incoming.food || []).filter(Boolean), parsed.ext);
       // Set types are read leniently: a `group` that is not a positive
@@ -4888,6 +5643,15 @@ function loadBackup(file) {
       // neither field and restores exactly as it did. See set-types.js.
       LiftSetTypes.normaliseRecords(incoming.routines);
       LiftSetTypes.normaliseRecords(incoming.workouts);
+      // Warm-ups from `isWarmup`, or from ext.ios where an iPhone kept them.
+      LiftBackup.workoutsIn(incoming.workouts, parsed.ext);
+      // Tape by day and site, this device's reading winning.
+      const tapeHere = LiftTape.load(localStorage);
+      const tapeAdded = LiftTape.mergeBackup(tapeHere, incoming.tape);
+      if (tapeAdded) LiftTape.save(tapeHere, localStorage);
+      // A recipe already here keeps its tags and gains the file's it lacks,
+      // ignoring case; nothing is removed. Before addMissing, which skips it.
+      LiftBackup.mergeRecipeTags(recipes, arrivingRecipes, LiftRecipeTags);
       const added = addMissing(food, arrivingFood) + addMissing(workouts, incoming.workouts)
         + addMissing(recipes, arrivingRecipes)
         // After recipes, so a meal whose recipe came in this same file keeps it.
@@ -4897,7 +5661,8 @@ function loadBackup(file) {
         // Items by id and notes by key, this device's copy winning; junk is
         // skipped. A file written before the list held anything has neither.
         + LiftBackup.mergeShoppingItems(shoppingItems, incoming.shoppingItems, Date.now())
-        + LiftBackup.mergeShoppingNotes(shoppingNotes, incoming.shoppingNotes);
+        + LiftBackup.mergeShoppingNotes(shoppingNotes, incoming.shoppingNotes)
+        + tapeAdded;
       fillGaps(steps, incoming.steps);
       fillGaps(weights, incoming.weights);
       if (!goal && incoming.goal) goal = incoming.goal;
@@ -5350,18 +6115,26 @@ function renderCook() {
     (i) => i.v === cookSection,
     (i) => {
       cookSection = i.v;
-      // A search is for the list in front of you, not something to come back to.
+      // A search is for the list in front of you, not something to come back to,
+      // and so is a tag chip.
       $('#recipe-search').value = '';
+      recipeTagChip = null;
       $('#recipe-form').classList.add('hidden');
       $('#rp-panel').classList.add('hidden');
       $('#rb-panel').classList.add('hidden');
       $('#rl-note').classList.add('hidden');
       closeRecipeCatalog();
+      // The plan's sheets belong to the plan.
+      fill.suggestions = null;
+      $('#fill-panel').classList.add('hidden');
+      $('#picker').classList.add('hidden');
+      closeMovePanel();
       render();
     });
 
+  const filling = !$('#fill-panel').classList.contains('hidden');
   $('#cook-recipes').classList.toggle('hidden', cookSection !== 'recipes');
-  $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan');
+  $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan' || filling);
   $('#cook-shopping').classList.toggle('hidden', cookSection !== 'shopping');
   $('#cook-dough').classList.toggle('hidden', cookSection !== 'dough');
 
@@ -5381,25 +6154,55 @@ function recipeMatchesQuery(recipe, query) {
   return (recipe.ingredients || []).some((i) => String(i.rawText || '').toLowerCase().includes(q));
 }
 
+/* The tag chips over the list: All, then each tag in use, most-used first,
+ * in the spelling most recipes use (tags.js, the kit's LiftRecipeTags). One at
+ * a time, and not remembered. A chip whose last recipe went falls back to All,
+ * so the list is never filtered by a chip that is no longer there. */
+let recipeTagChip = null;
+
+function renderRecipeTagChips() {
+  const row = $('#recipe-tags');
+  const inUse = LiftRecipeTags.chips(recipes.map((r) => r.tags || []));
+  recipeTagChip = LiftRecipeTags.selection(recipeTagChip, inUse);
+  row.classList.toggle('hidden', !inUse.length);
+  if (!inUse.length) { row.innerHTML = ''; return; }
+  chips(row, [{ label: 'All', v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
+    (i) => i.v === recipeTagChip,
+    (i) => { recipeTagChip = i.v; renderRecipes(); });
+}
+
+/* The recipes the list shows: the search text AND the chip, sorted by name.
+ * "Add all to the list" adds exactly these. */
+function shownRecipes(list, query, chip) {
+  return list.filter((r) => recipeMatchesQuery(r, query) && LiftRecipeTags.matches(r.tags || [], chip))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function renderRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
   $('#recipe-search').classList.toggle('hidden', !recipes.length);
+  renderRecipeTagChips();
 
   if (!recipes.length) {
+    renderAddAll([]);
     list.appendChild(el('p', 'muted',
       'No recipes yet. Add one you already cook — the plan and the shopping list build themselves from here.'));
     return;
   }
 
+  // The search text AND the chip: a recipe shows when it matches both.
   const query = $('#recipe-search').value;
-  const shown = recipes.filter((r) => recipeMatchesQuery(r, query));
+  const shown = shownRecipes(recipes, query, recipeTagChip);
+  renderAddAll(shown);
   if (!shown.length) {
-    list.appendChild(el('p', 'muted', `No recipes match \u201c${query.trim()}\u201d.`));
+    list.appendChild(el('p', 'muted', query.trim()
+      ? `No recipes match \u201c${query.trim()}\u201d.`
+      : `No recipes match \u201c${recipeTagChip}\u201d.`));
     return;
   }
 
-  shown.sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+  shown.forEach((r) => {
     // The card holds the recipe's button and its Share and Print, which a
     // button cannot: one button inside another is not valid HTML.
     const item = el('div', 'card recipeitem');
@@ -5433,11 +6236,18 @@ function renderRecipes() {
       card.appendChild(el('div', 'muted',
         `${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'}`));
     }
+    if ((r.tags || []).length) card.appendChild(el('div', 'muted recipetags', r.tags.join(' \u00b7 ')));
 
     card.onclick = () => openRecipeForm(r.id);
     item.appendChild(card);
 
     const actions = el('div', 'recipeactions');
+    // Cook: the recipe a step at a time, screen held (cook mode, below).
+    const cook = el('button', 'ghost', 'Cook');
+    cook.type = 'button';
+    cook.setAttribute('aria-label', `Cook ${r.name}`);
+    cook.onclick = () => openCookMode(r.id);
+    actions.appendChild(cook);
     const share = el('button', 'ghost', 'Share');
     share.type = 'button';
     share.setAttribute('aria-label', `Share ${r.name}`);
@@ -5448,6 +6258,12 @@ function renderRecipes() {
     print.onclick = () => printText(recipeShareText(r));
     actions.appendChild(share);
     actions.appendChild(print);
+    // Duplicate: a variation saved at once, its form open on "... copy".
+    const dup = el('button', 'ghost', 'Duplicate');
+    dup.type = 'button';
+    dup.setAttribute('aria-label', LiftDuplicate.actionName(r.name));
+    dup.onclick = () => duplicateRecipe(r.id);
+    actions.appendChild(dup);
     item.appendChild(actions);
     if ((r.ingredients || []).length) addIngredientsControls(r, actions, item);
     list.appendChild(item);
@@ -5470,28 +6286,7 @@ function addIngredientsControls(r, actions, item) {
   panel.id = `add-ingredients-${r.id}`;
   open.setAttribute('aria-controls', panel.id);
   let servings = LiftShopping.startServings(r);
-
-  const row = el('div', 'stepperrow');
-  row.appendChild(el('span', 'stepperlabel', 'Servings'));
-  const value = el('span', 'steppervalue');
-  value.setAttribute('aria-live', 'polite');
-  const step = (by, text, name) => {
-    const b = el('button', 'ghost stepbtn', text);
-    b.type = 'button';
-    b.setAttribute('aria-label', name);
-    b.onclick = () => { servings = LiftShopping.stepServings(servings, by); show(); };
-    return b;
-  };
-  const fewer = step(-1, '\u2212', `${r.name}, half a serving fewer`);
-  const more = step(1, '+', `${r.name}, half a serving more`);
-  const show = () => {
-    value.textContent = servingsLabel(servings);
-    fewer.disabled = servings <= LiftShopping.SERVINGS_MIN;
-  };
-  row.appendChild(value);
-  row.appendChild(fewer);
-  row.appendChild(more);
-  panel.appendChild(row);
+  panel.appendChild(servingsStepper('Servings', r.name, servings, (v) => { servings = v; }));
 
   const add = el('button', 'wide', 'Add');
   add.type = 'button';
@@ -5499,19 +6294,14 @@ function addIngredientsControls(r, actions, item) {
   const said = el('p', 'muted addsaid');
   said.setAttribute('role', 'status');
   add.onclick = () => {
-    const now = Date.now();
-    const lines = LiftShopping.forRecipe(r, servings);
-    // One addedAt per line, a millisecond apart, so lines of one add keep the
-    // order they were made in wherever two share a name.
-    const made = lines.map((line, i) => LiftShopping.newItem(LiftShopping.addedItemText(line), now + i, uid()))
-      .filter(Boolean);
+    // The plan's own aggregate, one added item a line (shopping.js).
+    const made = LiftShopping.addedItems([{ recipe: r, servings }], Date.now(), uid);
     shoppingItems = [...shoppingItems, ...made];
     save(KEY.shoppingItems, shoppingItems);
     said.textContent = LiftShopping.addedMessage(made.length);
   };
   panel.appendChild(add);
   panel.appendChild(said);
-  show();
 
   open.onclick = () => {
     const opening = panel.classList.contains('hidden');
@@ -5520,6 +6310,129 @@ function addIngredientsControls(r, actions, item) {
     if (opening) said.textContent = '';
   };
   item.appendChild(panel);
+}
+
+/* A servings stepper: 0.5 at a time, never under 0.5 (shopping.js). `label`
+ * is the word beside it, or the recipe's name (an element) in a list of
+ * several; the buttons are named by the recipe either way. */
+function servingsStepper(label, name, start, onChange) {
+  let servings = start;
+  const row = el('div', 'stepperrow');
+  row.appendChild(typeof label === 'string' ? el('span', 'stepperlabel', label) : label);
+  const value = el('span', 'steppervalue');
+  value.setAttribute('aria-live', 'polite');
+  const step = (by, text, spoken) => {
+    const b = el('button', 'ghost stepbtn', text);
+    b.type = 'button';
+    b.setAttribute('aria-label', spoken);
+    b.onclick = () => { servings = LiftShopping.stepServings(servings, by); onChange(servings); show(); };
+    return b;
+  };
+  const fewer = step(-1, '\u2212', `${name}, half a serving fewer`);
+  const more = step(1, '+', `${name}, half a serving more`);
+  const show = () => {
+    value.textContent = servingsLabel(servings);
+    fewer.disabled = servings <= LiftShopping.SERVINGS_MIN;
+  };
+  row.appendChild(value);
+  row.appendChild(fewer);
+  row.appendChild(more);
+  show();
+  return row;
+}
+
+/* "Add all to the list" (LIFT superproject,
+ * docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md,
+ * section 30). A collection is a tag: with a tag chip selected, a button under
+ * the chips opens a sheet listing every recipe shown -- the chip and the
+ * search text both apply -- each with the Add ingredients stepper, starting at
+ * its own servings. Add puts one aggregate of them on the list as added lines,
+ * exactly as Add ingredients does for one: they never merge with what is
+ * there. Nothing is stored about the sheet. */
+let addAllOpen = false;
+let addAllSaid = '';
+let addAllChip = null;
+const addAllServings = new Map();
+
+function renderAddAll(shown) {
+  const box = $('#recipe-addall');
+  box.innerHTML = '';
+  // Another chip is another collection: the sheet and what it said start over.
+  if (recipeTagChip !== addAllChip) { addAllOpen = false; addAllSaid = ''; addAllChip = recipeTagChip; }
+  // A status line that stays in the page, so what Add did is announced.
+  const said = $('#recipe-addall-said');
+  if (said.textContent !== addAllSaid) said.textContent = addAllSaid;
+  if (!recipeTagChip) return;
+
+  const open = el('button', 'wide ghost', LiftShopping.ADD_ALL);
+  open.type = 'button';
+  open.id = 'recipe-addall-open';
+  open.disabled = !shown.length;
+  open.setAttribute('aria-expanded', String(addAllOpen));
+  open.setAttribute('aria-controls', 'recipe-addall-panel');
+  open.onclick = () => {
+    addAllOpen = !addAllOpen;
+    addAllSaid = '';
+    addAllServings.clear();
+    renderRecipes();
+    if (addAllOpen) $('#recipe-addall-panel').focus({ preventScroll: false });
+  };
+  box.appendChild(open);
+
+  if (addAllOpen && shown.length) {
+    const panel = el('div', 'card addallpanel');
+    panel.id = 'recipe-addall-panel';
+    panel.tabIndex = -1;
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-labelledby', 'recipe-addall-title');
+    const title = el('strong', null, LiftShopping.ADD_ALL);
+    title.id = 'recipe-addall-title';
+    panel.appendChild(title);
+    panel.appendChild(el('p', 'muted', LiftShopping.addAllHeading(recipeTagChip, shown.length)));
+    shown.forEach((r) => {
+      if (!addAllServings.has(r.id)) addAllServings.set(r.id, LiftShopping.startServings(r));
+      const label = el('span', 'stepperlabel');
+      label.appendChild(el('span', null, r.name));
+      if (!(r.ingredients || []).length) label.appendChild(el('span', 'muted noingredients', LiftShopping.NO_INGREDIENTS));
+      panel.appendChild(servingsStepper(label, r.name, addAllServings.get(r.id), (v) => addAllServings.set(r.id, v)));
+    });
+    const add = el('button', 'wide', 'Add');
+    add.type = 'button';
+    add.onclick = () => {
+      const portions = shown.map((r) => ({ recipe: r, servings: addAllServings.get(r.id) }));
+      const made = LiftShopping.addedItems(portions, Date.now(), uid);
+      shoppingItems = [...shoppingItems, ...made];
+      save(KEY.shoppingItems, shoppingItems);
+      addAllOpen = false;
+      addAllSaid = LiftShopping.addedMessage(made.length);
+      renderRecipes();
+      $('#recipe-addall-open').focus({ preventScroll: true });
+    };
+    const cancel = el('button', 'wide ghost', 'Cancel');
+    cancel.type = 'button';
+    cancel.onclick = () => {
+      addAllOpen = false;
+      renderRecipes();
+      $('#recipe-addall-open').focus({ preventScroll: true });
+    };
+    panel.appendChild(add);
+    panel.appendChild(cancel);
+    box.appendChild(panel);
+  }
+}
+
+/* Duplicate a recipe (spec section 31): a new recipe with a new id, now as
+ * its import time and the kit's copy name, carrying everything else the
+ * original stores, tags and sources included (duplicate.js). Saved at once,
+ * and its form opens on it: Cancel keeps the copy, Delete removes it. */
+function duplicateRecipe(id) {
+  const original = recipeById(id);
+  if (!original) return;
+  const copy = LiftDuplicate.recipe(original, recipes, uid, Date.now());
+  recipes.push(copy);
+  save(KEY.recipes, recipes);
+  render();
+  openRecipeForm(copy.id);
 }
 
 // Only the list: a full render would redraw nothing else, and the field keeps
@@ -5615,6 +6528,9 @@ function openRecipeForm(id) {
   renderRecipeWeightUnit();
   $('#r-ingredients').value = r ? (r.ingredients || []).map((i) => i.rawText).join('\n') : '';
   $('#r-steps').value = r ? (r.steps || []).join('\n') : '';
+  editingTags = r ? LiftRecipeTags.normalize(r.tags || []) : [];
+  $('#r-tag-input').value = '';
+  renderEditingTags();
   const n = r && r.nutritionPerServing;
   showStoredMacro('#r-cal', n ? n.calories : null);
   showStoredMacro('#r-p', n ? n.proteinG : null);
@@ -5712,6 +6628,9 @@ $('#r-save').onclick = () => {
     // Written even when null, so clearing the field on an existing recipe
     // actually clears it -- the spread below would otherwise keep the old one.
     totalWeightGrams: recipeWeightGrams(),
+    // Tags as the form holds them, with whatever is still typed in Add tag:
+    // a tag typed and not yet added is what the person meant to keep.
+    tags: LiftRecipeTags.normalize([...editingTags, $('#r-tag-input').value]),
     // A page's address and credit, when a "Send to LIFT" link filled the form.
     ...(editingRecipeId ? null : recipeLinkSource),
   }, $('#r-ingredients').value, editingRecipeId);
@@ -5748,15 +6667,70 @@ const recipeLines = (text) => String(text || '').split('\n').map((l) => l.trim()
  * credit) are kept. */
 function storeRecipe(fields, ingredientText, id) {
   const body = { ...fields, ingredients: recipeLines(ingredientText).map(parseIngredient) };
+  // Tags are written only when there are some: an empty list is no key at all,
+  // in storage and so in a backup. Fields without `tags` (the catalogue's Add)
+  // leave a recipe's tags as they are; catalogue and page imports arrive
+  // untagged.
+  const withTags = (r) => {
+    if (!('tags' in fields)) return r;
+    const tags = LiftRecipeTags.normalize(fields.tags || []);
+    const { tags: _, ...rest } = r;
+    return tags.length ? { ...rest, tags } : rest;
+  };
   if (id) {
-    recipes = recipes.map((r) => (r.id === id ? { ...r, ...body } : r));
+    recipes = recipes.map((r) => (r.id === id ? withTags({ ...r, ...body }) : r));
   } else {
     id = uid();
-    recipes.push({ id, importedAt: Date.now(), ...body });
+    recipes.push(withTags({ id, importedAt: Date.now(), ...body }));
   }
   save(KEY.recipes, recipes);
   return id;
 }
+
+/* The editor's tags: chips with a Remove each, and Add tag, which suggests
+ * the tags other recipes already use (a datalist). The field stops at 40
+ * characters; the rule itself never cuts, so a longer tag from a backup or
+ * another build is kept whole. Enter adds, as the button does. */
+let editingTags = [];
+
+function renderEditingTags() {
+  const box = $('#r-tags');
+  box.innerHTML = '';
+  editingTags.forEach((tag) => {
+    const chip = el('button', 'chip on', `${tag} \u00d7`);
+    chip.type = 'button';
+    chip.setAttribute('aria-label', `Remove ${tag}`);
+    chip.onclick = () => {
+      editingTags = editingTags.filter((t) => t !== tag);
+      renderEditingTags();
+      $('#r-tag-input').focus({ preventScroll: true });
+    };
+    box.appendChild(chip);
+  });
+  const inUse = LiftRecipeTags.chips(recipes.map((r) => r.tags || []));
+  const list = $('#r-tag-suggestions');
+  list.innerHTML = '';
+  LiftRecipeTags.suggestions($('#r-tag-input').value, editingTags, inUse).forEach((t) => {
+    const option = el('option');
+    option.value = t;
+    list.appendChild(option);
+  });
+}
+
+function addTypedTag() {
+  const field = $('#r-tag-input');
+  const next = LiftRecipeTags.normalize([...editingTags, field.value]);
+  field.value = '';
+  editingTags = next;
+  renderEditingTags();
+  field.focus({ preventScroll: true });
+}
+
+$('#r-tag-add').onclick = () => addTypedTag();
+$('#r-tag-input').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); addTypedTag(); }
+});
+$('#r-tag-input').addEventListener('input', () => renderEditingTags());
 
 /* Paste a recipe. Coach web's flow (coach/app.js), on this form.
  *
@@ -5780,6 +6754,55 @@ $('#rp-open').onclick = () => {
   $('#rp-text').focus();
 };
 $('#rp-cancel').onclick = () => $('#rp-panel').classList.add('hidden');
+
+/* Import from a photo. The same panel as Paste a recipe: up to four pictures,
+ * in the order the file picker gives them, read on this device by the kit's
+ * vendored reader (ocr/photo-text.js, Tesseract.js under /lift/ocr/), and the
+ * text put in the box -- replacing it, as a paste does. Nothing is saved: the
+ * person reads it over, taps Read it, checks the split and saves, and
+ * parseIngredient still reads every number from the text as finally edited.
+ *
+ * The reader is loaded the first time a picture is picked, never before, and
+ * only from this site: the files are ours, and sw.js keeps them in a cache of
+ * their own on first use. The pictures stay in this page's memory while they
+ * are read and are never stored, backed up or sent. */
+LiftPhotoText.configure({ base: '/lift/ocr/' });
+let photoReading = false;
+
+$('#rp-photo').onclick = () => {
+  if (photoReading) return;
+  $('#rp-open').click();
+  // Cancelling the picker changes nothing: no change event, the box as it was.
+  $('#rp-photo-input').click();
+};
+
+$('#rp-photo-input').addEventListener('change', async () => {
+  const input = $('#rp-photo-input');
+  const files = [...(input.files || [])].slice(0, LiftPhotoText.MAX_PICTURES);
+  // Reset at once, so picking the same picture again is a change too.
+  input.value = '';
+  if (!files.length || photoReading) return;
+  photoReading = true;
+  $('#rp-photo').disabled = true;
+  $('#rp-panel').classList.remove('hidden');
+  $('#rp-note').textContent = 'Reading the photo\u2026';
+  let text = '';
+  try {
+    text = await LiftPhotoText.read(files);
+  } catch (e) {
+    // Offline before the reader was ever cached, or a picture the browser
+    // cannot open: the same failure line as a picture with no text.
+    text = '';
+  }
+  photoReading = false;
+  $('#rp-photo').disabled = false;
+  if (text.trim()) {
+    $('#rp-text').value = text;
+    $('#rp-note').textContent = 'Check the numbers. A photo can misread them.';
+  } else {
+    $('#rp-note').textContent = "Couldn't read any text in that photo. Try a clearer or closer one.";
+  }
+});
 
 $('#rp-go').onclick = () => {
   const parsed = parseCaption($('#rp-text').value);
@@ -6231,6 +7254,17 @@ $('#rc-credits-toggle').onclick = () => {
   $('#rc-credits-toggle').setAttribute('aria-expanded', String(open));
 };
 
+/* A day's totals line, each " · " clause kept whole so a narrow card wraps
+ * between clauses and never splits or cuts a number from its unit. */
+function planTotalLine(text) {
+  const p = el('p', 'muted plantotal');
+  text.split(' · ').forEach((clause, i) => {
+    if (i) p.appendChild(document.createTextNode(' · '));
+    p.appendChild(el('span', null, clause));
+  });
+  return p;
+}
+
 function renderPlan() {
   const wrap = $('#cook-plan');
   wrap.innerHTML = '';
@@ -6240,26 +7274,34 @@ function renderPlan() {
     return;
   }
 
+  // Fill my week: offered whenever the plan shows, off with one line saying
+  // why when there is no goal or no recipe has macros (fill-input.js).
+  const fillWhy = LiftFillInput.offer(goal, recipes);
+  const fillOpen = el('button', 'wide ghost', LiftFillInput.TITLE);
+  fillOpen.type = 'button';
+  fillOpen.id = 'fill-open';
+  fillOpen.disabled = !!fillWhy;
+  fillOpen.onclick = openFill;
+  wrap.appendChild(fillOpen);
+  if (fillWhy) {
+    const why = el('p', 'muted', fillWhy);
+    why.id = 'fill-why';
+    fillOpen.setAttribute('aria-describedby', why.id);
+    wrap.appendChild(why);
+  }
+
   cookWeek().forEach((day) => {
     const card = el('div', 'card');
     card.appendChild(el('strong', null, dateLabel(day)));
     // The day's calories, protein, carbs and fat, against the goal Home reads
-    // (null until one is set), or nothing (plan-day-totals.js). Each
-    // " · "-separated clause is kept whole, so a narrow card wraps between
-    // clauses and never splits or cuts a number from its unit.
-    LiftPlanTotals.dayLines(plan, day, goal).forEach((text) => {
-      const p = el('p', 'muted plantotal');
-      text.split(' · ').forEach((clause, i) => {
-        if (i) p.appendChild(document.createTextNode(' · '));
-        p.appendChild(el('span', null, clause));
-      });
-      card.appendChild(p);
-    });
+    // (null until one is set), or nothing (plan-day-totals.js).
+    LiftPlanTotals.dayLines(plan, day, goal).forEach((text) => card.appendChild(planTotalLine(text)));
 
-    ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'].forEach((meal) => {
+    LiftPlanMove.SLOTS.forEach((meal) => {
       const forSlot = plan.filter((m) => m.date === day && m.meal === meal);
       const row = el('div', 'statline planrow');
-      row.appendChild(el('span', 'muted', meal.charAt(0) + meal.slice(1).toLowerCase()));
+      row.appendChild(el('span', 'muted', LiftPlanMove.slotLabel(meal)));
+      planDropTarget(row, day, meal);
 
       const right = el('div');
       if (!forSlot.length) {
@@ -6284,6 +7326,21 @@ function renderPlan() {
             log.onclick = () => logPlannedMeal(m.id);
             line.appendChild(log);
           }
+          // Move, and a drag onto any slot: never on a logged meal, which is
+          // in the food log on its day (plan-move.js).
+          if (LiftPlanMove.canMove(m)) {
+            const mv = el('button', 'chip', 'Move');
+            mv.type = 'button';
+            mv.setAttribute('aria-label', LiftPlanMove.buttonName(m.recipeName));
+            mv.onclick = () => openMovePanel(m.id);
+            line.appendChild(mv);
+            line.draggable = true;
+            line.classList.add('draggable');
+            line.addEventListener('dragstart', (e) => {
+              e.dataTransfer.setData(LiftPlanMove.DRAG_TYPE, m.id);
+              e.dataTransfer.effectAllowed = 'move';
+            });
+          }
           const rm = el('button', 'chip', 'Remove');
           rm.onclick = () => {
             plan = plan.filter((x) => x.id !== m.id);
@@ -6302,10 +7359,272 @@ function renderPlan() {
   });
 }
 
+/* ---------------- plan: moving a meal ----------------
+ *
+ * A planned meal moves to another day or meal two ways: Move, a button on
+ * every meal not yet logged, opening a panel with the plan's days and the four
+ * meals; and a drag onto any slot of a shown day, which carries only the
+ * meal's id under this app's own type. Touch browsers that send no drag
+ * events still have Move, and so do the keyboard, a switch and a screen
+ * reader. Either way the move is LiftPlanMove.move: day and meal change and
+ * nothing else; an occupied slot gains the meal beside what is there; its own
+ * slot does nothing. Spec section 20. */
+let movingMealId = null;
+
+function moveMeal(id, day, meal) {
+  const out = LiftPlanMove.move(plan, id, day, meal);
+  if (!out.moved) return false;
+  plan = out.plan;
+  save(KEY.plan, plan);
+  render();
+  $('#plan-said').textContent = LiftPlanMove.announcement(out.moved.recipeName, dateLabel(day), meal);
+  return true;
+}
+
+/* A slot a dragged meal can land on, outlined while one is over it. */
+function planDropTarget(row, day, meal) {
+  let depth = 0;
+  const off = () => { depth = 0; row.classList.remove('droptarget'); };
+  row.addEventListener('dragenter', (e) => {
+    if (!LiftPlanMove.carriesMeal(e.dataTransfer)) return;
+    e.preventDefault();
+    depth += 1;
+    row.classList.add('droptarget');
+  });
+  row.addEventListener('dragover', (e) => {
+    if (!LiftPlanMove.carriesMeal(e.dataTransfer)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  row.addEventListener('dragleave', () => {
+    depth -= 1;
+    if (depth <= 0) off();
+  });
+  row.addEventListener('drop', (e) => {
+    const id = LiftPlanMove.droppedId(e.dataTransfer);
+    off();
+    if (!id) return;
+    e.preventDefault();
+    moveMeal(id, day, meal);
+  });
+}
+
+function openMovePanel(id) {
+  const m = plan.find((x) => x.id === id);
+  if (!m || !LiftPlanMove.canMove(m)) return;
+  movingMealId = id;
+  $('#move-title').textContent = LiftPlanMove.title(m.recipeName);
+  const days = $('#move-day');
+  days.innerHTML = '';
+  cookWeek().forEach((day) => {
+    const option = el('option', null, dateLabel(day));
+    option.value = day;
+    days.appendChild(option);
+  });
+  days.value = m.date;
+  const meals = $('#move-meal');
+  meals.innerHTML = '';
+  LiftPlanMove.SLOTS.forEach((meal) => {
+    const option = el('option', null, LiftPlanMove.slotLabel(meal));
+    option.value = meal;
+    meals.appendChild(option);
+  });
+  meals.value = m.meal;
+  syncMoveButton();
+  $('#move-panel').classList.remove('hidden');
+  $('#move-panel').scrollIntoView({ block: 'nearest' });
+  days.focus({ preventScroll: true });
+}
+
+/* Move is off until the day or the meal changes. */
+function syncMoveButton() {
+  const m = plan.find((x) => x.id === movingMealId);
+  $('#move-go').disabled = !m || ($('#move-day').value === m.date && $('#move-meal').value === m.meal);
+}
+
+function closeMovePanel() {
+  movingMealId = null;
+  $('#move-panel').classList.add('hidden');
+}
+
+$('#move-day').addEventListener('change', syncMoveButton);
+$('#move-meal').addEventListener('change', syncMoveButton);
+$('#move-cancel').onclick = closeMovePanel;
+$('#move-go').onclick = () => {
+  const id = movingMealId;
+  const day = $('#move-day').value;
+  const meal = $('#move-meal').value;
+  closeMovePanel();
+  moveMeal(id, day, meal);
+  // Back to the moved meal's own Move button, wherever it now is.
+  const m = plan.find((x) => x.id === id);
+  const again = m && [...document.querySelectorAll('#cook-plan .planmeal .chip')]
+    .find((b) => b.getAttribute('aria-label') === LiftPlanMove.buttonName(m.recipeName));
+  if (again) again.focus({ preventScroll: true });
+};
+
+/* ---------------- plan: Fill my week ----------------
+ *
+ * The sheet over the plan (fill-input.js, the kit's cook/fill-week.js). The
+ * settings, then Suggest, then a review the person edits; only "Add N meals
+ * to the plan" books anything, all of it in one save. Back drops the
+ * suggestions and returns to the settings; Cancel closes. Spec section 19. */
+const fill = { slots: [], chip: null, summary: [], suggestions: null, days: [] };
+
+function openFill() {
+  fill.slots = LiftFillInput.slots(localStorage);
+  fill.chip = null;
+  fill.suggestions = null;
+  closeMovePanel();
+  $('#picker').classList.add('hidden');
+  $('#cook-plan').classList.add('hidden');
+  $('#fill-panel').classList.remove('hidden');
+  renderFill();
+  $('#fill-title').focus({ preventScroll: true });
+  $('#fill-panel').scrollIntoView({ block: 'start' });
+}
+
+function closeFill() {
+  fill.suggestions = null;
+  $('#fill-panel').classList.add('hidden');
+  $('#picker').classList.add('hidden');
+  $('#cook-plan').classList.remove('hidden');
+  render();
+  const again = $('#fill-open');
+  if (again) again.focus({ preventScroll: true });
+}
+
+function renderFill() {
+  const reviewing = fill.suggestions !== null;
+  $('#fill-settings').classList.toggle('hidden', reviewing);
+  $('#fill-review').classList.toggle('hidden', !reviewing);
+  if (reviewing) { renderFillReview(); return; }
+
+  chips($('#fill-slots'), LiftFillWeek.MEAL_WORDS.map((w) => ({ label: LiftPlanMove.slotLabel(w.toUpperCase()), v: w })),
+    (i) => fill.slots.includes(i.v),
+    (i) => {
+      fill.slots = fill.slots.includes(i.v) ? fill.slots.filter((w) => w !== i.v) : [...fill.slots, i.v];
+      LiftFillInput.saveSlots(localStorage, fill.slots);
+      fill.slots = LiftFillInput.slots(localStorage);
+      renderFill();
+    });
+  // The list's own chips, All first, only when any recipe has a tag.
+  const inUse = LiftRecipeTags.chips(recipes.map((r) => r.tags || []));
+  fill.chip = LiftRecipeTags.selection(fill.chip, inUse);
+  $('#fill-tags-wrap').classList.toggle('hidden', !inUse.length);
+  if (inUse.length) {
+    chips($('#fill-tags'), [{ label: 'All', v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
+      (i) => i.v === fill.chip,
+      (i) => { fill.chip = i.v; renderFill(); });
+  }
+  $('#fill-suggest').disabled = !fill.slots.length;
+}
+
+$('#fill-suggest').onclick = () => {
+  const result = LiftFillWeek.suggest(LiftFillInput.request({
+    today: todayKey(), days: cookWeek(), slots: fill.slots, goal, chip: fill.chip, recipes, plan,
+  }));
+  fill.summary = LiftFillWeek.summary(result);
+  fill.suggestions = LiftFillInput.fromPicks(result.picks);
+  fill.days = LiftFillInput.reviewDays(fill.suggestions);
+  renderFill();
+  $('#fill-summary').focus({ preventScroll: true });
+};
+
+function renderFillReview() {
+  const summary = $('#fill-summary');
+  summary.innerHTML = '';
+  fill.summary.forEach((line) => summary.appendChild(el('p', null, line)));
+
+  const box = $('#fill-days');
+  box.innerHTML = '';
+  fill.days.forEach((day) => {
+    const card = el('div', 'fillday');
+    const label = dateLabel(day);
+    card.appendChild(el('strong', null, label));
+    LiftFillInput.dayLines(plan, day, fill.suggestions, recipeById, goal)
+      .forEach((text) => card.appendChild(planTotalLine(text)));
+    LiftPlanMove.SLOTS.forEach((meal) => {
+      const planned = plan.filter((m) => m.date === day && m.meal === meal);
+      const suggested = fill.suggestions.filter((x) => x.day === day && x.meal === meal);
+      if (!planned.length && !suggested.length) return;
+      const row = el('div', 'statline planrow');
+      row.appendChild(el('span', 'muted', LiftPlanMove.slotLabel(meal)));
+      const right = el('div');
+      planned.forEach((m) => right.appendChild(el('div', 'planmeal muted', `${LiftFillInput.ALREADY} ${m.recipeName}`)));
+      suggested.forEach((x) => {
+        const r = recipeById(x.recipeId);
+        if (!r) return;
+        const line = el('div', 'planmeal');
+        line.appendChild(el('div', null, r.name));
+        const servings = el('select', 'fillservings');
+        servings.setAttribute('aria-label', LiftFillInput.servingsName(r.name));
+        LiftFillInput.servingOptions(x.servings).forEach((v) => {
+          const option = el('option', null, servingsLabel(v));
+          option.value = String(v);
+          servings.appendChild(option);
+        });
+        servings.value = String(x.servings);
+        servings.onchange = () => { x.servings = parseFloat(servings.value); renderFillReview(); refocus(servings); };
+        line.appendChild(servings);
+        const change = el('button', 'chip', 'Change');
+        change.type = 'button';
+        change.setAttribute('aria-label', LiftFillInput.changeName(label, meal));
+        change.onclick = () => pickRecipe(day, meal, (picked, n) => {
+          x.recipeId = picked.id;
+          x.servings = n;
+          renderFillReview();
+          refocus(change);
+        });
+        line.appendChild(change);
+        const rm = el('button', 'chip', 'Remove');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', LiftFillInput.removeName(r.name));
+        rm.onclick = () => {
+          fill.suggestions = fill.suggestions.filter((y) => y !== x);
+          renderFillReview();
+          $('#fill-summary').focus({ preventScroll: true });
+        };
+        line.appendChild(rm);
+        right.appendChild(line);
+      });
+      row.appendChild(right);
+      card.appendChild(row);
+    });
+    box.appendChild(card);
+  });
+
+  const left = fill.suggestions.filter((x) => recipeById(x.recipeId)).length;
+  $('#fill-add').textContent = LiftFillInput.addLabel(left);
+  $('#fill-add').classList.toggle('hidden', !left);
+}
+
+/* After a redraw, focus goes back to the control of the same name. */
+function refocus(was) {
+  const name = was.getAttribute('aria-label');
+  const now = [...document.querySelectorAll('#fill-days [aria-label]')].find((n) => n.getAttribute('aria-label') === name);
+  if (now) now.focus({ preventScroll: true });
+}
+
+$('#fill-add').onclick = () => {
+  if (!fill.suggestions || !fill.suggestions.length) return;
+  plan = LiftFillInput.book(plan, fill.suggestions, recipeById, uid);
+  save(KEY.plan, plan);
+  closeFill();
+};
+$('#fill-back').onclick = () => {
+  fill.suggestions = null;
+  $('#picker').classList.add('hidden');
+  renderFill();
+  $('#fill-suggest').focus({ preventScroll: true });
+};
+$('#fill-cancel').onclick = closeFill;
+$('#fill-close').onclick = closeFill;
+
 /* Two browser dialogs to place one dinner was the roughest edge in here. This
  * is the same choice made in the page, where the servings you pick are
  * reflected in the calories on every row before you commit to one. */
-function pickRecipe(day, meal) {
+function pickRecipe(day, meal, onPick = (r, servings) => placeMeal(r, day, meal, servings)) {
   const panel = $('#picker');
   $('#picker-title').textContent =
     `${dateLabel(day)} · ${meal.charAt(0) + meal.slice(1).toLowerCase()}`;
@@ -6323,7 +7642,7 @@ function pickRecipe(day, meal) {
       row.textContent = n ? `${r.name} — ${Math.round(n.calories * servings)} kcal` : r.name;
       row.onclick = () => {
         panel.classList.add('hidden');
-        placeMeal(r, day, meal, servings);
+        onPick(r, servings);
       };
       list.appendChild(row);
     });
@@ -6447,7 +7766,11 @@ function renderShopping() {
   const today = todayKey();
   const week = cookWeek();
   const upcoming = plan.filter((m) => m.date >= today && m.date <= week[week.length - 1]);
-  const rows = LiftShopping.rows(buildShoppingList(upcoming), shoppingItems, shoppingNotes, shoppingTicks);
+  // Each line carries its aisle (shopping.js): a derived one from the plan's
+  // parsed item, an added one from its text through the same parser.
+  const rows = LiftShopping.rows(buildShoppingList(upcoming), shoppingItems, shoppingNotes, shoppingTicks,
+    parseIngredient);
+  const grouped = LiftShopping.groupsByAisle(localStorage);
 
   if (!rows.length) {
     wrap.appendChild(el('p', 'muted',
@@ -6461,20 +7784,32 @@ function renderShopping() {
   const share = el('button', 'ghost', 'Share');
   share.type = 'button';
   share.setAttribute('aria-label', 'Share the shopping list');
-  share.onclick = () => shareText(LiftShopping.listText(rows), share);
+  share.onclick = () => shareText(LiftShopping.listText(rows, grouped), share);
   const print = el('button', 'ghost', 'Print');
   print.type = 'button';
   print.setAttribute('aria-label', 'Print the shopping list');
-  print.onclick = () => printText(LiftShopping.listText(rows));
+  print.onclick = () => printText(LiftShopping.listText(rows, grouped));
   out.appendChild(share);
   out.appendChild(print);
   wrap.appendChild(out);
+
+  // "Group by aisle": on unless this device turned it off. Not in a backup:
+  // it is how this screen reads, not something you planned.
+  const groupSwitch = switchRow('Group by aisle', grouped, (on) => {
+    try { localStorage.setItem(LiftShopping.GROUP_KEY, on ? 'true' : 'false'); } catch (e) { /* this visit only */ }
+    render();
+    const box = $('#shop-group-switch');
+    if (box) box.focus({ preventScroll: true });
+  });
+  groupSwitch.classList.add('shopgroup');
+  groupSwitch.querySelector('input').id = 'shop-group-switch';
+  wrap.appendChild(groupSwitch);
 
   // Each line's checkbox is in a label, the way Coach's road picks are: a tap
   // on the words ticks it, a keyboard reaches it, and a screen reader hears
   // ticked or not -- which a strike-through alone never said. Note and Remove
   // sit outside the label, because a label holds one control.
-  rows.forEach((row) => {
+  const drawRow = (row) => {
     const card = el('div', 'card shopitem');
     card.dataset.key = row.tick;
     const label = el('label', 'shoprow');
@@ -6561,7 +7896,18 @@ function renderShopping() {
       card.appendChild(noteField);
     }
     wrap.appendChild(card);
-  });
+  };
+
+  // Grouped, each aisle with a line gets its heading and its lines in the
+  // list's own order; an empty aisle shows nothing. Flat, the list as it was.
+  if (grouped) {
+    LiftShopping.byAisle(rows).forEach((section) => {
+      wrap.appendChild(el('h2', 'aislehead', section.heading));
+      section.rows.forEach(drawRow);
+    });
+  } else {
+    rows.forEach(drawRow);
+  }
 
   if (shoppingTicks.length) {
     const clear = el('button', 'wide ghost', 'Clear ticks');
@@ -6577,6 +7923,114 @@ function renderShopping() {
     wrap.appendChild(foot);
   }
 }
+
+/* ---------------- COOK: cook mode ----------------
+ *
+ * A recipe one step at a time, in large type, with the screen held on. The
+ * rules are cook-mode.js's, the kit's bytes (LiftCookMode): blank steps
+ * dropped, "Step n of m", Next stopping at the last step, the servings
+ * stepper (by 1, never under 1, starting at the recipe's own servings, 0 or
+ * missing read as 1) and the scaled ingredient lines. Numbers inside a step's
+ * text never scale; the Ingredients panel's lines do.
+ *
+ * The screen hold is not cook-mode.js's own holder: LIFT web already holds the
+ * screen for a recording and a live session, and one lock with one owner
+ * (syncScreenHold, wantsScreen) is how none of the three lets go of another's.
+ * The browser drops the lock when the page is hidden; the visibilitychange
+ * listener takes it back while Cook mode is still open. */
+
+function openCookMode(id) {
+  const r = recipeById(id);
+  if (!r) return;
+  cookMode = { recipeId: id, state: LiftCookMode.create(r.steps || [], r.servings) };
+  $('#cm-title').textContent = r.name;
+  $('#cm-ingredients').classList.add('hidden');
+  $('#cm-ing-toggle').setAttribute('aria-expanded', 'false');
+  openModal($('#cook-mode'), $('#cm-title'));
+  renderCookMode();
+  syncScreenHold();
+}
+
+function closeCookMode() {
+  if (!cookMode) return;
+  closeModal($('#cook-mode'));
+  cookMode = null;
+  syncScreenHold();
+}
+
+function renderCookMode() {
+  if (!cookMode) return;
+  const r = recipeById(cookMode.recipeId);
+  const s = cookMode.state;
+  const has = LiftCookMode.hasSteps(s);
+  $('#cm-label').textContent = has ? LiftCookMode.stepLabel(s) : '';
+  $('#cm-step').textContent = has ? LiftCookMode.step(s) : LiftCookMode.NO_STEPS;
+  $('#cm-nav').classList.toggle('hidden', !has);
+  $('#cm-edit').classList.toggle('hidden', has);
+  $('#cm-back').disabled = !LiftCookMode.canGoBack(s);
+  $('#cm-next').disabled = !LiftCookMode.canGoNext(s);
+
+  $('#cm-servings').textContent = servingsLabel(s.servings);
+  $('#cm-fewer').disabled = s.servings <= 1;
+  const list = $('#cm-lines');
+  list.innerHTML = '';
+  LiftCookMode.ingredientLines(s, (r && r.ingredients) || []).forEach((line) => {
+    list.appendChild(el('li', null, line));
+  });
+}
+
+function cookModeStep(move) {
+  if (!cookMode) return;
+  cookMode.state = move(cookMode.state);
+  renderCookMode();
+}
+
+$('#cm-back').onclick = () => cookModeStep(LiftCookMode.back);
+$('#cm-next').onclick = () => cookModeStep(LiftCookMode.next);
+$('#cm-fewer').onclick = () => cookModeStep((s) => LiftCookMode.stepServings(s, -1));
+$('#cm-more').onclick = () => cookModeStep((s) => LiftCookMode.stepServings(s, 1));
+$('#cm-close').onclick = () => closeCookMode();
+$('#cm-ing-toggle').onclick = () => {
+  const panel = $('#cm-ingredients');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !opening);
+  $('#cm-ing-toggle').setAttribute('aria-expanded', String(opening));
+};
+// No steps yet: Edit opens the recipe's own form, where Method is.
+$('#cm-edit').onclick = () => {
+  const id = cookMode && cookMode.recipeId;
+  closeCookMode();
+  if (id) openRecipeForm(id);
+};
+
+// The keyboard pages: left and right arrows, and Escape closes. Not while
+// typing somewhere, though nothing in the overlay takes text.
+document.addEventListener('keydown', (ev) => {
+  if (!cookModeOpen()) return;
+  if (ev.key === 'Escape') { ev.preventDefault(); closeCookMode(); return; }
+  if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if (ev.key === 'ArrowRight') { ev.preventDefault(); cookModeStep(LiftCookMode.next); }
+  else if (ev.key === 'ArrowLeft') { ev.preventDefault(); cookModeStep(LiftCookMode.back); }
+});
+
+// A swipe across the step pages too, on a touch screen: mostly sideways and
+// at least 60px, so scrolling a long step never turns the page.
+(() => {
+  let from = null;
+  const page = $('#cm-step');
+  page.addEventListener('touchstart', (ev) => {
+    const t = ev.changedTouches[0];
+    from = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  page.addEventListener('touchend', (ev) => {
+    if (!from) return;
+    const t = ev.changedTouches[0];
+    const dx = t.clientX - from.x, dy = t.clientY - from.y;
+    from = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    cookModeStep(dx < 0 ? LiftCookMode.next : LiftCookMode.back);
+  }, { passive: true });
+})();
 
 /* ---------------- COOK: dough ----------------
  *
