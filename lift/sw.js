@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v74';
+const CACHE = 'lift-v75';
 
 // The photo reader (Tesseract.js, its WebAssembly cores and the English data,
 // vendored from the kit into /lift/ocr/) is not in the install bundle: most
@@ -31,10 +31,20 @@ const SHELL = [
   '/lift/routines.js',
   '/lift/my-equipment.js',
   '/lift/rotation.js',
+  '/lift/train-numbers.js',
+  '/lift/effort.js',
+  '/lift/deload.js',
   '/lift/progression.js',
   '/lift/sides.js',
   '/lift/set-types.js',
   '/lift/plates.js',
+  '/lift/gyms.js',
+  '/lift/warmup.js',
+  '/lift/personal-bests.js',
+  '/lift/split-picks.js',
+  '/lift/exercise-sort.js',
+  '/lift/tape.js',
+  '/lift/cook/copy-name.js',
   '/lift/live-session.js',
   '/lift/plan-log.js',
   '/lift/outdoor.js',
@@ -55,7 +65,6 @@ const SHELL = [
   '/lift/cook/cook-mode.js',
   '/lift/cook/tags.js',
   '/lift/cook/fill-week.js',
-  '/lift/cook/copy-name.js',
   '/lift/ocr/photo-text.js',
   '/lift/splits.json',
   '/lift/jsqr.js',

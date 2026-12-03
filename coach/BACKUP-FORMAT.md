@@ -35,7 +35,18 @@ platform already stores, which is why a browser backup restores on a phone.
 
 **`workouts[]`** — `id`, `date`, `name`, `note`, `startedAt` (epoch ms), and
 `exercises[]` of `id`, `name`, `equipment`, `note`, `sets[]` of `id`,
-`weightLb`, `reps`, `rpe`, `durationSec`, `distanceMeters`, `side`.
+`weightLb`, `reps`, `rpe`, `durationSec`, `distanceMeters`, `side`, `isWarmup`.
+
+**`isWarmup: true`** marks a warm-up set, and is **omitted when false**: never
+`false`, never `null`. Warm-ups are left out of the next weight, a lighter
+week's stall check, records, estimated-1RM charts and the counts LIFT keeps of
+a week's and a year's work, so a file that lost the flag would quietly change
+all of them. Every LIFT build writes it from the release that gives Android and
+the browser a warm-up flag. Before
+that, only LIFT iPhone recorded warm-ups, under `ext.ios` per set (below), and a
+reader still takes the flag from there when the common field is missing. A
+reader takes only `true`; anything else is a working set, never a failed
+import. `rpe` is RPE in every build, whether its screens show RPE or RIR.
 
 **`side` is `"left"` or `"right"`, and is omitted entirely when both.** Not
 `"both"`, not `null`, not a bit — absent. A set with no `side` was performed
@@ -121,11 +132,32 @@ instead of a stranger joining their roster.
 
 **`profile`** — `sex`, `age`, `heightIn`. **`weights`** — `{ "YYYY-MM-DD": lb }`.
 
+**`tape`** — tape measurements, day → site → **inches**, beside `weights`:
+
+```json
+{ "tape": { "2026-12-01": { "waist": 32.5, "leftArm": 14.75 } } }
+```
+
+The site names, in display order, are `neck`, `shoulders`, `chest`, `waist`,
+`hips`, `leftArm`, `rightArm`, `leftForearm`, `rightForearm`, `leftThigh`,
+`rightThigh`, `leftCalf`, `rightCalf` (`dugcanlift-kit/data/tape-sites.json`,
+the same table as SHARE-FORMAT.md's `tm` codes). Inches always, rounded to 0.01,
+whatever the screen shows: LIFT iPhone stores centimeters and converts both
+ways. A site not measured that day is left out; a day with no readings is left
+out; the section is omitted when empty.
+
+Restoring is **additive by (day, site)**, and **the device's reading wins**
+where both have one, so an older file never overwrites a later measurement. A
+reader skips junk rather than failing the file: a day key that is not
+`YYYY-MM-DD`, a day that is not an object, a site it does not know, a value that
+is not a finite number above 0. A file written before tape restores unchanged.
+Body fat stays in `ext.ios.measurements`.
+
 **`recipes[]`** — `id`, `name`, `servings`, `totalWeightGrams`, `ingredients[]`
 of `{ rawText, item, qty, unit, grams, optional, note }`, `steps[]` (strings),
 `nutritionPerServing` of `{ calories, proteinG, carbsG, fatG, fiberG,
 saturatedFatG, sugarG, sodiumMg, estimated }`, `sourceUrl`, `sourceAuthor`, `sourceTranscript`, `prepMinutes`,
-`cookMinutes`, `importedAt` (epoch ms).
+`cookMinutes`, `importedAt` (epoch ms), `tags[]` (strings).
 
 Only `id`, `name` and `servings` are required. `rawText` is the contract for an
 ingredient: every client runs the same parser, so a reader may reparse it and
@@ -139,6 +171,20 @@ stated zero — files written before this carry `0` for a blank fiber field,
 and nobody can say now which of those were unknown. The same holds for a
 planned meal's `snapshotNutrition`. `totalWeightGrams` is the whole finished dish, in grams whatever the
 screen showed; absent or `null` means not weighed.
+
+**`tags`** is the person's own labels for a recipe ("dinner", "meal prep"), the
+same key in all six Cook builds and in the Coach file's `recipes[]`. An array
+of strings, **omitted when the recipe has none** (never `[]`). Each tag is
+trimmed and kept in the case first typed; two tags equal ignoring case
+(`toLowerCase()`, no locale) are one tag, and the order is the order they were
+entered. A reader takes it **leniently**: a value that is not an array is no
+tags, an entry that is not a string is dropped, then the rule above applies;
+a tag is never cut to a length. **Restoring unions tags**: a recipe the device
+already has keeps its own tags and gains the file's it does not have, compared
+ignoring case, its own spelling winning; a recipe the device lacks takes the
+file's. A restore never removes a tag, and a file written before tags restores
+unchanged. Tags are a filter on the person's own recipe list and nothing else:
+they are never in a plan link, a share, a total, an amount or a shopping list.
 
 **`plan[]`** — planned meals: `id`, `recipeId`, `recipeName`, `date`
 (`YYYY-MM-DD`), `meal` (`BREAKFAST` | `LUNCH` | `DINNER` | `SNACK`), `servings`,
@@ -286,6 +332,23 @@ reads as none; an entry in it that is not `"drop"` or `"restPause"` (case
 aside) reads as straight; a non-null index 0 is dropped, and so is anything
 past `targetSets`.
 
+## The Coach backup's tape
+
+A Coach backup keeps each client's days as the Coach app stores them, and a day
+holding tape measurements from a client's link (SHARE-FORMAT.md `tm`) carries
+them as **`tape`**: an object of the site names above to inches, never the
+wire's two-letter codes.
+
+```json
+{ "tape": { "waist": 32.5, "leftArm": 14.75, "rightArm": 15 } }
+```
+
+Omitted when the day has none, never `{}`. Inches always, whatever unit the
+client or the coach reads in. A reader drops what it cannot read -- a `tape`
+that is not an object, a site it does not know, a value that is not a finite
+number above 0 -- and keeps the rest of the day. Days restore as the rest of a
+client's days do, and a file written before tape restores unchanged.
+
 ## The Coach backup's road picks
 
 The Coach file also carries `roadPicks`, the Road Food items a coach has marked
@@ -426,7 +489,8 @@ food entry: `brand`, `servingUnit`,
 day: `focus`, `liveStartedAt`, `liveEndedAt`, `healthKitUUID`, and `heartRate`
 when the day holds two or more watch sessions (above). Per exercise:
 `exerciseRefID`, `primaryMuscle`, `orderIndex`. Per set: `orderIndex`,
-`isWarmup`, `completedAt`. Plus `measurements[]`, which is richer than the flat
+`isWarmup` (also written in the common shape now; read from here when the
+common field is missing), `completedAt`. Plus `measurements[]`, which is richer than the flat
 `weights` map the common shape uses.
 
 **A client MUST preserve an `ext` block it does not understand.** Read the file,

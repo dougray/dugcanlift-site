@@ -554,7 +554,18 @@ document.querySelectorAll('#tabs button').forEach((b) => {
  * My equipment (my-equipment.js). Each is its own localStorage key and none is
  * in the backup -- preferences about this device's screen, like lift.perSide.
  * LIFT iOS keeps them all in Settings -> Training, under the same words. */
-let equipmentListOpen = false;
+/* Which parts of Gyms are open, by gym id and part: where you are on the
+ * screen, not stored. */
+const openGymParts = new Set();
+const gymPart = (id, part, summary) => {
+  const d = el('details', 'equipment');
+  const k = `${id}:${part}`;
+  d.open = openGymParts.has(k);
+  d.ontoggle = () => { if (d.open) openGymParts.add(k); else openGymParts.delete(k); };
+  d.appendChild(el('summary', null, summary));
+  return d;
+};
+const gymById = (id) => LiftGyms.load(localStorage, uid).gyms.find((g) => g.id === id);
 
 function switchRow(text, on, onChange) {
   const row = el('label', 'switchrow');
@@ -600,16 +611,17 @@ function restStepperRow() {
 }
 
 /* Plates and bars: what each bar weighs and which plates are on the rack, in
- * pounds, the one unit this build weighs in (plates.js). iOS's Settings ->
- * Training -> Plates and bars, under the same words. */
-let platesOpen = false;
-
-function platesPanel() {
-  const setup = LiftPlates.load('lb', localStorage);
-  const list = el('details', 'equipment plates');
-  list.open = platesOpen;
-  list.ontoggle = () => { platesOpen = list.open; };
-  list.appendChild(el('summary', null, 'Plates and bars'));
+ * pounds, the one unit this build weighs in (plates.js), for one gym
+ * (gyms.js). iOS's Settings -> Training -> Plates and bars, same words. */
+function platesPanel(gymId) {
+  const setup = gymById(gymId).plates;
+  const list = gymPart(gymId, 'plates', 'Plates and bars');
+  const store = (change) => {
+    const fresh = gymById(gymId).plates;
+    change(fresh);
+    LiftGyms.setPlates(localStorage, gymId, fresh);
+    return fresh;
+  };
 
   list.appendChild(el('h3', 'platehead', 'Bars'));
   LiftPlates.BARS.forEach((bar) => {
@@ -624,9 +636,7 @@ function platesPanel() {
     input.value = LiftPlates.text(LiftPlates.barWeight(setup, bar.id));
     input.setAttribute('aria-label', `${bar.displayName} weight, lb`);
     input.onchange = () => {
-      const fresh = LiftPlates.load('lb', localStorage);
-      LiftPlates.setBar(fresh, bar.id, parseFloat(input.value) || 0);
-      LiftPlates.save(fresh, 'lb', localStorage);
+      const fresh = store((rack) => LiftPlates.setBar(rack, bar.id, parseFloat(input.value) || 0));
       input.value = LiftPlates.text(LiftPlates.barWeight(fresh, bar.id));
       if (currentTab === 'train') render();
     };
@@ -644,16 +654,14 @@ function platesPanel() {
     row.appendChild(el('span', 'stepperlabel', name));
     row.appendChild(el('span', 'steppervalue',
       plate.pairs === 0 ? 'None' : `${plate.pairs} pair${plate.pairs === 1 ? '' : 's'}`));
-    [[-1, '\u2212', 'one pair fewer'], [1, '+', 'one pair more']].forEach(([by, text, words]) => {
+    [[-1, '−', 'one pair fewer'], [1, '+', 'one pair more']].forEach(([by, text, words]) => {
       const b = el('button', 'ghost stepbtn', text);
       b.type = 'button';
       const label = `${name}, ${words}`;
       b.setAttribute('aria-label', label);
       b.disabled = by < 0 ? plate.pairs <= 0 : plate.pairs >= LiftPlates.MOST_PAIRS;
       b.onclick = () => {
-        const fresh = LiftPlates.load('lb', localStorage);
-        LiftPlates.setPairs(fresh, LiftPlates.pairsOf(fresh, plate.weight) + by, plate.weight);
-        LiftPlates.save(fresh, 'lb', localStorage);
+        store((rack) => LiftPlates.setPairs(rack, LiftPlates.pairsOf(rack, plate.weight) + by, plate.weight));
         renderTrainingSettings();
         const again = $('#training-settings').querySelector(`[aria-label="${label}"]`);
         if (again && !again.disabled) again.focus({ preventScroll: true });
@@ -666,10 +674,105 @@ function platesPanel() {
     + "a set's weight exactly, LIFT shows the closest load under it."));
   const reset = el('button', 'ghost wide', 'Reset to a standard gym');
   reset.onclick = () => {
-    LiftPlates.save(LiftPlates.standard('lb'), 'lb', localStorage);
+    LiftGyms.setPlates(localStorage, gymId, LiftPlates.standard('lb'));
     renderTrainingSettings();
   };
   list.appendChild(reset);
+  return list;
+}
+
+/* A gym's equipment: My equipment's switches, for this gym. */
+function equipmentPanel(gymId) {
+  const notOwned = new Set(gymById(gymId).notOwned);
+  const list = gymPart(gymId, 'equipment', 'Equipment');
+  LiftEquipment.KINDS.forEach((kind) => {
+    list.appendChild(switchRow(kind.displayName, !notOwned.has(kind.id), (owned) => {
+      if (owned) notOwned.delete(kind.id); else notOwned.add(kind.id);
+      LiftGyms.setNotOwned(localStorage, gymId, notOwned);
+      renderTrainingSettings();
+    }));
+  });
+  list.appendChild(el('p', 'muted',
+    "Exercise search shows what you can do with what's switched on, and says how many it left out. "
+    + 'An exercise with no equipment listed always shows.'));
+  if (notOwned.size) {
+    const all = el('button', 'ghost wide', 'I have all of it');
+    all.onclick = () => { LiftGyms.setNotOwned(localStorage, gymId, new Set()); renderTrainingSettings(); };
+    list.appendChild(all);
+  }
+  return list;
+}
+
+/* A gym's dumbbells: the weights owned, in pounds. A dumbbell lift's next
+ * weight goes up to the next one here, and warm-ups round down to them. */
+function dumbbellsPanel(gymId) {
+  const list = gymPart(gymId, 'dumbbells', 'Dumbbells');
+  const label = el('label', null, 'Dumbbells you have (lb)');
+  const input = el('input');
+  input.type = 'text';
+  input.inputMode = 'decimal';
+  input.id = `dumbbells-${gymId}`;
+  label.htmlFor = input.id;
+  input.value = gymById(gymId).dumbbells.map((d) => LiftPlates.text(d)).join(', ');
+  input.onchange = () => {
+    const weights = input.value.split(/[,\s]+/).map((v) => parseFloat(v)).filter((v) => isFinite(v) && v > 0);
+    LiftGyms.setDumbbells(localStorage, gymId, weights);
+    input.value = gymById(gymId).dumbbells.map((d) => LiftPlates.text(d)).join(', ');
+    if (currentTab === 'train') render();
+  };
+  list.appendChild(label);
+  list.appendChild(input);
+  list.appendChild(el('p', 'muted', 'Separated by commas, one weight per pair. A dumbbell lift goes up to '
+    + 'the next one you have.'));
+  const reset = el('button', 'ghost wide', 'Reset to 5 to 100 lb');
+  reset.onclick = () => { LiftGyms.setDumbbells(localStorage, gymId, LiftGyms.defaultDumbbells()); renderTrainingSettings(); };
+  list.appendChild(reset);
+  return list;
+}
+
+/* Gyms (gyms.js): each with its equipment, plates and bars, and dumbbells.
+ * The first one is built from the settings this browser already had. */
+function gymsPanel() {
+  const state = LiftGyms.load(localStorage, uid);
+  const list = gymPart('all', 'gyms', 'Gyms');
+  state.gyms.forEach((g) => {
+    const gym = gymPart(g.id, 'gym', g.name + (state.gyms.length > 1 && g.id === state.current ? ' (current)' : ''));
+    gym.classList.add('gym');
+    const nameLabel = el('label', null, 'Name');
+    const name = el('input');
+    name.type = 'text';
+    name.id = `gym-name-${g.id}`;
+    nameLabel.htmlFor = name.id;
+    name.value = g.name;
+    name.onchange = () => { LiftGyms.rename(localStorage, g.id, name.value); renderTrainingSettings(); if (currentTab === 'train') render(); };
+    gym.appendChild(nameLabel);
+    gym.appendChild(name);
+    gym.appendChild(equipmentPanel(g.id));
+    gym.appendChild(platesPanel(g.id));
+    gym.appendChild(dumbbellsPanel(g.id));
+    if (state.gyms.length > 1) {
+      const del = el('button', 'ghost wide', 'Delete gym');
+      del.onclick = () => {
+        if (!confirm(LiftGyms.deleteQuestion(g.name))) return;
+        LiftGyms.remove(localStorage, g.id);
+        renderTrainingSettings();
+        if (currentTab === 'train') render();
+      };
+      gym.appendChild(del);
+    }
+    list.appendChild(gym);
+  });
+  const add = el('button', 'ghost wide', 'Add a gym');
+  add.onclick = () => {
+    const name = prompt('Name this gym', '');
+    if (name === null) return;
+    const gym = LiftGyms.add(localStorage, name, uid);
+    openGymParts.add(`${gym.id}:gym`);
+    renderTrainingSettings();
+  };
+  list.appendChild(add);
+  list.appendChild(el('p', 'muted', 'Train shows which gym you are in once you have two. Plates, equipment '
+    + "and dumbbells follow it. Your training log doesn't record a gym."));
   return list;
 }
 
@@ -681,36 +784,24 @@ function renderTrainingSettings() {
     (on) => { LiftLiveSession.setScreenEnabled(on, localStorage); syncScreenHold(); }));
   card.appendChild(switchRow('Suggest the next weight', LiftProgression.enabled(localStorage),
     (on) => LiftProgression.setEnabled(on, localStorage)));
+  card.appendChild(switchRow('Suggest a lighter week', LiftDeload.enabled(localStorage),
+    (on) => LiftDeload.setEnabled(on, localStorage)));
+  card.appendChild(switchRow('Suggest warmups', LiftWarmup.enabled(localStorage),
+    (on) => LiftWarmup.setEnabled(on, localStorage)));
   card.appendChild(el('p', 'muted',
     'In a live session, tick a set done to start your rest. While a live session is running, the '
-    + "screen doesn't lock. Plates and bars work out what to load for a set on a bar. "
-    + 'My equipment narrows exercise search to what you have. For an exercise from one of your own '
+    + "screen doesn't lock. A gym's plates and bars work out what to load for a set on a bar, and its "
+    + 'equipment narrows exercise search to what you have. For an exercise from one of your own '
     + 'routines, LIFT suggests the next weight from your last session: up a step when every set '
     + "reached its reps, the same again when one didn't, and a little lighter after two short "
-    + 'sessions in a row.'));
-  card.appendChild(platesPanel());
-
-  const notOwned = LiftEquipment.load(localStorage);
-  const list = el('details', 'equipment');
-  list.open = equipmentListOpen;
-  list.ontoggle = () => { equipmentListOpen = list.open; };
-  list.appendChild(el('summary', null, 'My equipment'));
-  LiftEquipment.KINDS.forEach((kind) => {
-    list.appendChild(switchRow(kind.displayName, !notOwned.has(kind.id), (owned) => {
-      if (owned) notOwned.delete(kind.id); else notOwned.add(kind.id);
-      LiftEquipment.save(notOwned, localStorage);
-      renderTrainingSettings();
-    }));
-  });
-  list.appendChild(el('p', 'muted',
-    "Exercise search shows what you can do with what's switched on, and says how many it left out. "
-    + 'An exercise with no equipment listed always shows.'));
-  if (notOwned.size) {
-    const all = el('button', 'ghost wide', 'I have all of it');
-    all.onclick = () => { LiftEquipment.save(new Set(), localStorage); renderTrainingSettings(); };
-    list.appendChild(all);
-  }
-  card.appendChild(list);
+    + 'sessions in a row. LIFT works out warmups from your working weight and the plates you have, '
+    + 'and adds them when you tap Add.'));
+  card.appendChild(switchRow('Show effort as RIR', effortScale() === 'rir',
+    (on) => { LiftEffort.setScale(on ? 'rir' : 'rpe', localStorage); }));
+  card.appendChild(el('p', 'muted',
+    'RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and '
+    + 'still saves RPE, so your log and your coach read the same.'));
+  card.appendChild(gymsPanel());
 }
 
 function renderHome() {
@@ -1295,6 +1386,94 @@ function closePhotos() {
 }
 
 $('#bw-photos').onclick = openPhotos;
+
+/* ---- tape measurements ----
+ *
+ * Thirteen sites, in inches (tape.js): stored in this browser as
+ * `lift.tape`, in the backup file as `tape`, and sent to a coach only inside
+ * a Send to Coach link, as `tm`. Today's fields first -- all optional, a blank
+ * one is not measured, and saving again replaces today's reading -- then each
+ * site's latest, and a site's last 90 days as a line. Shown, never graded:
+ * no goal line, no colour. */
+let tapeSite = null;
+
+function openTape() {
+  tapeSite = null;
+  renderTape();
+  openModal($('#tape'), $('#tape-title'));
+}
+
+function closeTape() { closeModal($('#tape')); }
+
+function renderTape() {
+  const tape = LiftTape.load(localStorage);
+  const body = $('#tape-body');
+  body.innerHTML = '';
+  const today = tape[todayKey()] || {};
+
+  body.appendChild(el('p', 'muted', 'Today, in inches. Leave a site blank if you didn\'t measure it.'));
+  const grid = el('div', 'tapegrid');
+  LiftTape.SITES.forEach((site) => {
+    const label = el('label', 'tapefield');
+    label.appendChild(el('span', null, site.label));
+    const input = el('input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.min = '0';
+    input.step = 'any';
+    input.dataset.site = site.backup;
+    input.value = today[site.backup] != null ? LiftTrainNumbers.text(today[site.backup]) : '';
+    label.appendChild(input);
+    grid.appendChild(label);
+  });
+  body.appendChild(grid);
+  const saveTape = el('button', 'wide', 'Save');
+  saveTape.onclick = () => {
+    const values = {};
+    grid.querySelectorAll('input').forEach((i) => { values[i.dataset.site] = LiftTape.typed(i.value); });
+    const fresh = LiftTape.load(localStorage);
+    LiftTape.setDay(fresh, todayKey(), values);
+    LiftTape.save(fresh, localStorage);
+    renderTape();
+    $('#tape-say').textContent = 'Saved.';
+  };
+  body.appendChild(saveTape);
+  const say = el('p', 'muted small');
+  say.id = 'tape-say';
+  say.setAttribute('role', 'status');
+  body.appendChild(say);
+
+  const latest = LiftTape.latest(tape);
+  if (latest.length) {
+    body.appendChild(el('h3', 'platehead', 'Latest'));
+    latest.forEach((l) => {
+      const open = tapeSite === l.site.backup;
+      const row = el('button', 'tapelatest' + (open ? ' on' : ''));
+      row.type = 'button';
+      row.setAttribute('aria-expanded', String(open));
+      row.appendChild(el('span', null, l.site.label));
+      row.appendChild(el('span', 'muted', `${LiftTape.text(l.inches)} \u00b7 ${shortLabel(l.day)}`));
+      row.onclick = () => { tapeSite = open ? null : l.site.backup; renderTape(); };
+      body.appendChild(row);
+      if (!open) return;
+      const pts = LiftTape.points(tape, l.site.backup, shiftDate(todayKey(), -90));
+      if (pts.length < 2) {
+        body.appendChild(el('p', 'muted small', 'One reading in the last 90 days. A line needs two.'));
+        return;
+      }
+      const canvas = el('canvas', 'tapechart');
+      canvas.setAttribute('height', '150');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', `${l.site.label} over the last 90 days, in inches`);
+      body.appendChild(canvas);
+      requestAnimationFrame(() => drawWeightChart(canvas, pts.map((p) => ({ key: p.key, lb: p.value })), 0));
+    });
+  }
+  body.appendChild(el('p', 'muted small', LiftTape.FOOTER));
+}
+
+$('#bw-tape').onclick = openTape;
+$('#tape-done').onclick = closeTape;
 $('#photos-done').onclick = closePhotos;
 $('#photos-add').onclick = () => $('#photos-file').click();
 $('#photos-file').onchange = async (e) => {
@@ -1367,6 +1546,7 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
   if (!$('#compare').classList.contains('hidden')) { ev.preventDefault(); $('#compare-done').click(); }
   else if (!$('#photos').classList.contains('hidden')) { ev.preventDefault(); closePhotos(); }
+  else if (!$('#tape').classList.contains('hidden')) { ev.preventDefault(); closeTape(); }
 });
 
 /* ---- muscles this week ---- */
@@ -2745,9 +2925,15 @@ async function loadExerciseLibrary() {
   return exerciseLibrary;
 }
 
-async function openExercisePicker(session) {
+/* `onPick(name, equipment)`, when given, takes the pick instead of a
+ * workout: the routine editor's Add exercise. */
+let pickerOnPick = null;
+
+async function openExercisePicker(session, onPick) {
   pickerSession = session;
-  equipmentNotOwned = LiftEquipment.load(localStorage);
+  pickerOnPick = onPick || null;
+  // The current gym's equipment (gyms.js).
+  equipmentNotOwned = LiftGyms.now(localStorage, uid).notOwned;
   showsAllEquipment = false;
   const panel = $('#exercise-picker');
   panel.classList.remove('hidden');
@@ -2770,6 +2956,11 @@ function renderExercisePicker() {
   // Typing a name nothing matches still has to work: the library is a
   // convenience, not a gate on what you are allowed to have done.
   const addByHand = (name, equipment) => {
+    if (pickerOnPick) {
+      $('#exercise-picker').classList.add('hidden');
+      pickerOnPick(name, equipment);
+      return;
+    }
     pickerSession.exercises = pickerSession.exercises || [];
     pickerSession.exercises.push({
       id: uid(), name: name.trim(), equipment: (equipment || '').trim(), note: '', sets: [],
@@ -2795,8 +2986,25 @@ function renderExercisePicker() {
     (i) => i.v === exerciseFilter,
     (i) => { exerciseFilter = i.v; renderExercisePicker(); });
 
+  // Sort: Recent (your newest lifts first), Most done, A to Z
+  // (exercise-sort.js), kept on this device. Applied before the first 40 are
+  // taken, so a lift you do is never cut off below ones you never have.
+  const sortMode = LiftExerciseSort.load(localStorage);
+  const sortRow = $('#ex-sort');
+  sortRow.innerHTML = '';
+  sortRow.appendChild(el('span', 'muted small', 'Sort'));
+  const sortChips = el('div', 'chips');
+  sortChips.setAttribute('role', 'group');
+  sortChips.setAttribute('aria-label', 'Sort');
+  chips(sortChips, LiftExerciseSort.SORTS.map((x) => ({ label: x.label, v: x.id })),
+    (i) => i.v === sortMode,
+    (i) => { LiftExerciseSort.save(i.v, localStorage); renderExercisePicker(); });
+  sortRow.appendChild(sortChips);
+
   const needle = query.toLowerCase();
-  const matches = (exerciseLibrary || [])
+  const library = LiftExerciseSort.sort(exerciseLibrary || [], sortMode, LiftExerciseSort.history(workouts),
+    (x) => x.name, (x) => x.equipment);
+  const matches = library
     .filter((x) => !exerciseFilter || x.equipment === exerciseFilter)
     .filter((x) => !needle
       || x.name.toLowerCase().includes(needle)
@@ -3164,6 +3372,8 @@ function renderTrain() {
     (i) => i.k === settings.focus,
     (i) => { settings.focus = i.k; save(KEY.settings, settings); render(); });
 
+  renderGymMenu();
+  renderLighterWeek();
   renderPrescribed();
   renderUpNext();
   renderPlanWeek();
@@ -3176,8 +3386,10 @@ function renderTrain() {
   const out = $('#session-list');
   out.innerHTML = '';
   forgetMissingLiveSession();
-  // The pound rack, read once a render: "Per side: 45 · 25" under a bar set.
-  const rack = LiftPlates.load('lb', localStorage);
+  // The current gym (gyms.js), read once a render: its pound rack for
+  // "Per side: 45 · 25" under a bar set, and its dumbbells for warm-ups.
+  const gym = LiftGyms.now(localStorage, uid);
+  const rack = gym.plates;
 
   sessionsFor(trainDate).forEach((session) => {
     const card = el('div', 'card');
@@ -3219,10 +3431,14 @@ function renderTrain() {
       if (prev) block.appendChild(el('p', 'muted', 'Last time: ' + prev.sets.map(formatSet).join('   ')));
 
       (ex.sets || []).forEach((st, i) => {
-        const row = el('div', 'entry');
+        const row = el('div', 'entry' + (st.warmup ? ' warmup' : ''));
         // "drop" or "rest-pause" when the plan or routine asked for one.
         const text = el('div', null,
           `${i + 1}.  ${formatSet(st)}${kindSuffix(LiftSetTypes.kindAt(ex.sets, i))}`);
+        // A warm-up reads in the secondary color with "warmup" beside it, as
+        // on LIFT iPhone, and is left out of the next weight, lighter weeks,
+        // records, the estimated max and the counts on Home.
+        if (st.warmup) text.appendChild(el('span', 'warmupword', ' warmup'));
         // What to load, for a lift on a bar: plates.js, LIFT iOS's PlateLine.
         const plates = f.weight ? LiftPlates.setLine(ex.name, ex.equipment, st.weightLb, rack) : null;
         if (plates) {
@@ -3231,6 +3447,17 @@ function renderTrain() {
           text.appendChild(line);
         }
         row.appendChild(text);
+        // "Warmup" makes a working set a warm-up; "Working" undoes it.
+        const flag = el('button', 'ghost setflag', st.warmup ? 'Working' : 'Warmup');
+        flag.type = 'button';
+        flag.setAttribute('aria-label', st.warmup
+          ? `Set ${i + 1}: make it a working set` : `Set ${i + 1}: make it a warmup`);
+        flag.onclick = () => {
+          if (st.warmup) delete st.warmup; else st.warmup = true;
+          save(KEY.workouts, workouts);
+          render();
+        };
+        row.appendChild(flag);
         if (live) row.appendChild(doneTick(session, ex, st, i));
         const x = el('button', 'x', '\u00d7');
         x.onclick = () => {
@@ -3245,6 +3472,8 @@ function renderTrain() {
 
       const hint = progressionHint(session, ex, sided);
       if (hint) block.appendChild(hint);
+      const warm = f.weight ? warmupHint(ex, gym, sided) : null;
+      if (warm) block.appendChild(warm);
 
       /* One tap more than a normal set, not two: the side is already picked
        * -- whichever has fewer sets so far -- and Add set logs it there. */
@@ -3310,6 +3539,81 @@ function renderTrain() {
 
     out.appendChild(card);
   });
+
+  // New bests on this day, under its exercises: worked out now and never
+  // stored, so editing a set or an earlier day changes it (personal-bests.js).
+  // One card for the day, under its last workout. No badge, no count.
+  const bests = LiftPersonalBests.results(LiftPersonalBests.liftsOn(trainDate, workouts), 'lb');
+  if (bests.length) {
+    const card = el('div', 'card bests');
+    card.appendChild(el('strong', null, LiftPersonalBests.TITLE));
+    bests.forEach((b) => {
+      const lift = el('div', 'best');
+      lift.appendChild(el('div', null, b.title));
+      b.lines.forEach((line) => lift.appendChild(el('div', 'muted', line)));
+      card.appendChild(lift);
+    });
+    out.appendChild(card);
+  }
+}
+
+/* "Gym: Home", at the top of the day, only when there are two or more gyms:
+ * someone with one gym sees nothing new (gyms.js). Changing it changes plate
+ * math, search's equipment, the next weight's dumbbells and the warm-ups. */
+function renderGymMenu() {
+  const wrap = $('#gym-menu');
+  wrap.innerHTML = '';
+  const state = LiftGyms.load(localStorage, uid);
+  if (state.gyms.length < 2) return;
+  const label = el('label', 'gymmenu');
+  label.appendChild(el('span', null, 'Gym: '));
+  const pick = el('select');
+  state.gyms.forEach((g) => {
+    const option = el('option', null, g.name);
+    option.value = g.id;
+    if (g.id === state.current) option.selected = true;
+    pick.appendChild(option);
+  });
+  pick.onchange = () => { LiftGyms.choose(localStorage, pick.value); render(); };
+  label.appendChild(pick);
+  wrap.appendChild(label);
+}
+
+/* A lighter week (deload.js): offered at the top of Train when two or more of
+ * your lifts have stopped going up, with the reason said; while one runs,
+ * when it ends. Today only, like Up next. A coach's sessions are not read. */
+function renderLighterWeek() {
+  const wrap = $('#lighter-week');
+  wrap.innerHTML = '';
+  const today = todayKey();
+  if (trainDate !== today) return;
+  const weeks = LiftDeload.readWeeks(localStorage);
+  const now = LiftDeload.active(weeks, today);
+  if (now) {
+    const card = el('div', 'card lighter');
+    card.appendChild(el('strong', null, LiftDeload.untilText(now)));
+    const end = el('button', 'ghost', 'End it now');
+    end.onclick = () => { LiftDeload.endNow(localStorage, today); render(); };
+    card.appendChild(end);
+    wrap.appendChild(card);
+    return;
+  }
+  if (!LiftDeload.enabled(localStorage)) return;
+  const lifts = LiftDeload.lifts(ownSessions(), today, (key) => LiftDeload.inside(weeks, key));
+  const offer = LiftDeload.suggestion(lifts, today, LiftDeload.lastEnd(weeks), LiftDeload.snoozedUntil(localStorage));
+  if (!offer) return;
+  const card = el('div', 'card lighter');
+  card.appendChild(el('strong', null, LiftDeload.TITLE));
+  offer.lines.forEach((line) => card.appendChild(el('p', null, line)));
+  const row = el('div', 'row');
+  const go = el('button', null, 'Start a lighter week');
+  go.onclick = () => { LiftDeload.start(localStorage, today); render(); };
+  const later = el('button', 'ghost', 'Not now');
+  later.onclick = () => { LiftDeload.snooze(localStorage, today); render(); };
+  row.appendChild(go);
+  row.appendChild(later);
+  card.appendChild(row);
+  wrap.appendChild(card);
 }
 
 /* ---------------- live session ----------------
@@ -3324,6 +3628,8 @@ const restTimer = new LiftLiveSession.RestTimer(localStorage);
 restTimer.restore(Date.now());
 
 const isLive = (session) => !!liveSession && liveSession.sessionId === session.id;
+/* RPE or RIR, as Home -> Training settings has it (effort.js). */
+const effortScale = () => LiftEffort.scale(localStorage);
 
 /* A live workout deleted, or replaced by a restore, takes its session along. */
 function forgetMissingLiveSession() {
@@ -3558,8 +3864,15 @@ function addSetPrompt(ex, f, side) {
     if (v !== '') set.reps = parseInt(v, 10);
   }
   if (f.rpe) {
-    const v = prompt('RPE (optional)', asked && asked.rpe != null ? asked.rpe : '');
-    if (v) set.rpe = parseFloat(v);
+    // Asked and typed in the scale the lifter reads, stored as RPE: a typed
+    // RIR 2 is RPE 8, and outside 0 to 10 is not kept (effort.js).
+    const scale = effortScale();
+    const v = prompt(`${LiftEffort.label(scale)} (optional)`,
+      asked && asked.rpe != null ? LiftEffort.text(asked.rpe, scale) : '');
+    if (v) {
+      const rpe = LiftEffort.rpe(parseFloat(v), scale);
+      if (rpe != null) set.rpe = rpe;
+    }
   }
   if (f.time) {
     const v = prompt('Time (mm:ss or seconds)', asked && asked.durationSec != null ? asked.durationSec : '');
@@ -3596,7 +3909,8 @@ function formatSet(s) {
     if (s.weightLb != null) parts.push(`${s.weightLb} lb`);
     if (s.reps != null) parts.push(`${s.reps} reps`);
   }
-  if (s.rpe != null) parts.push(`@${s.rpe}`);
+  // "@8", or "RIR 2" with Show effort as RIR on (effort.js). RPE is stored.
+  if (s.rpe != null) parts.push(LiftEffort.inline(s.rpe, effortScale()));
   if (s.durationSec != null) {
     parts.push(s.durationSec >= 60
       ? `${Math.floor(s.durationSec / 60)}:${String(s.durationSec % 60).padStart(2, '0')}`
@@ -3628,7 +3942,16 @@ $('#train-start').onclick = () => {
  */
 
 let starterRoutines = null;
+let starterFile = null;
 let startersError = false;
+// The routine being edited, and the folder being arranged (its label, as
+// byFolder names it). Where you are on the screen, not stored.
+let editingRoutineId = null;
+let arrangingFolder = null;
+let copyInOpen = false;
+// "Show all splits" after "Nothing ready-made fits that."
+let showAllSplits = false;
+let startersOpen = false;
 // The one saved routine whose exercises are open, for "Superset with next".
 // Not stored: it is where you are on the screen, not something you chose.
 let openRoutineId = null;
@@ -3643,7 +3966,8 @@ async function loadStarterRoutines() {
   try {
     const response = await fetch('splits.json');
     if (!response.ok) throw new Error('HTTP ' + response.status);
-    starterRoutines = LiftRoutines.parseStarters(await response.json(), uid, Date.now());
+    starterFile = await response.json();
+    starterRoutines = LiftRoutines.parseStarters(starterFile, uid, Date.now());
   } catch (e) {
     // Costs the starter list and nothing else; writing your own still works.
     startersError = true;
@@ -3744,14 +4068,15 @@ function routineSetKindsPanel(e) {
   return panel;
 }
 
-function routineExercises(routine) {
+function routineExercises(routine, editing) {
   const list = el('div', 'routine-exercises');
   const labels = LiftSetTypes.groupLabels(routine.exercises);
   routine.exercises.forEach((e, i) => {
     const block = el('div', 'exercise');
     groupHeading(block, labels[i]);
     block.appendChild(exerciseHeading(e, labels[i]));
-    block.appendChild(el('p', 'muted', routineTargets(e)));
+    if (editing) block.appendChild(routineTargetFields(routine, e, i));
+    else block.appendChild(el('p', 'muted', routineTargets(e)));
     const actions = el('div', 'exercise-actions');
     if (i + 1 < routine.exercises.length) {
       const joined = LiftSetTypes.groupedWithNext(routine.exercises, i);
@@ -3785,11 +4110,187 @@ function routineExercises(routine) {
       };
       actions.appendChild(chip);
     }
+    if (editing) {
+      const remove = el('button', 'ghost', 'Remove');
+      remove.setAttribute('aria-label', `Remove ${e.name}`);
+      remove.onclick = () => {
+        LiftRoutines.removeExercise(routine, i);
+        save(KEY.routines, routines);
+        render();
+      };
+      actions.appendChild(remove);
+    }
     if (actions.childNodes.length) block.appendChild(actions);
     if (kindsOpen) block.appendChild(routineSetKindsPanel(e));
     list.appendChild(block);
   });
   return list;
+}
+
+/* The routine editor's numbers for one exercise: sets, reps, weight, effort
+ * (RPE or RIR, stored as RPE: effort.js), time and distance. Blank stays
+ * blank, never 0: a blank target is laid out as a set with nothing in it. */
+function routineTargetFields(routine, e, i) {
+  const grid = el('div', 'targetgrid');
+  const scale = effortScale();
+  const field = (label, key, read, show) => {
+    const wrap = el('label', 'targetfield');
+    wrap.appendChild(el('span', 'muted small', label));
+    const input = el('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.value = e[key] != null ? show(e[key]) : '';
+    input.setAttribute('aria-label', `${e.name}, ${label}`);
+    input.onchange = () => {
+      const text = input.value.trim();
+      const v = text === '' ? null : read(text);
+      if (v == null) e[key] = null; else e[key] = v;
+      LiftSetTypes.normaliseRecords([routine]);
+      save(KEY.routines, routines);
+      render();
+    };
+    wrap.appendChild(input);
+    grid.appendChild(wrap);
+  };
+  const whole = (t) => { const v = parseInt(t, 10); return v > 0 ? v : null; };
+  const positive = (t) => { const v = parseFloat(t); return isFinite(v) && v > 0 ? v : null; };
+  field('Sets', 'targetSets', whole, String);
+  field('Reps', 'targetReps', whole, String);
+  field('Weight (lb)', 'targetWeightLb', positive, String);
+  field(LiftEffort.label(scale), 'targetRpe', (t) => LiftEffort.rpe(parseFloat(t), scale),
+    (v) => LiftEffort.text(v, scale));
+  field('Time (mm:ss)', 'targetDurationSec', (t) => parseDuration(t) || null,
+    (v) => formatSet({ durationSec: v }));
+  field('Distance (m)', 'targetDistanceMeters', positive, String);
+  return grid;
+}
+
+/* The routine editor: its name, its exercises in order with their numbers,
+ * Add exercise (the Add Exercise picker), Remove, and the set-type and side
+ * controls each exercise already had. Changes save as they are made; Done
+ * closes it. LIFT superproject spec 2026-12-02 item 28. */
+function routineEditor(routine) {
+  const panel = el('div', 'routine-editor');
+  const label = el('label', null, 'Name');
+  const name = el('input');
+  name.type = 'text';
+  name.id = `routine-name-${routine.id}`;
+  label.htmlFor = name.id;
+  name.value = routine.name;
+  name.onchange = () => { LiftRoutines.rename(routine, name.value); save(KEY.routines, routines); render(); };
+  panel.appendChild(label);
+  panel.appendChild(name);
+  panel.appendChild(routineExercises(routine, true));
+  const add = el('button', 'ghost wide', 'Add exercise');
+  add.onclick = () => openExercisePicker(null, (exName, equipment) => {
+    routine.exercises.push(LiftRoutines.newExercise(exName, equipment, uid));
+    save(KEY.routines, routines);
+    render();
+  });
+  panel.appendChild(add);
+  const done = el('button', 'wide', 'Done');
+  done.onclick = () => { editingRoutineId = null; render(); };
+  panel.appendChild(done);
+  return panel;
+}
+
+/* Arrange: a folder's routines as sections of exercises. Drag an exercise to
+ * reorder it, or onto another routine to move it there; the same as a menu per
+ * exercise (Move up / Move down / Move to Pull) for the keyboard and screen
+ * readers. "Copy a routine in" copies one from another folder. A moved
+ * exercise leaves its superset (routines.js). */
+let dragging = null;
+
+function arrangePanel(folderLabel, listed) {
+  const panel = el('div', 'arrange');
+  const folderValue = listed.some((r) => !(r.folder || '').trim()) ? '' : (listed[0].folder || '').trim();
+  const moveTo = (from, index, to, toIndex) => {
+    LiftRoutines.moveExercise(from, index, to, toIndex);
+    save(KEY.routines, routines);
+    render();
+  };
+  listed.forEach((routine) => {
+    const section = el('div', 'arrange-routine');
+    section.appendChild(el('strong', null, routine.name));
+    section.addEventListener('dragover', (ev) => { if (dragging) ev.preventDefault(); });
+    section.addEventListener('drop', (ev) => {
+      if (!dragging || ev.defaultPrevented) return;
+      ev.preventDefault();
+      const from = routines.find((r) => r.id === dragging.routineId);
+      if (from) moveTo(from, dragging.index, routine, routine.exercises.length);
+      dragging = null;
+    });
+    if (!routine.exercises.length) section.appendChild(el('p', 'muted small', 'No exercises. Drag one here.'));
+    routine.exercises.forEach((e, i) => {
+      const item = el('div', 'arrange-item');
+      item.draggable = true;
+      item.addEventListener('dragstart', (ev) => {
+        dragging = { routineId: routine.id, index: i };
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', e.name);
+      });
+      item.addEventListener('dragend', () => { dragging = null; });
+      item.addEventListener('dragover', (ev) => { if (dragging) ev.preventDefault(); });
+      item.addEventListener('drop', (ev) => {
+        if (!dragging) return;
+        ev.preventDefault();
+        // It takes the place of the exercise it was dropped on.
+        const from = routines.find((r) => r.id === dragging.routineId);
+        if (from) moveTo(from, dragging.index, routine, i);
+        dragging = null;
+      });
+      item.appendChild(el('span', 'grip', '\u2630'));
+      const text = el('span', null, e.equipment ? `${e.name} (${e.equipment})` : e.name);
+      item.appendChild(text);
+      const menu = el('select');
+      menu.setAttribute('aria-label', `Move ${e.name}`);
+      const options = [['', 'Move\u2026']];
+      if (i > 0) options.push(['up', 'Move up']);
+      if (i + 1 < routine.exercises.length) options.push(['down', 'Move down']);
+      listed.filter((r) => r !== routine).forEach((r) => options.push([`to:${r.id}`, `Move to ${r.name}`]));
+      options.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; menu.appendChild(o); });
+      menu.onchange = () => {
+        const v = menu.value;
+        if (v === 'up') moveTo(routine, i, routine, i - 1);
+        else if (v === 'down') moveTo(routine, i, routine, i + 1);
+        else if (v.startsWith('to:')) {
+          const to = routines.find((r) => r.id === v.slice(3));
+          if (to) moveTo(routine, i, to, to.exercises.length);
+        }
+      };
+      item.appendChild(menu);
+      section.appendChild(item);
+    });
+    panel.appendChild(section);
+  });
+
+  const others = routines.filter((r) => (r.folder || '').trim().toLowerCase() !== folderValue.toLowerCase());
+  if (others.length) {
+    const copy = el('button', 'ghost wide', 'Copy a routine in');
+    copy.setAttribute('aria-expanded', String(copyInOpen));
+    copy.onclick = () => { copyInOpen = !copyInOpen; render(); };
+    panel.appendChild(copy);
+    if (copyInOpen) {
+      LiftRoutines.byFolder(others).forEach((group) => {
+        panel.appendChild(el('div', 'muted small', group.folder));
+        group.routines.forEach((r) => {
+          const b = el('button', 'chip wide', r.name);
+          b.setAttribute('aria-label', `Copy ${r.name} from ${group.folder} into ${folderLabel}`);
+          b.onclick = () => {
+            routines.push(LiftRoutines.copyInto(r, folderValue, routines, uid, Date.now()));
+            save(KEY.routines, routines);
+            copyInOpen = false;
+            render();
+          };
+          panel.appendChild(b);
+        });
+      });
+    }
+  }
+  const done = el('button', 'wide', 'Done');
+  done.onclick = () => { arrangingFolder = null; copyInOpen = false; render(); };
+  panel.appendChild(done);
+  return panel;
 }
 
 /* The lifter's own sessions, without a coach's: rotation.js and
@@ -3820,10 +4321,34 @@ function renderUpNext() {
  * for a coach's session: the coach sets those numbers. LIFT iOS's
  * ProgressionHint. */
 function progressionHint(session, ex, sided) {
+  const weeks = LiftDeload.readWeeks(localStorage);
   const ctx = {
     routines, workouts, training, templates, today: todayKey(),
     enabled: LiftProgression.enabled(localStorage), perSide: sided,
+    // Days in a lighter week are not read; a dumbbell lift steps by the
+    // current gym's dumbbells.
+    skip: (key) => LiftDeload.inside(weeks, key),
+    dumbbells: LiftGyms.now(localStorage, uid).dumbbells,
   };
+  // During a lighter week: "Lighter week: 165 lb, 2 sets of 8. About 10%
+  // under 185 lb." "Use" fills the weight; the set count is words.
+  if (LiftDeload.active(weeks, todayKey())) {
+    const light = LiftProgression.lighter(session, ex, ctx);
+    if (!light) return null;
+    const box = el('div', 'progression');
+    box.appendChild(el('p', 'muted', LiftDeload.line(light.weight, light.from, light.sets, light.reps, 'lb')));
+    const open = LiftProgression.openSets(ex, LiftProgression.routineExercise(session, ex, ctx), light.weight);
+    if (open.length) {
+      const use = el('button', 'ghost', `Use ${LiftProgression.text(light.weight)} lb`);
+      use.onclick = () => {
+        open.forEach((st) => { st.weightLb = light.weight; });
+        save(KEY.workouts, workouts);
+        render();
+      };
+      box.appendChild(use);
+    }
+    return box;
+  }
   const next = LiftProgression.suggestion(session, ex, ctx);
   if (!next) return null;
   const box = el('div', 'progression');
@@ -3839,6 +4364,26 @@ function progressionHint(session, ex, sided) {
     };
     box.appendChild(use);
   }
+  return box;
+}
+
+/* "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x 2" and Add, under
+ * the next-weight line, while the exercise has a working weight and no
+ * warm-up yet (warmup.js). Shown for a coach's session too: warm-ups are not
+ * prescribed, and PLAN-FORMAT never sends one. */
+function warmupHint(ex, gym, sided) {
+  const s = LiftWarmup.suggestion(ex, gym, { enabled: LiftWarmup.enabled(localStorage), perSide: sided, unit: 'lb' });
+  if (!s) return null;
+  const box = el('div', 'progression');
+  box.appendChild(el('p', 'muted', s.line));
+  const add = el('button', 'ghost', 'Add');
+  add.setAttribute('aria-label', `Add warmups for ${ex.name}`);
+  add.onclick = () => {
+    ex.sets = LiftWarmup.withRamp(ex, s.steps, uid);
+    save(KEY.workouts, workouts);
+    render();
+  };
+  box.appendChild(add);
   return box;
 }
 
@@ -3912,10 +4457,26 @@ function renderRoutines() {
     LiftRoutines.byFolder(routines).forEach((group) => {
       const head = el('div', 'mealhead');
       head.appendChild(el('span', null, group.folder));
-      head.appendChild(el('span', null, String(group.routines.length)));
+      const arranging = arrangingFolder === group.folder;
+      const arrange = el('button', 'ghost small', arranging ? 'Done' : 'Arrange');
+      arrange.setAttribute('aria-label', arranging ? `Done arranging ${group.folder}` : `Arrange ${group.folder}`);
+      arrange.onclick = () => {
+        arrangingFolder = arranging ? null : group.folder;
+        editingRoutineId = null;
+        copyInOpen = false;
+        render();
+      };
+      const right = el('span', 'folderhead-right');
+      right.appendChild(el('span', null, String(group.routines.length)));
+      right.appendChild(arrange);
+      head.appendChild(right);
       card.appendChild(head);
       const isDefault = group.routines.some((r) => !(r.folder || '').trim());
       const listed = LiftRotation.listed(isDefault ? '' : group.folder, group.routines);
+      if (arranging) {
+        card.appendChild(arrangePanel(group.folder, listed));
+        return;
+      }
       listed.forEach((routine) => {
         const go = el('button', 'ghost', 'Start');
         go.onclick = () => startRoutine(routine);
@@ -3956,9 +4517,13 @@ function renderRoutines() {
           save(KEY.routines, routines);
           render();
         };
-        // Start, Duplicate and Delete as one group, which wraps under the
-        // name on a phone rather than squeezing it.
+        // Edit, Start, Duplicate and Delete as one group, which wraps under
+        // the name on a phone rather than squeezing it.
+        const edit = el('button', 'ghost', 'Edit');
+        edit.setAttribute('aria-label', `Edit ${routine.name}`);
+        edit.onclick = () => { editingRoutineId = editingRoutineId === routine.id ? null : routine.id; render(); };
         const buttons = el('div', 'routineactions');
+        buttons.appendChild(edit);
         buttons.appendChild(go);
         buttons.appendChild(dup);
         buttons.appendChild(drop);
@@ -3966,7 +4531,8 @@ function renderRoutines() {
         row.appendChild(buttons);
         card.appendChild(row);
         if (duplicatingRoutineId === routine.id) card.appendChild(duplicateRoutinePanel(routine));
-        if (open) card.appendChild(routineExercises(routine));
+        if (editingRoutineId === routine.id) card.appendChild(routineEditor(routine));
+        else if (open) card.appendChild(routineExercises(routine));
       });
       // Said once, under the first folder it applies to.
       if (!rotationSaid && listed.some((r) => upNext.has(r.id))) {
@@ -3979,17 +4545,97 @@ function renderRoutines() {
   }
 
   const unclaimed = (starterRoutines || []).filter((s) => !LiftRoutines.alreadySaved(s, routines));
-  if (unclaimed.length) {
-    // Closed until asked for: open, ten starters push the day's own workout
-    // off the bottom of a phone screen.
-    const card = el('details', 'card starters');
-    card.appendChild(el('summary', null, `Starter routines (${unclaimed.length})`));
-    LiftRoutines.byFolder(unclaimed).forEach((group) => {
+  if (starterRoutines && starterRoutines.length) wrap.appendChild(startersCard(unclaimed));
+}
+
+/* Ready-made routines, picked by days a week and the current gym's equipment
+ * (split-picks.js): the strength splits that fit, each with its routines and
+ * their exercises shown before anything is saved, and one button to add them.
+ * Then Mobility and runs, which fit any week, one at a time as before. */
+function startersCard(unclaimed) {
+  // Closed until asked for: open, the list pushes the day's own workout off
+  // the bottom of a phone screen.
+  const card = el('details', 'card starters');
+  card.open = startersOpen;
+  card.ontoggle = () => { startersOpen = card.open; };
+  card.appendChild(el('summary', null, `Starter routines (${unclaimed.length})`));
+
+  const days = LiftSplitPicks.days(localStorage);
+  const gym = LiftGyms.now(localStorage, uid);
+  card.appendChild(el('div', 'muted small', 'Days a week'));
+  const dayChips = el('div', 'chips');
+  dayChips.setAttribute('role', 'group');
+  dayChips.setAttribute('aria-label', 'Days a week');
+  chips(dayChips, LiftSplitPicks.DAY_CHOICES.map((d) => ({ label: String(d), d })),
+    (i) => i.d === days,
+    (i) => { LiftSplitPicks.setDays(i.d, localStorage); showAllSplits = false; render(); });
+  card.appendChild(dayChips);
+  const where = el('p', 'muted small');
+  where.appendChild(document.createTextNode(`With your equipment at ${gym.name} \u00b7 `));
+  const change = el('button', 'linkbutton', 'Change');
+  change.onclick = () => {
+    openGymParts.add('all:gyms');
+    openGymParts.add(`${gym.id}:gym`);
+    openGymParts.add(`${gym.id}:equipment`);
+    showTab('home');
+    const target = $('#training-settings');
+    if (target) target.scrollIntoView({ block: 'start' });
+  };
+  where.appendChild(change);
+  card.appendChild(where);
+
+  const strength = LiftSplitPicks.splits(starterFile);
+  const fits = LiftSplitPicks.fitting(strength, days, [...gym.notOwned]);
+  const shown = fits.length ? fits : showAllSplits ? strength : [];
+  if (!fits.length) {
+    const none = el('p', null, LiftSplitPicks.NOTHING_FITS + ' ');
+    if (!showAllSplits) {
+      const all = el('button', 'linkbutton', LiftSplitPicks.SHOW_ALL);
+      all.onclick = () => { showAllSplits = true; render(); };
+      none.appendChild(all);
+    }
+    card.appendChild(none);
+  }
+  shown.forEach((split) => {
+    const head = el('div', 'mealhead');
+    head.appendChild(el('span', null, split.folder));
+    card.appendChild(head);
+    const members = starterRoutines.filter((r) => r.folder === split.folder);
+    members.forEach((starter) => {
+      const box = el('div', 'starter-preview');
+      box.appendChild(el('div', null, starter.name));
+      const ul = el('ul', 'muted small');
+      starter.exercises.forEach((e) => ul.appendChild(el('li', null, `${e.name} \u00b7 ${routineTargets(e)}`)));
+      box.appendChild(ul);
+      card.appendChild(box);
+    });
+    const missing = members.filter((r) => !LiftRoutines.alreadySaved(r, routines));
+    if (missing.length) {
+      const add = el('button', 'ghost wide', LiftSplitPicks.addText(missing.length));
+      add.setAttribute('aria-label', `${LiftSplitPicks.addText(missing.length)} from ${split.folder}`);
+      add.onclick = () => {
+        // It skips any already saved.
+        missing.forEach((r) => routines.push(LiftRoutines.copyOf(r, uid, Date.now())));
+        save(KEY.routines, routines);
+        render();
+      };
+      card.appendChild(add);
+    } else {
+      card.appendChild(el('p', 'muted small', 'Added to your routines.'));
+    }
+  });
+
+  const otherFolders = LiftSplitPicks.otherFolders(starterFile);
+  const others = unclaimed.filter((r) => otherFolders.includes(r.folder));
+  if (others.length) {
+    card.appendChild(el('h3', 'platehead', LiftSplitPicks.OTHERS_HEADING));
+    LiftRoutines.byFolder(others).forEach((group) => {
       const head = el('div', 'mealhead');
       head.appendChild(el('span', null, group.folder));
       card.appendChild(head);
       group.routines.forEach((starter) => {
         const add = el('button', 'ghost', 'Add');
+        add.setAttribute('aria-label', `Add ${starter.name} from ${group.folder}`);
         add.onclick = () => {
           routines.push(LiftRoutines.copyOf(starter, uid, Date.now()));
           save(KEY.routines, routines);
@@ -4000,8 +4646,8 @@ function renderRoutines() {
         card.appendChild(row);
       });
     });
-    wrap.appendChild(card);
   }
+  return card;
 }
 
 /* ---------------- outdoor ----------------
@@ -4613,6 +5259,7 @@ function buildPayload(weeks, itemised) {
   };
 
   const days = [];
+  const tapeNow = LiftTape.load(localStorage);
   keys.forEach((key, offset) => {
     const day = { k: offset };
     let any = false;
@@ -4664,6 +5311,10 @@ function buildPayload(weeks, itemised) {
 
     if (steps[key] != null) { day.st = steps[key]; any = true; }
     if (weights[key] != null) { day.bw = weights[key]; any = true; }
+    // Tape measurements, wire code -> inches (tape.js). A day holding only
+    // `tm` is still a day.
+    const tm = LiftTape.shareDay(tapeNow, key);
+    if (tm) { day.tm = tm; any = true; }
 
     if (any) days.push(day);
   });
@@ -4861,6 +5512,8 @@ $('#coach-send').onclick = sendToCoach;
 /* ---------------- boot ---------------- */
 
 function render() {
+  // The week card prints logged and asked sets as "@8", or "RIR 2" (effort.js).
+  LiftPlanLog.setEffortScale(effortScale());
   if (currentTab === 'home') renderHome();
   else if (currentTab === 'calc') renderCalc();
   else if (currentTab === 'food') renderFood();
@@ -4902,6 +5555,10 @@ function saveBackup() {
   // back. See set-types.js.
   LiftSetTypes.normaliseRecords(stored.routines);
   LiftSetTypes.normaliseRecords(stored.workouts);
+  // A warm-up is `isWarmup: true` (BACKUP-FORMAT's common shape), and tape
+  // measurements are `tape`, left out when there are none. backup.js 6 and 7.
+  stored.workouts = LiftBackup.workoutsOut(stored.workouts);
+  stored.tape = LiftTape.backupOut(LiftTape.load(localStorage));
   // The shopping list's added items and notes, each left out when empty.
   // Ticks are never written. See backup.js, rule 5.
   stored.shoppingItems = LiftBackup.shoppingItemsOut(shoppingItems);
@@ -4986,6 +5643,12 @@ function loadBackup(file) {
       // neither field and restores exactly as it did. See set-types.js.
       LiftSetTypes.normaliseRecords(incoming.routines);
       LiftSetTypes.normaliseRecords(incoming.workouts);
+      // Warm-ups from `isWarmup`, or from ext.ios where an iPhone kept them.
+      LiftBackup.workoutsIn(incoming.workouts, parsed.ext);
+      // Tape by day and site, this device's reading winning.
+      const tapeHere = LiftTape.load(localStorage);
+      const tapeAdded = LiftTape.mergeBackup(tapeHere, incoming.tape);
+      if (tapeAdded) LiftTape.save(tapeHere, localStorage);
       // A recipe already here keeps its tags and gains the file's it lacks,
       // ignoring case; nothing is removed. Before addMissing, which skips it.
       LiftBackup.mergeRecipeTags(recipes, arrivingRecipes, LiftRecipeTags);
@@ -4998,7 +5661,8 @@ function loadBackup(file) {
         // Items by id and notes by key, this device's copy winning; junk is
         // skipped. A file written before the list held anything has neither.
         + LiftBackup.mergeShoppingItems(shoppingItems, incoming.shoppingItems, Date.now())
-        + LiftBackup.mergeShoppingNotes(shoppingNotes, incoming.shoppingNotes);
+        + LiftBackup.mergeShoppingNotes(shoppingNotes, incoming.shoppingNotes)
+        + tapeAdded;
       fillGaps(steps, incoming.steps);
       fillGaps(weights, incoming.weights);
       if (!goal && incoming.goal) goal = incoming.goal;

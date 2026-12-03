@@ -69,6 +69,7 @@
     <div class="row" id="bw-actions">
       <button class="ghost" id="bw-log">Log weight</button>
       <button class="ghost" id="bw-photos">Photos</button>
+      <button class="ghost" id="bw-tape">Tape</button>
     </div>
   </div>
   </div>
@@ -646,6 +647,10 @@
     <span id="train-date"></span>
     <button id="train-next">Next</button>
   </div>
+  <!-- "Gym: Home" when there are two gyms or more (gyms.js), and a lighter
+       week offered or running (deload.js). -->
+  <div id="gym-menu"></div>
+  <div id="lighter-week"></div>
 
   <h2>Focus</h2>
   <div class="chips" id="focus-chips"></div>
@@ -657,6 +662,7 @@
     <strong>Add an exercise</strong>
     <input type="text" id="ex-query" inputmode="search" placeholder="Squat, bench, hamstrings…">
     <div class="chips" id="ex-filters"></div>
+    <div class="sortrow" id="ex-sort"></div>
     <div id="ex-results"></div>
     <button class="ghost wide" id="ex-cancel">Cancel</button>
   </div>
@@ -740,6 +746,16 @@
     deletes them.</p>
 </div>
 
+<!-- Tape measurements: inches, in this browser and the backup, and sent to a
+     coach only in a Send to Coach link (tape.js). -->
+<div id="tape" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tape-title">
+  <div class="overlayhead">
+    <div class="big" id="tape-title" tabindex="-1">Tape measurements</div>
+    <button class="ghost" id="tape-done">Done</button>
+  </div>
+  <div id="tape-body"></div>
+</div>
+
 <!-- Two photos one over the other, with a handle to slide between them. -->
 <div id="compare" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="compare-title">
   <div class="overlayhead">
@@ -796,10 +812,20 @@
 <script src="routines.js"></script>
 <script src="my-equipment.js"></script>
 <script src="rotation.js"></script>
+<script src="train-numbers.js"></script>
+<script src="effort.js"></script>
+<script src="deload.js"></script>
 <script src="progression.js"></script>
 <script src="sides.js"></script>
 <script src="set-types.js"></script>
 <script src="plates.js"></script>
+<script src="gyms.js"></script>
+<script src="warmup.js"></script>
+<script src="personal-bests.js"></script>
+<script src="split-picks.js"></script>
+<script src="exercise-sort.js"></script>
+<script src="tape.js"></script>
+<script src="cook/copy-name.js"></script>
 <script src="live-session.js"></script>
 <script src="plan-log.js"></script>
 <script src="outdoor.js"></script>
@@ -814,7 +840,6 @@
 <script src="cook/cook-mode.js"></script>
 <script src="cook/tags.js"></script>
 <script src="cook/fill-week.js"></script>
-<script src="cook/copy-name.js"></script>
 <script src="shopping.js"></script>
 <script src="plan-day-totals.js"></script>
 <script src="fill-input.js"></script>
