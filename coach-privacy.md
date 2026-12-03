@@ -10,7 +10,7 @@ hide_title: true
 **LIFT Coach** — the web app at [dugcanlift.com/coach](/coach/), the Android
 app, and the iPhone app
 
-Last updated: 30 November 2026
+Last updated: 2 December 2026
 
 LIFT itself, the app your clients log in, has
 [its own privacy policy](/app/privacy/).
@@ -37,7 +37,8 @@ is loaded, and the log is read out of the link on your device.
 
 What a link can hold is whatever the client chose to send: their name and an id,
 goal, sex, age and height if set, training down to the set, food totals or
-items, steps, bodyweight, and their runs, walks and hikes with personal bests.
+items, steps, bodyweight, tape measurements, and their runs, walks and hikes
+with personal bests.
 A GPS route is included only if the client turned that on, and even then it is
 their newest activity alone with the first and last 200 m removed by their app
 before it was sent. Coach draws what arrives and never tries to fill that in.

@@ -11,7 +11,7 @@ hide_title: true
 Apple Watch app, the Wear OS watch app, and the web app at
 [dugcanlift.com/lift](/lift/)
 
-Last updated: 30 November 2026
+Last updated: 2 December 2026
 
 Coach, the app a trainer uses to read what you send, has
 [its own privacy policy](/coach/privacy/).
@@ -43,7 +43,7 @@ uploaded. Photos you choose are read on your device and never leave it.
 - Your training log: exercises, equipment, sets, weight, reps, RPE, time,
   distance, and dates
 - Saved routines, recipes, and your meal plan
-- Bodyweight entries and your settings
+- Bodyweight entries, tape measurements and your settings
 - Your runs, walks and hikes: start and end time, distance, climb, and the GPS
   route recorded for each one (latitude, longitude, altitude, time and
   accuracy for each point)
@@ -237,7 +237,7 @@ part of the link after the `#`, which browsers never send to a web server.
 For the weeks you choose, the link carries: your name and an id for you, your
 goal, sex, age and height if you set them, your training down to the set, your
 food as daily totals (or item by item if you turn that on), steps, bodyweight,
-and your runs, walks and hikes — each one's date, time, distance and climb —
+tape measurements, and your runs, walks and hikes — each one's date, time, distance and climb —
 plus your personal bests.
 
 It carries **no GPS route** unless you turn on sending your last route, which is
@@ -248,7 +248,8 @@ where you started or finished, and thinned to at most 150 points.
 ### Backups
 
 There is no cloud backup, on purpose. Instead, **Save a backup file** writes a
-file containing your log — food, training, weight, goal, recipes, settings,
+file containing your log — food, training, weight, tape measurements, goal,
+recipes, settings,
 remembered barcode foods, and your runs, walks and hikes including their
 routes — to wherever you choose. It
 never leaves your device unless you move or send it somewhere. With routes in
