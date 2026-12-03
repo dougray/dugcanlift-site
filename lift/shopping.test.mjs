@@ -155,7 +155,7 @@ test('planLinkByteIdenticalWithNotesAndItems', () => {
       const f = new Function('shoppingItems', 'shoppingNotes', 'shoppingTicks',
         'todayKey', 'shiftDate', 'lastNDays', 'sessionsFor', 'entriesFor', 'outdoorOn', 'settings', 'LiftSides',
         'MEALS', 'mealOf', 'totals', 'LiftNutrients', 'LiftOutdoor', 'outdoor', 'steps', 'weights', 'clientId',
-        'coach', 'profile', 'goal',
+        'coach', 'profile', 'goal', 'LiftTape', 'localStorage',
         code + '\nreturn buildPayload(1, true);');
       return JSON.stringify(f(shoppingItems, shoppingNotes, shoppingTicks,
         () => day, () => day, () => [day],
@@ -165,7 +165,8 @@ test('planLinkByteIdenticalWithNotesAndItems', () => {
         ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'], (e) => e.meal, () => ({}),
         { itemRows: () => null, dayTotals: () => null },
         { shareDay: () => [], shareBests: () => null, shareLastRoute: () => null }, [],
-        { [day]: 8000 }, {}, () => 'abc123', { you: 'Sam', route: false }, null, null));
+        { [day]: 8000 }, {}, () => 'abc123', { you: 'Sam', route: false }, null, null,
+        { load: () => ({}), shareDay: () => null }, {}));
     } finally {
       Date.now = saved;
     }

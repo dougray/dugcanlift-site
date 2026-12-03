@@ -248,9 +248,12 @@
     if (!earlier.length) return null;
     var top = topWeight(earlier[0]);
     var Deload = global.LiftDeload;
-    var w = Deload.weight(top, step('lb'));
-    if (w == null) return null;
-    return { weight: rounded(w, step('lb')), from: top, sets: Deload.sets(straightSets(prescribed)), reps: prescribed.targetReps };
+    // A dumbbell lift takes the heaviest dumbbell owned at or under 90%, as
+    // its back-off does; anything else the 5 lb step.
+    var dumbbells = dumbbellsFor(exercise, ctx);
+    var w = dumbbells ? global.LiftGyms.backOff(dumbbells, top) : Deload.weight(top, step('lb'));
+    if (w == null || !(w > 0) || !(w < top)) return null;
+    return { weight: dumbbells ? w : rounded(w, step('lb')), from: top, sets: Deload.sets(straightSets(prescribed)), reps: prescribed.targetReps };
   }
 
   /** How many straight sets a routine exercise asks for: the count toSession

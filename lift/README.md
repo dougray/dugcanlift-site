@@ -155,8 +155,10 @@ preferences about this screen like `lift.perSide`. All three are in `sw.js`'s
   session's top weight reached the routine's `targetReps`, as many of them as
   the routine has straight sets, is up a step; short is the same again; short
   at the same weight two sessions running backs off about 10%. A line with its reason, and "Use",
-  which writes the weight into the sets not done. The step is **5 lb**: this
-  build has no plate or bar data and weighs everything in pounds. There is no
+  which writes the weight into the sets not done. The step is **5 lb**, except
+  for a dumbbell lift: up is the next dumbbell the current gym owns (none above:
+  the same again) and back off is the heaviest owned at or under 90%
+  (`gyms.js`). There is no
   per-set done tick here either, so "not done" is a set still holding the
   routine's own weight, or none. None for a coach's session, a lift logged a
   side at a time, a bodyweight lift, or a first session; off with "Suggest the
@@ -165,6 +167,62 @@ preferences about this screen like `lift.perSide`. All three are in `sw.js`'s
   less the sets its `setKinds` marks, a logged set with a `kind` is not read,
   and "Use" never writes into one -- a drop set keeps its own lighter weight.
   Without that, a routine of four with two drops could never go up.
+
+## Train tools (`warmup.js`, `deload.js`, `personal-bests.js`, `effort.js`, `gyms.js`, `exercise-sort.js`, `split-picks.js`, `tape.js`)
+
+LIFT superproject spec `2026-12-02-train-from-alpha-progression-design.md`.
+The rules are dugcanlift-kit's JavaScript references, ported and checked case
+for case against the kit's fixtures in `fixtures/` (`warmup-cases.json`,
+`deload-cases.json`, `personal-bests-cases.json`, `effort-cases.json`,
+`split-picks-cases.json`, `copy-name-cases.json`, `tape-sites.json`), each
+pinned by its `.sha256`. **Copy a fixture and its checksum over together; never
+edit or regenerate either here.** `splits.json` and `splits.sha256` are the
+kit's bytes too, and `cook/copy-name.js` is the kit's file. Numbers print
+through `train-numbers.js` (half away from zero on the shortest decimal, never
+float noise). Every file here is in `sw.js`'s `SHELL`, so **bump `CACHE`.**
+
+- **Warm-ups.** A set can be a warm-up (the row's Warmup / Working button).
+  Stored as `warmup: true`, in the backup as `isWarmup: true` (BACKUP-FORMAT),
+  and left out of the next weight, records, estimated maxes, the lighter week
+  and the coach's set counts. Under the next-weight line Train suggests a ramp
+  from the working weight -- 225 lb is 90, 135, 180 -- loaded from the gym's
+  plates, or its dumbbells, and Add puts the sets before the first working
+  set. "Suggest warmups" (`lift.suggestsWarmups`).
+- **A lighter week.** When at least two lifts with four sessions, one in the
+  last 14 days, have not beaten their best in three sessions and they are at
+  least half of those lifts, today's Train offers "A lighter week?": Start (7
+  days, `lift.deloadWeeks`) or Not now (14 days, `lift.deloadSnoozedUntil`).
+  During it the next-weight line reads "Lighter week: 200 lb, 2 sets of 5.
+  About 10% under 225 lb." and the sessions inside it are not read by the next
+  weight. Never a coach's session. "Suggest a lighter week".
+- **New bests** after the day's sessions: heaviest, most reps at a weight, most
+  volume, per lift and side, against every earlier day. Worked out when shown,
+  never stored, never sent.
+- **RIR.** "Show effort as RIR" (`lift.effortScale`) shows and asks for RIR =
+  10 − RPE. Only RPE is stored, so the backup and the coach read the same.
+- **Gyms** (`lift.gyms`). Each has a name, its equipment, plates and bars, and
+  dumbbells (5 to 100 lb by 5 unless changed). The first read builds "My gym"
+  from `lift.equipmentNotOwned` and `lift.plateSetup.pounds`, so nothing
+  changes for anyone. Train shows "Gym:" once there are two. A day does not
+  record its gym. Not in the backup: a preference about this device.
+- **Sort** in exercise search: Recent, Most done, A to Z (`lift.exerciseSort`),
+  applied before search takes its first 40.
+- **The routine editor**: Edit renames a routine, adds and removes exercises
+  and sets each target (Effort reads RIR when that is on; blank is null, never
+  0). **Arrange** on a folder moves exercises between its routines by drag or
+  a Move menu (a moved exercise leaves its superset) and "Copy a routine in"
+  copies one from another folder, named by `copy-name.js`.
+- **Starter routines by days a week and equipment** (`lift.splitDays`). A split
+  fits when the days are in its range and the current gym has everything its
+  exercises use. "Nothing ready-made fits that. Show all splits." Mobility and
+  runs fit any week.
+- **Tape** (Home → Body weight → Tape, `lift.tape`): thirteen sites in inches,
+  one reading a day and site, the latest of each and a 90-day line. In the
+  backup as `tape`, merged with the device's reading winning; sent to a coach
+  as a day's `tm` (SHARE-FORMAT). Shown, never graded. The interop fixture
+  `fixtures/tape-share-link.txt` / `tape-share-expected.json` was written once
+  by `fixtures/generate-tape-share.mjs` for the other builds to read; never
+  regenerate it.
 
 ## Set types (`set-types.js`)
 

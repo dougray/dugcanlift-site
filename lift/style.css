@@ -1221,3 +1221,60 @@ label.platerow {
 .setkind > .muted { min-width: 3.5em; font-size: 14px; }
 .setkind .chips { flex-wrap: wrap; padding-bottom: 0; }
 .setkind .chip { padding: 6px 12px; }
+
+/* ---------------- Train tools (warm-ups, lighter weeks, gyms, bests, tape,
+   sort, the routine editor and Arrange, starter splits) ---------------- */
+
+/* A warm-up reads in the secondary color with "warmup" beside it. */
+.entry.warmup > div { color: var(--muted); }
+.warmupword { color: var(--muted); font-size: 14px; }
+.entry button.setflag { padding: 6px 10px; min-height: 44px; font-size: 13px; font-weight: 500; }
+
+#gym-menu:empty, #lighter-week:empty { display: none; }
+.gymmenu { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 600; }
+.gymmenu select, .arrange-item select { padding: 8px 10px; background: var(--bg); color: var(--text);
+  border: 1px solid var(--control-border); border-radius: 8px; font-size: 16px; font-family: inherit; }
+.gymmenu select { flex: 0 1 auto; width: auto; min-height: 44px; }
+.card.lighter p { margin: 6px 0; }
+
+.card.bests .best { margin-top: 10px; }
+.card.bests .best .muted { margin: 2px 0 0; }
+
+.sortrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.sortrow .chips { padding-bottom: 0; }
+
+details.equipment.gym { margin-left: 4px; padding-left: 10px; border-left: 2px solid var(--rule); }
+
+.tapegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; }
+.tapefield { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.tapefield input { width: 100%; }
+button.tapelatest {
+  display: flex; justify-content: space-between; gap: 12px; width: 100%;
+  background: none; color: var(--text); border-radius: 0; padding: 12px 0;
+  border-bottom: 1px solid var(--rule); font-weight: 500; text-align: left; min-height: 44px;
+}
+button.tapelatest.on { color: var(--accent-text); }
+canvas.tapechart { width: 100%; display: block; margin: 8px 0; }
+
+.folderhead-right { display: flex; align-items: center; gap: 10px; }
+.mealhead button.small { padding: 6px 12px; min-height: 36px; font-size: 13px; letter-spacing: 0; }
+.targetgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px 10px; margin: 6px 0; }
+.targetfield { display: flex; flex-direction: column; gap: 2px; }
+.targetfield input { width: 100%; }
+.routine-editor { margin: 8px 0 16px; }
+
+.arrange-routine { padding: 8px 0 12px; border-bottom: 1px solid var(--rule); }
+.arrange-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px; margin-top: 6px;
+  border: 1px solid var(--rule); border-radius: 10px; cursor: grab; background: var(--surface);
+}
+.arrange-item > span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+.arrange-item .grip { color: var(--muted); }
+.arrange-item select { width: auto; max-width: 45%; min-height: 44px; }
+
+.starter-preview { margin-top: 8px; }
+.starter-preview ul { margin: 4px 0 0; padding-left: 18px; }
+button.linkbutton {
+  background: none; color: var(--accent-text); padding: 0; border-radius: 0;
+  font-size: inherit; font-weight: 600; text-decoration: underline; min-height: 0;
+}

@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v70';
+const CACHE = 'lift-v75';
 
 const SHELL = [
   '/lift/',
@@ -21,10 +21,20 @@ const SHELL = [
   '/lift/routines.js',
   '/lift/my-equipment.js',
   '/lift/rotation.js',
+  '/lift/train-numbers.js',
+  '/lift/effort.js',
+  '/lift/deload.js',
   '/lift/progression.js',
   '/lift/sides.js',
   '/lift/set-types.js',
   '/lift/plates.js',
+  '/lift/gyms.js',
+  '/lift/warmup.js',
+  '/lift/personal-bests.js',
+  '/lift/split-picks.js',
+  '/lift/exercise-sort.js',
+  '/lift/tape.js',
+  '/lift/cook/copy-name.js',
   '/lift/live-session.js',
   '/lift/plan-log.js',
   '/lift/outdoor.js',
@@ -55,11 +65,20 @@ self.addEventListener('install', (event) => {
   );
 });
 
+/* The caches an update deletes: LIFT's own old shells, and nothing else.
+ * Cache Storage is per origin, and www.dugcanlift.com serves Coach at /coach/
+ * beside LIFT at /lift/, so Coach web's caches (coach-*) live next to LIFT's.
+ * Deleting every cache that was not the current shell emptied Coach's offline
+ * copy and its downloaded map files whenever LIFT updated. */
+function cachesToDelete(keys, current) {
+  return keys.filter((k) => k !== current && /^lift-v\d+$/.test(k));
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
+        cachesToDelete(keys, CACHE).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );

@@ -96,3 +96,13 @@ test('a coach\'s session gets neither line', () => {
   const c = ctx({ workouts: [coachDay], training: [{ startedSessionId: 'c1', date: '2026-12-10' }] });
   assert.equal(W.LiftProgression.lighter(coachDay, coachDay.exercises[0], c), null);
 });
+
+test('a dumbbell lift\'s lighter week takes the heaviest dumbbell at or under 90%', () => {
+  const r = { id: 'r', name: 'Mine', folder: '', exercises: [{ id: 'x', name: 'Curl', equipment: 'Dumbbell', targetSets: 3, targetReps: 10 }] };
+  const ses = (date, w) => ({ id: date, date, startedAt: Date.parse(date), name: 'Mine',
+    exercises: [{ id: date + 'e', name: 'Curl', equipment: 'Dumbbell', sets: [{ weightLb: w, reps: 10 }] }] });
+  const today = ses('2026-12-10', 40);
+  const l = W.LiftProgression.lighter(today, today.exercises[0], { routines: [r], workouts: [ses('2026-12-05', 40), today],
+    training: [], templates: [], today: '2026-12-10', enabled: true, perSide: false, dumbbells: [20, 25, 30, 35, 40] });
+  assert.deepEqual(l, { weight: 35, from: 40, sets: 2, reps: 10 });
+});
