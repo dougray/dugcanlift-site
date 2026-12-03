@@ -200,7 +200,87 @@
     };
   }
 
+  /* ---------------- the routine editor and Arrange ----------------
+   *
+   * LIFT superproject spec 2026-12-02-train-from-alpha-progression-design.md,
+   * item 28: a plan is a folder (a rotation) and a day is a routine in it.
+   * These edit routines in place; app.js saves and draws. Groups go through
+   * set-types.js's regroup, so no superset of one is ever left behind. */
+
+  var regroup = function (exercises) {
+    return global.LiftSetTypes ? global.LiftSetTypes.regroup(exercises) : exercises;
+  };
+
+  /** A blank name keeps the old one: a routine is found by its name. */
+  function rename(routine, name) {
+    var n = String(name == null ? '' : name).trim();
+    if (n) routine.name = n;
+    return routine;
+  }
+
+  /** A new exercise from the picker, three sets and no targets yet: blank
+   *  stays blank, never 0. */
+  function newExercise(name, equipment, makeId) {
+    return {
+      id: makeId(), name: String(name || '').trim(), equipment: String(equipment || '').trim(),
+      targetSets: 3, targetReps: null, targetWeightLb: null, targetRpe: null,
+      targetDurationSec: null, targetDistanceMeters: null, note: '',
+    };
+  }
+
+  function removeExercise(routine, index) {
+    if (index < 0 || index >= routine.exercises.length) return routine;
+    routine.exercises.splice(index, 1);
+    regroup(routine.exercises);
+    return routine;
+  }
+
+  /**
+   * Moves exercise `index` of `from` to position `toIndex` of `to` (the same
+   * routine to reorder). A moved exercise leaves its superset; its set kinds
+   * and sides are fields on it and go with it. Both routines are regrouped.
+   * `toIndex` is where it lands in `to` once it has left `from`.
+   */
+  function moveExercise(from, index, to, toIndex) {
+    if (index < 0 || index >= from.exercises.length) return false;
+    var moved = from.exercises.splice(index, 1)[0];
+    delete moved.group;
+    var at = Math.max(0, Math.min(toIndex, to.exercises.length));
+    to.exercises.splice(at, 0, moved);
+    regroup(from.exercises);
+    if (to !== from) regroup(to.exercises);
+    return true;
+  }
+
+  /** The name a routine copied into `folder` takes: its own when no routine
+   *  in that folder has it, otherwise the kit's copy name against them
+   *  ("Push copy", "Push copy 2"). */
+  function copyNameIn(name, folder, routines) {
+    var f = String(folder || '').trim().toLowerCase();
+    var names = (routines || []).filter(function (r) {
+      return r && String(r.folder || '').trim().toLowerCase() === f;
+    }).map(function (r) { return r.name; });
+    var own = String(name == null ? '' : name).trim();
+    var taken = names.some(function (n) { return String(n || '').trim().toLowerCase() === own.toLowerCase(); });
+    return own && !taken ? own : global.LiftCopyName.next(name, names);
+  }
+
+  /** "Copy a routine in": a copy of `routine` in `folder`, exercises, sets,
+   *  set types and sides included, with new ids. The copy is the lifter's. */
+  function copyInto(routine, folder, routines, makeId, now) {
+    var copy = copyOf(JSON.parse(JSON.stringify(routine)), makeId, now);
+    copy.name = copyNameIn(routine.name, folder, routines);
+    copy.folder = String(folder || '').trim();
+    return copy;
+  }
+
   global.LiftRoutines = {
+    rename: rename,
+    newExercise: newExercise,
+    removeExercise: removeExercise,
+    moveExercise: moveExercise,
+    copyNameIn: copyNameIn,
+    copyInto: copyInto,
     parseStarters: parseStarters,
     alreadySaved: alreadySaved,
     copyOf: copyOf,

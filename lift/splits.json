@@ -1,7 +1,19 @@
 {
   "v": 1,
   "source": "dugcanlift",
-  "note": "Starter routines. Every name here must exist verbatim in exercises.json — a split whose names do not match the library generates history that lines up with nothing, which is the whole reason these waited on it.",
+  "note": "Starter routines. Every name here must exist verbatim in exercises.json — a split whose names do not match the library generates history that lines up with nothing, which is the whole reason these waited on it. A folder listed in splits is a strength split for that range of days a week; what it needs is derived from its exercises' equipment, never declared.",
+  "splits": [
+    { "folder": "Full Body", "days": [2, 3] },
+    { "folder": "Upper/Lower", "days": [4, 4] },
+    { "folder": "Push/Pull/Legs", "days": [5, 6] },
+    { "folder": "Home Gym Upper/Lower", "days": [4, 4] },
+    { "folder": "Home Gym Push/Pull/Legs", "days": [5, 6] },
+    { "folder": "Dumbbell Full Body", "days": [2, 3] },
+    { "folder": "Dumbbell Upper/Lower", "days": [4, 4] },
+    { "folder": "Dumbbell Push/Pull/Legs", "days": [5, 6] },
+    { "folder": "Bodyweight Full Body", "days": [2, 3] },
+    { "folder": "Bodyweight Upper/Lower", "days": [4, 6] }
+  ],
   "routines": [
     {
       "folder": "Push/Pull/Legs",
@@ -107,6 +119,187 @@
       "exercises": [
         { "name": "World's Greatest Stretch", "equipment": "", "sets": 1, "durationSec": 60 },
         { "name": "Trail Running/Walking", "equipment": "", "sets": 1, "durationSec": 3600 }
+      ]
+    },
+    {
+      "folder": "Home Gym Upper/Lower",
+      "name": "Upper",
+      "exercises": [
+        { "name": "Barbell Bench Press - Medium Grip", "equipment": "Barbell", "sets": 4, "reps": 6 },
+        { "name": "Bent Over Barbell Row", "equipment": "Barbell", "sets": 4, "reps": 8 },
+        { "name": "Standing Military Press", "equipment": "Barbell", "sets": 3, "reps": 8 },
+        { "name": "Pullups", "equipment": "Body Only", "sets": 3, "reps": 8 },
+        { "name": "Hammer Curls", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Lying Dumbbell Tricep Extension", "equipment": "Dumbbell", "sets": 3, "reps": 12 }
+      ]
+    },
+    {
+      "folder": "Home Gym Upper/Lower",
+      "name": "Lower",
+      "exercises": [
+        { "name": "Barbell Squat", "equipment": "Barbell", "sets": 4, "reps": 6 },
+        { "name": "Romanian Deadlift", "equipment": "Barbell", "sets": 3, "reps": 8 },
+        { "name": "Dumbbell Lunges", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Standing Dumbbell Calf Raise", "equipment": "Dumbbell", "sets": 4, "reps": 15 },
+        { "name": "Plank", "equipment": "Body Only", "sets": 3, "durationSec": 45 }
+      ]
+    },
+    {
+      "folder": "Home Gym Push/Pull/Legs",
+      "name": "Push",
+      "exercises": [
+        { "name": "Barbell Bench Press - Medium Grip", "equipment": "Barbell", "sets": 4, "reps": 6 },
+        { "name": "Standing Military Press", "equipment": "Barbell", "sets": 3, "reps": 8 },
+        { "name": "Incline Dumbbell Press", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Side Lateral Raise", "equipment": "Dumbbell", "sets": 3, "reps": 12 },
+        { "name": "Dips - Triceps Version", "equipment": "Body Only", "sets": 3, "reps": 10 }
+      ]
+    },
+    {
+      "folder": "Home Gym Push/Pull/Legs",
+      "name": "Pull",
+      "exercises": [
+        { "name": "Barbell Deadlift", "equipment": "Barbell", "sets": 3, "reps": 5 },
+        { "name": "Bent Over Barbell Row", "equipment": "Barbell", "sets": 4, "reps": 8 },
+        { "name": "Pullups", "equipment": "Body Only", "sets": 3, "reps": 8 },
+        { "name": "Reverse Flyes", "equipment": "Dumbbell", "sets": 3, "reps": 15 },
+        { "name": "Barbell Curl", "equipment": "Barbell", "sets": 3, "reps": 10 }
+      ]
+    },
+    {
+      "folder": "Home Gym Push/Pull/Legs",
+      "name": "Legs",
+      "exercises": [
+        { "name": "Barbell Squat", "equipment": "Barbell", "sets": 4, "reps": 6 },
+        { "name": "Romanian Deadlift", "equipment": "Barbell", "sets": 3, "reps": 8 },
+        { "name": "Split Squat with Dumbbells", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Standing Dumbbell Calf Raise", "equipment": "Dumbbell", "sets": 4, "reps": 15 },
+        { "name": "Hanging Leg Raise", "equipment": "Body Only", "sets": 3, "reps": 12 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Full Body",
+      "name": "Full Body A",
+      "exercises": [
+        { "name": "Dumbbell Squat", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Dumbbell Floor Press", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "One-Arm Dumbbell Row", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Dumbbell Shoulder Press", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Stiff-Legged Dumbbell Deadlift", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Plank", "equipment": "Body Only", "sets": 3, "durationSec": 45 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Full Body",
+      "name": "Full Body B",
+      "exercises": [
+        { "name": "Split Squat with Dumbbells", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Pushups", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Bent Over Two-Dumbbell Row", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Arnold Dumbbell Press", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Hammer Curls", "equipment": "Dumbbell", "sets": 3, "reps": 12 },
+        { "name": "Standing Dumbbell Triceps Extension", "equipment": "Dumbbell", "sets": 3, "reps": 12 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Upper/Lower",
+      "name": "Upper",
+      "exercises": [
+        { "name": "Dumbbell Floor Press", "equipment": "Dumbbell", "sets": 4, "reps": 8 },
+        { "name": "One-Arm Dumbbell Row", "equipment": "Dumbbell", "sets": 4, "reps": 10 },
+        { "name": "Dumbbell Shoulder Press", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Side Lateral Raise", "equipment": "Dumbbell", "sets": 3, "reps": 12 },
+        { "name": "Hammer Curls", "equipment": "Dumbbell", "sets": 3, "reps": 12 },
+        { "name": "Standing Dumbbell Triceps Extension", "equipment": "Dumbbell", "sets": 3, "reps": 12 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Upper/Lower",
+      "name": "Lower",
+      "exercises": [
+        { "name": "Dumbbell Squat", "equipment": "Dumbbell", "sets": 4, "reps": 10 },
+        { "name": "Stiff-Legged Dumbbell Deadlift", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Dumbbell Rear Lunge", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Standing Dumbbell Calf Raise", "equipment": "Dumbbell", "sets": 4, "reps": 15 },
+        { "name": "Plank", "equipment": "Body Only", "sets": 3, "durationSec": 45 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Push/Pull/Legs",
+      "name": "Push",
+      "exercises": [
+        { "name": "Dumbbell Floor Press", "equipment": "Dumbbell", "sets": 4, "reps": 8 },
+        { "name": "Dumbbell Shoulder Press", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Pushups", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Side Lateral Raise", "equipment": "Dumbbell", "sets": 3, "reps": 12 },
+        { "name": "Standing Dumbbell Triceps Extension", "equipment": "Dumbbell", "sets": 3, "reps": 12 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Push/Pull/Legs",
+      "name": "Pull",
+      "exercises": [
+        { "name": "One-Arm Dumbbell Row", "equipment": "Dumbbell", "sets": 4, "reps": 10 },
+        { "name": "Bent Over Two-Dumbbell Row", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Reverse Flyes", "equipment": "Dumbbell", "sets": 3, "reps": 15 },
+        { "name": "Dumbbell Shrug", "equipment": "Dumbbell", "sets": 3, "reps": 12 },
+        { "name": "Hammer Curls", "equipment": "Dumbbell", "sets": 3, "reps": 12 }
+      ]
+    },
+    {
+      "folder": "Dumbbell Push/Pull/Legs",
+      "name": "Legs",
+      "exercises": [
+        { "name": "Dumbbell Squat", "equipment": "Dumbbell", "sets": 4, "reps": 10 },
+        { "name": "Stiff-Legged Dumbbell Deadlift", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Split Squat with Dumbbells", "equipment": "Dumbbell", "sets": 3, "reps": 10 },
+        { "name": "Standing Dumbbell Calf Raise", "equipment": "Dumbbell", "sets": 4, "reps": 15 },
+        { "name": "Plank", "equipment": "Body Only", "sets": 3, "durationSec": 45 }
+      ]
+    },
+    {
+      "folder": "Bodyweight Full Body",
+      "name": "Full Body A",
+      "exercises": [
+        { "name": "Bodyweight Squat", "equipment": "Body Only", "sets": 3, "reps": 15 },
+        { "name": "Pushups", "equipment": "Body Only", "sets": 3, "reps": 10 },
+        { "name": "Inverted Row", "equipment": "", "sets": 3, "reps": 8 },
+        { "name": "Butt Lift (Bridge)", "equipment": "Body Only", "sets": 3, "reps": 15 },
+        { "name": "Plank", "equipment": "Body Only", "sets": 3, "durationSec": 45 }
+      ]
+    },
+    {
+      "folder": "Bodyweight Full Body",
+      "name": "Full Body B",
+      "exercises": [
+        { "name": "Bodyweight Walking Lunge", "equipment": "", "sets": 3, "reps": 12 },
+        { "name": "Push-Ups With Feet Elevated", "equipment": "Body Only", "sets": 3, "reps": 10 },
+        { "name": "Inverted Row", "equipment": "", "sets": 3, "reps": 8 },
+        { "name": "Single Leg Glute Bridge", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Hyperextensions With No Hyperextension Bench", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Side Bridge", "equipment": "Body Only", "sets": 3, "durationSec": 30 }
+      ]
+    },
+    {
+      "folder": "Bodyweight Upper/Lower",
+      "name": "Upper",
+      "exercises": [
+        { "name": "Pushups", "equipment": "Body Only", "sets": 4, "reps": 12 },
+        { "name": "Inverted Row", "equipment": "", "sets": 4, "reps": 8 },
+        { "name": "Push-Ups With Feet Elevated", "equipment": "Body Only", "sets": 3, "reps": 10 },
+        { "name": "Bench Dips", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Plank", "equipment": "Body Only", "sets": 3, "durationSec": 45 }
+      ]
+    },
+    {
+      "folder": "Bodyweight Upper/Lower",
+      "name": "Lower",
+      "exercises": [
+        { "name": "Bodyweight Squat", "equipment": "Body Only", "sets": 4, "reps": 15 },
+        { "name": "Bodyweight Walking Lunge", "equipment": "", "sets": 3, "reps": 12 },
+        { "name": "Single Leg Glute Bridge", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Hyperextensions With No Hyperextension Bench", "equipment": "Body Only", "sets": 3, "reps": 12 },
+        { "name": "Side Bridge", "equipment": "Body Only", "sets": 3, "durationSec": 30 }
       ]
     }
   ]
