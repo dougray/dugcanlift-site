@@ -15,7 +15,7 @@ test('an update deletes LIFT\'s old shells and never a Coach cache', () => {
 
 test('every script index.html loads is in the shell, and every shell file exists', () => {
   const html = readFileSync('lift/index.html', 'utf8');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => `/lift/${m[1]}`);
+  const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map((m) => `/lift/${m[1]}`);
   for (const s of scripts) assert.ok(sw.SHELL.includes(s), `${s} is not in SHELL`);
   for (const f of sw.SHELL) {
     if (f === '/lift/') continue;
