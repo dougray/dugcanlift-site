@@ -4497,8 +4497,8 @@ function renderRoutines() {
         head.appendChild(count);
         head.onclick = () => { openRoutineId = open ? null : routine.id; render(); };
         row.replaceChild(head, row.firstChild);
-        // Duplicate asks for the name first: this build cannot rename a
-        // routine later (duplicate.js, spec section 31).
+        // Duplicate asks for the copy's name first (duplicate.js, spec
+        // section 31); Edit renames it later, like any routine.
         const dup = el('button', 'ghost', 'Duplicate');
         dup.type = 'button';
         dup.setAttribute('aria-label', LiftDuplicate.actionName(routine.name));
