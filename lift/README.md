@@ -546,7 +546,7 @@ changes.**
 
 Spec: LIFT superproject,
 `docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`.
-`cook/fill-week.js` and `cook/copy-name.js` are the kit's files byte for byte,
+`cook/fill-week.js` and `cook/copy-name.js` are the kit's files (kit 1.22.0) byte for byte,
 with `cook/cook-files.sha256`; `fixtures/fill-week-cases.json` and
 `copy-name-cases.json`, with their `.sha256`, are the kit's and are run case
 for case. Never edit any of them here: copy them over together.
