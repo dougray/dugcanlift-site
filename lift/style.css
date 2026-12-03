@@ -1157,6 +1157,8 @@ label.platerow {
     align-items: start;
   }
   #cook-plan > p { grid-column: 1 / -1; }
+  #cook-plan > #fill-open { grid-column: 1 / -1; justify-self: start; width: auto; padding-inline: 28px;
+    margin: 0 0 12px; }
   #cook-plan > .card { padding: 12px; min-width: 0; }
   #cook-plan .planrow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   #cook-plan .planmeal { gap: 6px; }
@@ -1238,3 +1240,37 @@ label.platerow {
 .setkind > .muted { min-width: 3.5em; font-size: 14px; }
 .setkind .chips { flex-wrap: wrap; padding-bottom: 0; }
 .setkind .chip { padding: 6px 12px; }
+
+/* Cook week tools (spec 2026-12-02): Move, a drag onto a slot, Fill my week,
+   Add all to the list, Duplicate. */
+#move-panel select, .fillservings {
+  width: 100%;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  font-size: 17px;
+  font-family: inherit;
+}
+.fillservings { width: auto; padding: 8px 10px; min-height: 44px; }
+/* The slot under a dragged meal, outlined in the accent; no words. */
+.planrow.droptarget { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.planmeal.draggable { cursor: grab; }
+#fill-panel, #move-panel { max-width: 760px; }
+#fill-title { font-size: 20px; margin: 0 0 4px; }
+#fill-title:focus, #fill-summary:focus { outline: none; }
+.fillline { margin: 4px 0; }
+.fillsummary p { margin: 4px 0; }
+.fillday { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 12px; }
+.addallpanel { margin-top: 12px; }
+.addallpanel .stepperrow { margin-top: 8px; }
+.addallpanel .stepperlabel { overflow-wrap: anywhere; }
+.addallpanel .noingredients { display: block; margin: 0; font-size: 14px; }
+.addsaid:empty { margin: 0; }
+.duppanel { margin: 8px 0 12px; }
+/* A saved routine's row: the name, then Start, Duplicate and Delete, which
+   wrap under the name, to the right, when the row is too narrow for both. */
+.entry.routinerow { flex-wrap: wrap; }
+.entry.routinerow > .routinehead { flex: 1 1 150px; }
+.entry > div.routineactions { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-left: auto; }

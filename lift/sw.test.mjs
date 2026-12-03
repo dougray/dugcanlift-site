@@ -10,7 +10,7 @@ const swSource = readFileSync('lift/sw.js', 'utf8');
 const sw = (() => {
   const context = { self: { addEventListener() {}, location: { origin: 'https://www.dugcanlift.com' } } };
   vm.createContext(context);
-  vm.runInContext(swSource + '\n;this.cachesToDelete = cachesToDelete; this.CACHE = CACHE;', context);
+  vm.runInContext(swSource + '\n;this.cachesToDelete = cachesToDelete; this.CACHE = CACHE; this.SHELL = SHELL;', context);
   return context;
 })();
 const deleted = (keys, current = sw.CACHE) => [...sw.cachesToDelete(keys, current)];
@@ -31,4 +31,21 @@ test('the current shell and caches that are no one we know are kept', () => {
 test('activate deletes through cachesToDelete, never "everything but the shell"', () => {
   assert.match(swSource, /cachesToDelete\(keys, CACHE\)\.map\(\(k\) => caches\.delete\(k\)\)/);
   assert.ok(!/keys\.filter\(\(k\) => k !== CACHE\)/.test(swSource));
+});
+
+// The shell is what opens with no connection, so every script the page loads
+// has to be in it: a file left out works online and is missing offline.
+test('every script index.html loads is in the shell', () => {
+  const html = readFileSync('lift/index.html', 'utf8');
+  const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1])
+    .filter((src) => !/^(https?:)?\/\//.test(src))
+    .map((src) => (src.startsWith('/') ? src : `/lift/${src}`));
+  assert.ok(scripts.length > 30);
+  const missing = scripts.filter((src) => !sw.SHELL.includes(src));
+  assert.deepEqual(missing, []);
+});
+
+test('the Cook week tools reach the shell', () => {
+  ['/lift/fill-input.js', '/lift/plan-move.js', '/lift/duplicate.js', '/lift/cook/fill-week.js', '/lift/cook/copy-name.js']
+    .forEach((f) => assert.ok(sw.SHELL.includes(f), f));
 });

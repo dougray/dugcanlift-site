@@ -542,6 +542,48 @@ run case for case by `plan-day-totals.test.mjs`. Never edit either here.
 `plan-day-totals.js` is in `sw.js`'s `SHELL`, so **bump `CACHE` when it
 changes.**
 
+## Cook week tools (`fill-input.js`, `plan-move.js`, `duplicate.js`, `cook/fill-week.js`, `cook/copy-name.js`)
+
+Spec: LIFT superproject,
+`docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`.
+`cook/fill-week.js` and `cook/copy-name.js` are the kit's files (kit 1.22.0) byte for byte,
+with `cook/cook-files.sha256`; `fixtures/fill-week-cases.json` and
+`copy-name-cases.json`, with their `.sha256`, are the kit's and are run case
+for case. Never edit any of them here: copy them over together.
+
+- **Fill my week** (top of Cook → Plan). The search and its summary are the
+  kit's `LiftFillWeek`; `fill-input.js` only says how this build's plan,
+  recipes and goal reach it (`mealFigures` for what is already planned). Off,
+  with a line saying why, without a goal (or 0 calories) or without a recipe
+  that has macros. Only empty meals are filled. The review shows each day's
+  lines as `LiftPlanTotals.lines` would read them once booked, with servings,
+  Change and Remove per suggestion. **Nothing is booked until Add**, which
+  books every suggestion left in one save. Nothing grades a day: no "best",
+  no percentage, no color. The Meals to fill toggles are remembered on this
+  device under `lift.fillWeekSlots`, which is not a `KEY`, so never in a
+  backup.
+- **Move** a planned meal: a **Move** chip on every meal not yet logged opens a
+  day and meal picker (keyboard and screen reader path), and on a desktop the
+  meal can be dragged onto another slot (type `application/x-dugcanlift-meal`;
+  the slot under it is outlined in the accent). A move keeps the meal's id,
+  servings and snapshot and lands beside what the slot holds; the live region
+  says "Moved Turkey chili to Fri, Dec 4, lunch." A logged meal does not move.
+- **Add all to the list**: with a tag chip selected, every recipe shown (the
+  chip and the search both apply) goes onto the shopping list at its own
+  servings stepper, as one aggregate of added lines -- `LiftShopping.addedItems`,
+  which Add ingredients now uses too, so the two cannot disagree. Added lines
+  never merge with what is already there. A recipe with no ingredients says so
+  and adds nothing.
+- **Duplicate** a recipe (beside Share and Print; opens the copy's form) or a
+  routine (asks for the name first; says when the copy joins a named folder's
+  rotation). Names are the kit's `LiftCopyName` ("Roast turkey copy", "copy
+  2"). A copy is a deep clone with a new id and a new `importedAt` /
+  `createdAt`; a routine's exercises go through `LiftRoutines.copyOf`, keeping
+  supersets, set kinds and sides. Nothing that names the original by id
+  (planned meals, the list, logged workouts) comes along.
+
+All five files are in `sw.js`'s `SHELL`, so **bump `CACHE` when one changes.**
+
 ## Watch import (`watch-scan.js`)
 
 `watch-scan.js` reads food logs off an Apple Watch by QR code. The watch has

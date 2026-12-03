@@ -103,8 +103,11 @@ test('aVanishedTagFallsBackToAll', () => {
 });
 
 test('the list shows a recipe matching the search AND the chip', () => {
+  // The filter is shownRecipes, which "Add all to the list" reads too.
+  const filter = slice('function shownRecipes(list, query, chip) {', '\n}\n');
+  assert.match(filter, /recipeMatchesQuery\(r, query\) && LiftRecipeTags\.matches\(r\.tags \|\| \[\], chip\)/);
   const body = slice('function renderRecipes() {', '\n}\n');
-  assert.match(body, /recipeMatchesQuery\(r, query\)\s*&& LiftRecipeTags\.matches\(r\.tags \|\| \[\], recipeTagChip\)/);
+  assert.match(body, /shownRecipes\(recipes, query, recipeTagChip\)/);
 });
 
 test('a tag never reaches a number or a list', () => {
