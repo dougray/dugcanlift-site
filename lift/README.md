@@ -474,6 +474,94 @@ Both live in dough.js (`cookTextNewUnparsed`), and the kit's 7-case
 `shopping-text-cases.json` pins the first. The screen still lists unparsed text
 verbatim, as the native screens do.
 
+## The list by aisle (`cook/aisles.js`, `shopping.js`)
+
+Cook → Shopping groups its lines under ten fixed aisles, in this order:
+Produce, Meat & seafood, Dairy & eggs, Bakery, Frozen, Canned & jarred, Pantry,
+Spices, Drinks, Other. **Group by aisle** turns it back into the flat list. It
+is on unless this device turned it off (`lift.shoppingByAisle`, `'false'` is
+off), and it is never in a backup: it is how the screen reads.
+
+- **The rule is the kit's** (kit 1.21.0: `cook/aisles.js`, `LiftAisles`, copied byte for
+  byte with `cook/cook-files.sha256`), checked against the kit's hand-written
+  `fixtures/aisles-cases.json` through this app's own builder and parser. Never
+  edit either here; copy both over together.
+- **One place decides a line's aisle**: `shopping.js`. A derived line reads its
+  parsed item name, and a can, jar or tin unit on any ingredient that made it
+  wins, so "1 can (14 oz) tomatoes" is Canned & jarred. A line no ingredient
+  parsed an item for is Other. An added line's text goes through the same
+  `parseIngredient` a recipe's line does, then the same rule; no item is Other.
+  "Other is fine, a wrong aisle is not."
+- **Grouping moves lines and nothing else.** Within an aisle the list keeps
+  its order (lowercased name, derived first, then when added); an empty aisle
+  has no heading; ticks, amounts, notes, Remove and Clear ticks are unchanged.
+- **Share and Print follow the switch**: grouped, one section per aisle with a
+  line, headed by its title; off, the flat text as before.
+
+## Cook mode (`cook/cook-mode.js`)
+
+**Cook** on a recipe card opens it one step at a time in large type, with
+"Step n of m", Back and Next (the arrow keys, or a sideways swipe), and
+**Ingredients**: the lines scaled by a servings stepper that moves by 1, never
+under 1, starting at the recipe's own servings (0 or missing reads as 1).
+Numbers inside a step's text never scale. A recipe with no steps says "This
+recipe has no steps yet." with **Edit**, which opens its form. The rules are
+the kit's `LiftCookMode` (kit 1.21.0).
+
+**The screen is held while it is open**, through the one owner LIFT web
+already has: `wantsScreen({ recording, live, cooking })` decides, and
+`syncScreenHold` holds or lets go. Closing Cook mode between sets never lets a
+live session's screen sleep, and the browser's own release when the page is
+hidden is taken back by the `visibilitychange` listener while it is still
+open. `cook-mode.js`'s own `screen` holder is Coach web's, not used here.
+
+## Tags (`cook/tags.js`)
+
+A recipe can carry tags: the form's **Tags** field (**Add tag**, Enter adds,
+the field stops at 40 characters, suggestions from the tags other recipes
+use), and a chip row over the list: **All**, then each tag in use, most-used
+first. One chip at a time, not remembered, cleared with the search on a section
+change; a chip whose last recipe went falls back to All. The list shows a
+recipe that matches the search text **and** the chip. The rules are the kit's
+`LiftRecipeTags` (kit 1.21.0).
+
+- **Stored** on the recipe as `tags`, an array, and **no key at all when
+  empty** (`storeRecipe`). Deleting a recipe deletes its tags with it.
+- **Backup** (`backup.js`, rule 6): `tags` on each recipe, omitted when empty,
+  read leniently, and unioned on restore ignoring case -- a recipe already here
+  keeps its spellings and gains the file's others. Nothing is ever removed.
+- **Never** in Send to Coach, a total, an amount or the shopping list.
+
+## Import from a photo (`ocr/`)
+
+**Import from a photo**, beside Paste a recipe, reads up to four pictures in
+the order the file picker gives them and puts their text in the paste box,
+replacing it as a paste does. It says "Reading the photo…" while it reads,
+then "Check the numbers. A photo can misread them." or "Couldn't read any text
+in that photo. Try a clearer or closer one." Nothing is saved: Read it, the
+split and Save are the paste flow's, and `parseIngredient` reads every number
+from the text as finally edited. The pictures are held in the page's memory
+while read, and never stored, backed up or sent.
+
+- **The reader is vendored, in `ocr/`**: the kit's `ocr/web/` files at 1.21.0
+  (Tesseract.js 7.0.0, its worker, all three LSTM WebAssembly cores -- plain,
+  SIMD and relaxed SIMD, of which the browser fetches the one it can run --
+  `tessdata_fast` English and `photo-text.js`), and the data's licence, byte
+  for byte with the kit's `ocr-files.sha256`; `VENDOR.md` says where each came
+  from. Never edit one here, and never take one from npm: copy the folder and
+  the manifest over together. 13.8 MB here; about 6 MB on first use.
+- **Same origin only.** `LiftPhotoText.configure({ base: '/lift/ocr/' })`
+  points the worker, the cores and the language data at this site
+  (`workerOptions`: no blob worker, no Tesseract cache);
+  `photo-import.test.mjs` pins that no CDN default can be used. The no-network
+  guard exempts the vendored library files by their pinned hashes and nothing
+  else.
+- **Loaded on the first pick, never before.** Only `ocr/photo-text.js` is in
+  `sw.js`'s `SHELL`. The rest is cached the first time it is used, in
+  `lift-ocr-assets-<first 8 hex of the SIMD core's sha256>`, which a shell
+  bump keeps and a new reader replaces; offline before first use, a missing
+  file is a 404 and the box shows the failure line.
+
 ## Day totals in the plan (`plan-day-totals.js`)
 
 Under each day's heading, Cook → Plan shows that day's calories, protein, carbs
@@ -511,6 +599,48 @@ run case for case by `plan-day-totals.test.mjs`. Never edit either here.
 
 `plan-day-totals.js` is in `sw.js`'s `SHELL`, so **bump `CACHE` when it
 changes.**
+
+## Cook week tools (`fill-input.js`, `plan-move.js`, `duplicate.js`, `cook/fill-week.js`, `cook/copy-name.js`)
+
+Spec: LIFT superproject,
+`docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`.
+`cook/fill-week.js` and `cook/copy-name.js` are the kit's files (kit 1.22.0) byte for byte,
+with `cook/cook-files.sha256`; `fixtures/fill-week-cases.json` and
+`copy-name-cases.json`, with their `.sha256`, are the kit's and are run case
+for case. Never edit any of them here: copy them over together.
+
+- **Fill my week** (top of Cook → Plan). The search and its summary are the
+  kit's `LiftFillWeek`; `fill-input.js` only says how this build's plan,
+  recipes and goal reach it (`mealFigures` for what is already planned). Off,
+  with a line saying why, without a goal (or 0 calories) or without a recipe
+  that has macros. Only empty meals are filled. The review shows each day's
+  lines as `LiftPlanTotals.lines` would read them once booked, with servings,
+  Change and Remove per suggestion. **Nothing is booked until Add**, which
+  books every suggestion left in one save. Nothing grades a day: no "best",
+  no percentage, no color. The Meals to fill toggles are remembered on this
+  device under `lift.fillWeekSlots`, which is not a `KEY`, so never in a
+  backup.
+- **Move** a planned meal: a **Move** chip on every meal not yet logged opens a
+  day and meal picker (keyboard and screen reader path), and on a desktop the
+  meal can be dragged onto another slot (type `application/x-dugcanlift-meal`;
+  the slot under it is outlined in the accent). A move keeps the meal's id,
+  servings and snapshot and lands beside what the slot holds; the live region
+  says "Moved Turkey chili to Fri, Dec 4, lunch." A logged meal does not move.
+- **Add all to the list**: with a tag chip selected, every recipe shown (the
+  chip and the search both apply) goes onto the shopping list at its own
+  servings stepper, as one aggregate of added lines -- `LiftShopping.addedItems`,
+  which Add ingredients now uses too, so the two cannot disagree. Added lines
+  never merge with what is already there. A recipe with no ingredients says so
+  and adds nothing.
+- **Duplicate** a recipe (beside Share and Print; opens the copy's form) or a
+  routine (asks for the name first; says when the copy joins a named folder's
+  rotation). Names are the kit's `LiftCopyName` ("Roast turkey copy", "copy
+  2"). A copy is a deep clone with a new id and a new `importedAt` /
+  `createdAt`; a routine's exercises go through `LiftRoutines.copyOf`, keeping
+  supersets, set kinds and sides. Nothing that names the original by id
+  (planned meals, the list, logged workouts) comes along.
+
+All five files are in `sw.js`'s `SHELL`, so **bump `CACHE` when one changes.**
 
 ## Watch import (`watch-scan.js`)
 

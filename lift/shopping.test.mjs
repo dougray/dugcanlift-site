@@ -7,8 +7,10 @@ import { readFileSync } from 'node:fs';
 // the same names in every Cook build, plus the rules shopping.js and backup.js
 // hold for it.
 
-// dough.js then shopping.js, plain globals, the order index.html loads them.
-const S = new Function(readFileSync('lift/dough.js', 'utf8') + '\n' + readFileSync('lift/shopping.js', 'utf8')
+// dough.js, cook/aisles.js then shopping.js, plain globals, the order
+// index.html loads them.
+const S = new Function(readFileSync('lift/dough.js', 'utf8') + '\n' + readFileSync('lift/cook/aisles.js', 'utf8')
+  + '\n' + readFileSync('lift/shopping.js', 'utf8')
   + '\nreturn { LiftShopping, shoppingListText, cookTextAmountsLabel };')();
 const { LiftShopping } = S;
 

@@ -157,7 +157,7 @@ Body fat stays in `ext.ios.measurements`.
 of `{ rawText, item, qty, unit, grams, optional, note }`, `steps[]` (strings),
 `nutritionPerServing` of `{ calories, proteinG, carbsG, fatG, fiberG,
 saturatedFatG, sugarG, sodiumMg, estimated }`, `sourceUrl`, `sourceAuthor`, `sourceTranscript`, `prepMinutes`,
-`cookMinutes`, `importedAt` (epoch ms).
+`cookMinutes`, `importedAt` (epoch ms), `tags[]` (strings).
 
 Only `id`, `name` and `servings` are required. `rawText` is the contract for an
 ingredient: every client runs the same parser, so a reader may reparse it and
@@ -171,6 +171,20 @@ stated zero — files written before this carry `0` for a blank fiber field,
 and nobody can say now which of those were unknown. The same holds for a
 planned meal's `snapshotNutrition`. `totalWeightGrams` is the whole finished dish, in grams whatever the
 screen showed; absent or `null` means not weighed.
+
+**`tags`** is the person's own labels for a recipe ("dinner", "meal prep"), the
+same key in all six Cook builds and in the Coach file's `recipes[]`. An array
+of strings, **omitted when the recipe has none** (never `[]`). Each tag is
+trimmed and kept in the case first typed; two tags equal ignoring case
+(`toLowerCase()`, no locale) are one tag, and the order is the order they were
+entered. A reader takes it **leniently**: a value that is not an array is no
+tags, an entry that is not a string is dropped, then the rule above applies;
+a tag is never cut to a length. **Restoring unions tags**: a recipe the device
+already has keeps its own tags and gains the file's it does not have, compared
+ignoring case, its own spelling winning; a recipe the device lacks takes the
+file's. A restore never removes a tag, and a file written before tags restores
+unchanged. Tags are a filter on the person's own recipe list and nothing else:
+they are never in a plan link, a share, a total, an amount or a shopping list.
 
 **`plan[]`** — planned meals: `id`, `recipeId`, `recipeName`, `date`
 (`YYYY-MM-DD`), `meal` (`BREAKFAST` | `LUNCH` | `DINNER` | `SNACK`), `servings`,

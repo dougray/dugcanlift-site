@@ -6,6 +6,16 @@
 
 const CACHE = 'lift-v75';
 
+// The photo reader (Tesseract.js, its WebAssembly cores and the English data,
+// vendored from the kit into /lift/ocr/) is not in the install bundle: most
+// people never import a photo. It is fetched from this site the first time a
+// picture is picked and kept here, in a cache of its own so a shell bump does
+// not throw it away. The name carries the first 8 hex digits of the SIMD
+// core's sha256 (ocr/ocr-files.sha256), so a new reader gets a new cache and
+// the old one is pruned. Only ocr/photo-text.js, the small script that loads
+// the rest, is in SHELL.
+const OCR_ASSETS = 'lift-ocr-assets-c58b46a4';
+
 const SHELL = [
   '/lift/',
   '/lift/index.html',
@@ -48,6 +58,14 @@ const SHELL = [
   '/lift/dough.js',
   '/lift/shopping.js',
   '/lift/plan-day-totals.js',
+  '/lift/fill-input.js',
+  '/lift/plan-move.js',
+  '/lift/duplicate.js',
+  '/lift/cook/aisles.js',
+  '/lift/cook/cook-mode.js',
+  '/lift/cook/tags.js',
+  '/lift/cook/fill-week.js',
+  '/lift/ocr/photo-text.js',
   '/lift/splits.json',
   '/lift/jsqr.js',
   '/lift/watch-scan.js',
@@ -65,13 +83,18 @@ self.addEventListener('install', (event) => {
   );
 });
 
-/* The caches an update deletes: LIFT's own old shells, and nothing else.
+/* The caches an update deletes: LIFT's own old shells, a photo reader's
+ * cache that is not the current one, and nothing else.
  * Cache Storage is per origin, and www.dugcanlift.com serves Coach at /coach/
- * beside LIFT at /lift/, so Coach web's caches (coach-*) live next to LIFT's.
- * Deleting every cache that was not the current shell emptied Coach's offline
- * copy and its downloaded map files whenever LIFT updated. */
+ * as well as LIFT at /lift/, so Coach web's caches live beside LIFT's. This
+ * once deleted every cache that was not the current shell, Coach's included,
+ * so updating LIFT emptied Coach's offline copy and its downloaded map files.
+ * Coach's service worker keeps the same rule for LIFT's. */
 function cachesToDelete(keys, current) {
-  return keys.filter((k) => k !== current && /^lift-v\d+$/.test(k));
+  return keys.filter((k) => {
+    if (k === current || k === OCR_ASSETS) return false;
+    return /^lift-v\d+$/.test(k) || k.startsWith('lift-ocr-assets-');
+  });
 }
 
 self.addEventListener('activate', (event) => {
@@ -111,6 +134,25 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       }))
+    );
+    return;
+  }
+
+  // The photo reader's files, all but photo-text.js (which is in SHELL), are
+  // cache-first in OCR_ASSETS and kept the first time they are used. A miss
+  // with no connection is a 404 for that one file, never the app's page:
+  // the reader would try to run the page as a script or read it as language
+  // data, and fail in a way that looks like a bug rather than "offline".
+  if (url.pathname.startsWith('/lift/ocr/') && !SHELL.includes(url.pathname)) {
+    const missing = () => new Response('', { status: 404 });
+    event.respondWith(
+      caches.open(OCR_ASSETS).then((cache) => cache.match(event.request).then((hit) => {
+        if (hit) return hit;
+        return fetch(event.request).then((response) => {
+          if (response.ok) cache.put(event.request, response.clone());
+          return response;
+        }).catch(missing);
+      })).catch(missing)
     );
     return;
   }
