@@ -10,7 +10,7 @@ hide_title: true
 **LIFT Coach** — the web app at [dugcanlift.com/coach](/coach/), the Android
 app, and the iPhone app
 
-Last updated: 26 October 2026
+Last updated: 30 November 2026
 
 LIFT itself, the app your clients log in, has
 [its own privacy policy](/app/privacy/).
@@ -61,6 +61,8 @@ schedule, and your own name and email address are stored only on your device:
 - **iPhone:** in the app's own container. Coach has no iCloud sync. If your
   iPhone itself is backed up to iCloud or a computer, iOS includes app data in
   that backup as it does for every app, under Apple's terms.
+
+Photos you choose are read on your device and never leave it.
 
 Uninstalling the app, or clearing the web app's site data, removes it all.
 

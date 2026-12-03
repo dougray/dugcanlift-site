@@ -669,6 +669,22 @@ form.shopadd { display: flex; gap: 8px; align-items: center; }
 form.shopadd input { flex: 1; min-width: 0; }
 form.shopadd button { flex: none; min-height: 44px; }
 .shopout { display: flex; gap: 8px; margin: 0 0 12px; }
+/* Cook mode: one step in large type, Back and Next under it. A long step
+   scrolls with the overlay rather than being cut off. */
+.cookstep { font-size: 26px; line-height: 1.35; margin: 8px 0 20px; overflow-wrap: anywhere;
+  white-space: pre-wrap; }
+.cooknav { display: flex; gap: 12px; margin-bottom: 12px; }
+.cooknav button { flex: 1; min-height: 52px; font-size: 18px; }
+.cooklines { margin: 12px 0 0; padding-left: 20px; }
+.cooklines li { margin: 6px 0; overflow-wrap: anywhere; }
+/* Tags: the editor's chips wrap, and Add tag's field takes the row. */
+.tagchips { flex-wrap: wrap; padding-bottom: 0; }
+.tagchips:empty { display: none; }
+#r-tag-input { flex: 2; min-width: 0; }
+.recipetags { overflow-wrap: anywhere; }
+/* Group by aisle, and an aisle's heading over its lines. */
+label.switchrow.shopgroup { margin-bottom: 4px; }
+h2.aislehead { font-size: 17px; margin: 16px 0 4px; }
 .shopfoot { margin-top: 6px; text-align: center; }
 /* Add ingredients to the list, under a recipe card's actions. */
 .recipeactions { flex-wrap: wrap; }
@@ -1125,7 +1141,8 @@ label.platerow {
     max-width: 1000px;
   }
   #cook-shopping > p, #cook-shopping > button,
-  #cook-shopping > form.shopadd, #cook-shopping > .shopout { grid-column: 1 / -1; }
+  #cook-shopping > form.shopadd, #cook-shopping > .shopout,
+  #cook-shopping > .shopgroup, #cook-shopping > .aislehead { grid-column: 1 / -1; }
   #cook-shopping > button.wide { justify-self: start; width: auto; padding-inline: 28px; }
   #cook-shopping > .shopfoot { text-align: left; }
 }
