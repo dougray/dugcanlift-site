@@ -4,7 +4,24 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v75';
+const CACHE = 'lift-v76';
+
+// Street maps (map/, dugcanlift-kit's map files). Two caches here are not the
+// shell's, and an app update must leave both alone:
+//
+//  - 'lift-map-tiles' holds the streets a person downloaded. This file never
+//    writes it, and the tiles cannot be fetched again without the person asking.
+//  - the map-owned asset cache holds what is large and optional: the 1 MB
+//    engine and Noto Sans's glyph ranges (map/maplibre-gl.js, map/fonts/*.pbf).
+//    They are not in SHELL, where one 404 would fail the whole install and
+//    every install would pay for them: they are kept the first time a map
+//    asks, and survive shell bumps. The cache is named for the first 8 hex of
+//    the engine's sha256 (VENDOR.md), so a new engine starts a new cache and
+//    the old one is pruned (cachesToDelete). map.test.mjs pins the name.
+//
+// Cache Storage is per origin, and www.dugcanlift.com serves /coach/ too, so an
+// update deletes only this app's own old shells: nothing that is not lift-.
+const MAP_ASSETS = 'lift-map-assets-45a9b07a';
 
 // The photo reader (Tesseract.js, its WebAssembly cores and the English data,
 // vendored from the kit into /lift/ocr/) is not in the install bundle: most
@@ -68,6 +85,12 @@ const SHELL = [
   '/lift/ocr/photo-text.js',
   '/lift/splits.json',
   '/lift/jsqr.js',
+  '/lift/map/map.js',
+  '/lift/map/maplibre-gl.css',
+  '/lift/map/style-light.json',
+  '/lift/map/style-dark.json',
+  '/lift/map/LICENSE-maplibre.txt',
+  '/lift/map/fonts/OFL.txt',
   '/lift/watch-scan.js',
   '/lift/exercises.json',
   '/lift/manifest.webmanifest',
@@ -83,8 +106,10 @@ self.addEventListener('install', (event) => {
   );
 });
 
-/* The caches an update deletes: LIFT's own old shells, a photo reader's
- * cache that is not the current one, and nothing else.
+/* The caches an update deletes: LIFT's own old shells, a photo reader's or
+ * map engine's asset cache that is not the current one, and nothing else.
+ * Never the downloaded tiles ('lift-map-tiles'), which cannot be fetched again
+ * without the person asking.
  * Cache Storage is per origin, and www.dugcanlift.com serves Coach at /coach/
  * as well as LIFT at /lift/, so Coach web's caches live beside LIFT's. This
  * once deleted every cache that was not the current shell, Coach's included,
@@ -92,8 +117,8 @@ self.addEventListener('install', (event) => {
  * Coach's service worker keeps the same rule for LIFT's. */
 function cachesToDelete(keys, current) {
   return keys.filter((k) => {
-    if (k === current || k === OCR_ASSETS) return false;
-    return /^lift-v\d+$/.test(k) || k.startsWith('lift-ocr-assets-');
+    if (k === current || k === OCR_ASSETS || k === MAP_ASSETS) return false;
+    return /^lift-v\d+$/.test(k) || k.startsWith('lift-ocr-assets-') || k.startsWith('lift-map-assets-');
   });
 }
 
@@ -134,6 +159,21 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       }))
+    );
+    return;
+  }
+
+  // The engine and the glyph ranges: kept on first use, in the map-owned cache,
+  // and a miss while offline is a 404, never the shell page (a script or a
+  // font answered with HTML is worse than no answer).
+  if (url.pathname.startsWith('/lift/map/') && !SHELL.includes(url.pathname)) {
+    event.respondWith(
+      caches.open(MAP_ASSETS)
+        .then((cache) => cache.match(event.request).then((hit) => hit || fetch(event.request).then((response) => {
+          if (response.ok) cache.put(event.request, response.clone());
+          return response;
+        })))
+        .catch(() => new Response('', { status: 404 }))
     );
     return;
   }
