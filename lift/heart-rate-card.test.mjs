@@ -521,5 +521,8 @@ test('the page loads heart-rate.js before app.js, and the service worker caches 
   assert.ok(hrAt < html.indexOf('<script src="app.js"></script>'));
   const sw = readFileSync('lift/sw.js', 'utf8');
   assert.ok(sw.includes("'/lift/heart-rate.js'"));
-  assert.match(sw, /const CACHE = 'lift-v66';/);
+  // Above lift-v75, the last shell without heart-rate.js, so browsers fetch it.
+  // Not pinned to one number: other changes bump CACHE too.
+  const shell = Number((sw.match(/const CACHE = 'lift-v(\d+)';/) || [])[1]);
+  assert.ok(shell > 75, `CACHE is lift-v${shell}`);
 });

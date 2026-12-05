@@ -216,7 +216,7 @@ label {
   margin: 14px 0 6px;
 }
 
-input[type=text], input[type=number], select {
+input[type=text], input[type=number], input[type=search], select {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
@@ -231,6 +231,10 @@ input[type=text], input[type=number], select {
 /* The client pickers were the only controls left rendering as bare browser
    chrome -- white box, black text -- in an otherwise dark app. `appearance:
    none` takes the native arrow with it, so one is drawn back on. */
+/* Safari draws a search field as its own rounded control unless told not to. */
+input[type=search] { -webkit-appearance: none; appearance: none; }
+#recipe-search-wrap { margin: 12px 0 4px; }
+
 select {
   appearance: none;
   -webkit-appearance: none;
@@ -280,6 +284,11 @@ button:disabled { opacity: 0.4; }
 .planrow > button { flex: 0 0 auto; }
 .planmeal { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 12rem; }
 .planmeal > button { flex: 0 0 auto; }
+/* A planned day's totals: two secondary lines under the heading. They wrap
+   at a space and never clip, so no number is ever cut off. */
+.plantotals { margin: 2px 0 6px; }
+.plantotals .muted { margin: 2px 0; white-space: normal; overflow: visible; }
+.plantotals .muted > span { white-space: nowrap; }
 
 .chips {
   display: flex;
@@ -300,6 +309,17 @@ button:disabled { opacity: 0.4; }
 }
 
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* Cook's five sections. At an iPhone's 375px they fit on one line only with a
+ * little less padding; narrower than that they wrap onto a second line rather
+ * than hide Dough off the edge of a scrolling row. */
+#cook-sections { flex-wrap: wrap; }
+/* Five pizza sizes wrap too: a size scrolled out of sight is one nobody picks. */
+#dough-diameter { flex-wrap: wrap; }
+@media (max-width: 420px) {
+  #cook-sections { gap: 6px; }
+  #cook-sections .chip { padding-left: 10px; padding-right: 10px; }
+}
 
 /* Below the split view this is a phone in a hand between clients, so chips
  * and the Both/L/R segments get the 44px platform minimum. The pill keeps its
@@ -609,6 +629,18 @@ canvas.route {
   box-shadow: inset 0 0 0 1px var(--rule);
   margin: 4px 0 10px;
 }
+.routemap { margin: 4px 0 10px; border-radius: 12px; }
+.routemap canvas.route { margin: 0; }
+.routemap .liftmap { box-shadow: inset 0 0 0 1px var(--rule); }
+.streets-offer:empty { display: none; }
+.streets-sheet { margin: 8px 0 0; }
+.streets-sheet progress { width: 100%; display: block; margin: 6px 0 12px; accent-color: var(--accent); }
+.maps-row { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.maps-row:last-of-type { border-bottom: 0; }
+.maps-row .row { margin-top: 8px; }
+.licenses summary { cursor: pointer; margin-top: 8px; }
+.dough-percents summary { cursor: pointer; margin-top: 16px; font-weight: 600; }
+#dough-summary { margin: 0 0 8px; font-weight: 600; }
 .routeline { display: flex; gap: 8px; font-weight: 700; margin-bottom: 8px; }
 .routeline .muted { margin: 0; font-weight: 600; }
 .stats {
@@ -652,7 +684,7 @@ canvas.route {
 
   /* Forms and pickers are read top to bottom; past this they are all line. */
   #recipe-form, #workout-form, #exercise-picker, #picker, #session-picker,
-  #send-one, #rp-panel, #bm-panel, #rl-error, #incoming { max-width: 760px; }
+  #send-one, #shop-add-one, #rp-panel, #bm-panel, #rl-error, #incoming { max-width: 760px; }
 }
 
 @container (min-width: 640px) {
@@ -707,13 +739,10 @@ canvas.route {
   #recipe-list > p, #workout-list > p { grid-column: 1 / -1; }
   #recipe-list > .card { cursor: pointer; }
 
-  #cook-shopping {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-    max-width: 1000px;
-  }
-  #cook-shopping > p { grid-column: 1 / -1; }
+  /* A list is read top to bottom, ticked as it goes: one column, held to a
+     readable width rather than spread into a grid. */
+  #cook-shopping { max-width: 760px; }
+  #shop-client { max-width: 420px; }
 }
 
 /* The week as a week: seven columns once each day gets ~135px. Below that it
@@ -728,6 +757,9 @@ canvas.route {
   #plan-days .planrow { flex-direction: column; align-items: flex-start; gap: 6px; }
   #plan-days .planrow > span:first-child { flex: none; }
   #plan-days .planmeal { flex: none; gap: 6px; }
+  /* A seventh of the page is narrower than "Protein 146 of 180 g": let the
+     parts wrap at any space there rather than run out of the card. */
+  #plan-days .plantotals .muted > span { white-space: normal; }
   #tplan-days .statline { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 
@@ -855,6 +887,53 @@ canvas.route {
 .roadpicktext { flex: 1; }
 .roadpicktext .muted { font-size: 14px; }
 
+/* The shopping list. A line is its tick and text, as a road pick is, with
+ * Note and (for a line the coach added) Remove beside it, wrapping under it
+ * on a narrow screen. */
+.shopadd { margin-top: 0; align-items: center; }
+.shopadd > input { flex: 1 1 auto; min-width: 0; }
+.shopadd > button { flex: 0 0 auto; }
+#shop-list:empty { display: none; }
+#shop-list > .muted { margin: 0; }
+.shoprow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.shoprow:first-child { border-top: none; padding-top: 0; }
+.shopline {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+  text-transform: none;
+}
+.shopline input[type=checkbox] {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.shoptext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shoptext .muted { font-size: 14px; margin: 2px 0 0; }
+.shoprow.ticked .shopname { text-decoration: line-through; color: var(--muted); }
+.shopactions { display: flex; gap: 8px; flex: 0 0 auto; margin-left: 34px; }
+/* Under the line, lined up with its text rather than its tick. */
+.shoprow input.shopnotefield { flex: 0 0 calc(100% - 34px); width: calc(100% - 34px); margin-left: 34px; }
+@media (min-width: 520px) {
+  .shopactions { margin-left: 0; }
+}
+
 /* Booked -- what the coach sent, beside what the client logged.
  *
  * No colour anywhere in here, and no emphasis on an absence: a day nobody
@@ -910,4 +989,8 @@ canvas.route {
   #printout .print-exercise { margin-top: 2pt; padding-left: 12pt; }
   #printout .print-note { font-size: 10pt; color: #555; padding-left: 24pt; }
   #printout .print-day, #printout .print-workout { break-after: avoid; }
+  /* A recipe or a dough: its Share text as it is, one line a line, wrapped
+   * rather than cut off at the margin, and running onto the next page. */
+  #printout .print-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: inherit; font-size: 11pt; line-height: 1.35; }
 }

@@ -1,0 +1,1264 @@
+{
+  "about": "Lighter weeks (deloads): the cases every build's DeloadRule is checked against (Swift and Kotlin kits, LIFT web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md, rule 2, never regenerated from code. suggestion: each lift's sessions newest first. Eligible: at least 4 sessions and one in the 14 days ending today (today and the 13 before). Stalled: the best of the newest 3 is not above the best of every session before them, both rounded to 0.01 half away from zero first. Suggest when at least 2 eligible lifts are stalled and stalled x 2 is at least the eligible count, today is not before snoozedUntil, and today is at least 28 days after lastDeloadEnd (27 is too soon; a lighter week ending after today is too soon). expect is null for no suggestion. weight: floor(top x 9 / 10 / step) x step, null unless above 0 and below top. sets: half the straight sets, rounded up. line: the next-weight line during a lighter week, numbers trimmed.",
+  "suggestion": [
+    {
+      "id": "no-stall",
+      "why": "Both lifts beat 100 in their newest 3 (105). Nothing stalled.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "Bench Press (Barbell)",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        },
+        {
+          "name": "Barbell Squat",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "one-stalled-lift",
+      "why": "One of two eligible lifts stalled: at least 2 are needed.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "Bench Press (Barbell)",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Barbell Squat",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "two-of-four",
+      "why": "Two of four eligible lifts stalled: 2 and half of 4. Names in the order given.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "Bench Press (Barbell)",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Barbell Deadlift",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        },
+        {
+          "name": "Barbell Squat",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Pullups",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "Bench Press (Barbell)",
+          "Barbell Squat"
+        ],
+        "lines": [
+          "Bench Press (Barbell) and Barbell Squat haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "two-of-five-is-under-half",
+      "why": "Two of five stalled: 2 x 2 = 4 is under 5.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        },
+        {
+          "name": "E",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 105
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 101
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "three-sessions-is-not-eligible",
+      "why": "B has only 3 sessions, so it is not eligible and not counted: one stalled lift of one eligible.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 90
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 95
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "a-lift-idle-15-days",
+      "why": "B's newest session is Nov 25, 15 days before Dec 10: outside the 14 days ending today, so not eligible. One stalled lift of one eligible.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-11-25",
+              "bestE1RM": 98
+            },
+            {
+              "dayKey": "2026-11-21",
+              "bestE1RM": 99
+            },
+            {
+              "dayKey": "2026-11-17",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-13",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "a-session-14-days-ago-is-outside",
+      "why": "The 14 days ending Dec 10 are Nov 27 to Dec 10. B's newest is Nov 26, 14 days back: not eligible.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-11-26",
+              "bestE1RM": 98
+            },
+            {
+              "dayKey": "2026-11-22",
+              "bestE1RM": 99
+            },
+            {
+              "dayKey": "2026-11-18",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-14",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "a-session-13-days-ago-is-inside",
+      "why": "B's newest is Nov 27, 13 days back: inside the 14 days, so eligible and stalled. Two of two.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 98
+            },
+            {
+              "dayKey": "2026-11-23",
+              "bestE1RM": 99
+            },
+            {
+              "dayKey": "2026-11-19",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-15",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "A",
+          "B"
+        ],
+        "lines": [
+          "A and B haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "snoozed",
+      "why": "Snoozed until Dec 11; today Dec 10 is before it.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": "2026-12-11",
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "snooze-ends-today",
+      "why": "Snoozed until Dec 10; today is not before it.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": "2026-12-10",
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "A",
+          "B"
+        ],
+        "lines": [
+          "A and B haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "a-lighter-week-ended-27-days-ago",
+      "why": "Ended Nov 13, 27 days before Dec 10: under the 28-day gap.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": "2026-11-13",
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "a-lighter-week-ended-28-days-ago",
+      "why": "Ended Nov 12, 28 days before Dec 10: the gap is met (gapDays 28).",
+      "today": "2026-12-10",
+      "lastDeloadEnd": "2026-11-12",
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "A",
+          "B"
+        ],
+        "lines": [
+          "A and B haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "a-lighter-week-in-progress",
+      "why": "It ends Dec 12, after today: no suggestion during one.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": "2026-12-12",
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "three-names",
+      "why": "Three of three stalled.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "Bench Press (Barbell)",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Barbell Squat",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Barbell Deadlift",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "Bench Press (Barbell)",
+          "Barbell Squat",
+          "Barbell Deadlift"
+        ],
+        "lines": [
+          "Bench Press (Barbell), Barbell Squat and Barbell Deadlift haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "four-names",
+      "why": "Four of four stalled: two names and 2 more.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "Bench Press (Barbell)",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Barbell Squat",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Barbell Deadlift",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Pullups",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "Bench Press (Barbell)",
+          "Barbell Squat",
+          "Barbell Deadlift",
+          "Pullups"
+        ],
+        "lines": [
+          "Bench Press (Barbell), Barbell Squat and 2 more haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "ties-at-0.01",
+      "why": "Compared at 0.01, each rounded half away from zero first. A: newest best 100.004 reads 100.00, the same as 100: stalled. C: 100.01 is above 100.00: not stalled. B stalled plainly. Two of three.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 100.004
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 98
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 100.01
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 98
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "A",
+          "B"
+        ],
+        "lines": [
+          "A and B haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    },
+    {
+      "id": "the-best-before-is-every-earlier-session",
+      "why": "The newest 3 (110, 112, 111) beat Nov 27's 100 but not Nov 15's 115, the best before them: stalled. Two of two.",
+      "today": "2026-12-10",
+      "lastDeloadEnd": null,
+      "snoozedUntil": null,
+      "lifts": [
+        {
+          "name": "A",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 110
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 112
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 111
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100
+            },
+            {
+              "dayKey": "2026-11-15",
+              "bestE1RM": 115
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "sessions": [
+            {
+              "dayKey": "2026-12-09",
+              "bestE1RM": 98.0
+            },
+            {
+              "dayKey": "2026-12-05",
+              "bestE1RM": 99.0
+            },
+            {
+              "dayKey": "2026-12-01",
+              "bestE1RM": 100.0
+            },
+            {
+              "dayKey": "2026-11-27",
+              "bestE1RM": 100.0
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "stalled": [
+          "A",
+          "B"
+        ],
+        "lines": [
+          "A and B haven't beaten their best in 3 sessions.",
+          "A lighter week is about 10% less weight and half the sets, for 7 days."
+        ]
+      }
+    }
+  ],
+  "weight": [
+    {
+      "id": "185-by-5",
+      "top": 185,
+      "step": 5,
+      "why": "185 x 9 / 10 = 166.5; / 5 = 33.3, floor 33; x 5 = 165.",
+      "expect": 165
+    },
+    {
+      "id": "100-by-2.5",
+      "top": 100,
+      "step": 2.5,
+      "why": "90 / 2.5 = 36: 90.",
+      "expect": 90
+    },
+    {
+      "id": "10-by-5",
+      "top": 10,
+      "step": 5,
+      "why": "9 / 5 = 1.8, floor 1: 5, above 0 and below 10. The spec's list says none, but its own formula gives 5; the formula wins.",
+      "expect": 5
+    },
+    {
+      "id": "5-by-5-is-none",
+      "top": 5,
+      "step": 5,
+      "why": "4.5 / 5 = 0.9, floor 0: 0, not above 0.",
+      "expect": null
+    },
+    {
+      "id": "2.5-by-2.5-is-none",
+      "top": 2.5,
+      "step": 2.5,
+      "why": "2.25 / 2.5 = 0.9, floor 0: none.",
+      "expect": null
+    },
+    {
+      "id": "47.5-by-2.5",
+      "top": 47.5,
+      "step": 2.5,
+      "why": "47.5 x 9 / 10 = 42.75; / 2.5 = 17.1, floor 17: 42.5.",
+      "expect": 42.5
+    },
+    {
+      "id": "zero-is-none",
+      "top": 0,
+      "step": 5,
+      "why": "Nothing to take 10% from.",
+      "expect": null
+    }
+  ],
+  "sets": [
+    {
+      "straight": 1,
+      "expect": 1
+    },
+    {
+      "straight": 2,
+      "expect": 1
+    },
+    {
+      "straight": 3,
+      "expect": 2
+    },
+    {
+      "straight": 4,
+      "expect": 2
+    },
+    {
+      "straight": 5,
+      "expect": 3
+    },
+    {
+      "straight": 6,
+      "expect": 3
+    }
+  ],
+  "line": [
+    {
+      "weight": 165,
+      "from": 185,
+      "sets": 2,
+      "reps": 8,
+      "unit": "lb",
+      "expect": "Lighter week: 165 lb, 2 sets of 8. About 10% under 185 lb."
+    },
+    {
+      "weight": 90,
+      "from": 100,
+      "sets": 1,
+      "reps": 5,
+      "unit": "kg",
+      "expect": "Lighter week: 90 kg, 1 set of 5. About 10% under 100 kg."
+    },
+    {
+      "weight": 42.5,
+      "from": 47.5,
+      "sets": 3,
+      "reps": 10,
+      "unit": "kg",
+      "expect": "Lighter week: 42.5 kg, 3 sets of 10. About 10% under 47.5 kg."
+    },
+    {
+      "weight": 20,
+      "from": 22.5,
+      "sets": 2,
+      "reps": 1,
+      "unit": "lb",
+      "expect": "Lighter week: 20 lb, 2 sets of 1. About 10% under 22.5 lb."
+    }
+  ]
+}

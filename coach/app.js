@@ -22,6 +22,10 @@ const TRAIN_KEY = { workouts: 'coach.workouts', sessions: 'coach.sessions' };
 // left. Beside the others for the same reason: the backup and the Connect
 // tab's storage note both need every key. See plan-log.js.
 const PLAN_KEY = { sentPlans: 'coach.sentPlans' };
+// What the coach writes on a client's shopping list: items they added, notes,
+// and ticks. Each carries its client, as a planned meal does. See shopping.js.
+const SHOP_KEY = { items: 'coach.shoppingItems', notes: 'coach.shoppingNotes',
+                   ticks: 'coach.shoppingTicks' };
 
 function load(key, fallback) {
   try {
@@ -61,6 +65,19 @@ let settings = load(KEY.settings, { name: '', email: '', unit: null });
  * it records, because the client page reads it and render() can run at module
  * scope before the COOK section is evaluated. */
 let sentPlans = load(PLAN_KEY.sentPlans, []);
+
+/* The shopping list's own rows: items added by hand or from a recipe, notes
+ * on derived lines, and ticks per client. Up here for the reason sentPlans
+ * is: the client removal and the backup read them before COOK is evaluated. */
+let shoppingItems = load(SHOP_KEY.items, []);
+let shoppingNotes = load(SHOP_KEY.notes, []);
+let shoppingTicks = load(SHOP_KEY.ticks, {});
+
+function saveShopping() {
+  save(SHOP_KEY.items, shoppingItems);
+  save(SHOP_KEY.notes, shoppingNotes);
+  save(SHOP_KEY.ticks, shoppingTicks);
+}
 
 const persist = () => save(KEY.clients, clients);
 
@@ -653,9 +670,14 @@ function renderClient() {
  *
  * What the client ran, walked and hiked, from SHARE-FORMAT.md "Outdoor". The
  * reading and formatting rules are route.js. The map is the client's newest
- * route with its first and last 200 m already cut off by their app, drawn on a
- * canvas rather than street tiles -- a map server would otherwise learn where
- * the client runs. */
+ * route with its first and last 200 m already cut off by their app. It is
+ * drawn on a canvas, and over streets once the coach has downloaded the area
+ * (map/map.js, the kit's module). Viewing a map asks for nothing but this
+ * app's own files; the only request to a map server is a download the coach
+ * starts. That download tells the map server the tile coordinates of the area
+ * around the client's route (so, roughly where the client runs) and the
+ * coach's IP address; nothing goes to the developer, and nothing is asked for
+ * while anyone looks at a map. */
 
 const hasOutdoor = (day) => !!(day && day.outdoor && day.outdoor.length);
 
@@ -683,6 +705,261 @@ function drawRoute(canvas, points, aspect) {
   dot(pts[pts.length - 1], 6, accent);
 }
 
+/* ---------------- street maps ----------------
+ *
+ * map/map.js is dugcanlift-kit's module, copied byte for byte and pinned by
+ * map.test.mjs. This is only the wiring: where the route is drawn, the
+ * download offer under it, and the Maps list in Connect. MapLibre itself
+ * (1 MB) is not a script tag: it is loaded the first time a downloaded area
+ * could be shown, and the service worker keeps it, so a coach who never
+ * downloads a map never pays for it. */
+
+const hasStreetMaps = typeof LiftMap !== 'undefined';
+if (hasStreetMaps) {
+  LiftMap.configure({
+    cachePrefix: 'coach-map-',
+    storageKey: 'coach.mapAreas',
+    base: '/coach/map/',
+  });
+}
+
+let mapEnginePromise = null;
+/** Resolves true once window.maplibregl exists, false if it cannot be loaded (offline before first use). */
+function loadMapEngine() {
+  if (window.maplibregl) return Promise.resolve(true);
+  if (!mapEnginePromise) {
+    mapEnginePromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'map/maplibre-gl.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => { script.remove(); mapEnginePromise = null; resolve(false); };
+      document.head.appendChild(script);
+    });
+  }
+  return mapEnginePromise;
+}
+
+/** The route currently on screen, so the next render lets go of its map. */
+let routeView = null;
+
+function clearRouteView() {
+  if (routeView) routeView.stop();
+  routeView = null;
+}
+
+/** The plain line, which is what every route is until its streets are downloaded. */
+function lineInto(container, points) {
+  container.innerHTML = '';
+  const canvas = el('canvas', 'route');
+  container.appendChild(canvas);
+  drawRoute(canvas, points, 2);
+}
+
+function mountRouteMap(holder, points) {
+  if (!hasStreetMaps) { lineInto(holder, points); return; }
+  const dark = () => LiftAppearance.resolved() === 'dark';
+  const handle = LiftMap.mount(holder, points, {
+    aspect: 2,
+    dark: dark(),
+    fallback: (container) => lineInto(container, points),
+  });
+  const view = { handle, stop: null };
+  const wake = () => loadMapEngine().then((ready) => {
+    if (ready && routeView === view) handle.update(points, { dark: dark() });
+  });
+  // A download finishing (here or in another tab) is when a map becomes possible.
+  window.addEventListener('liftmap:changed', wake);
+  view.stop = () => { window.removeEventListener('liftmap:changed', wake); handle.destroy(); };
+  routeView = view;
+  if (LiftMap.areas().length) wake();
+}
+
+/** Downloads on screen or running, by route key: a re-render finds its sheet here instead of wiping it. */
+const streetRuns = new Map();
+
+/**
+ * The download sheet, in place of the button it was opened from. `opts`:
+ * plan, name, note (an extra line), areaId (to pick up an unfinished area),
+ * key (the route, so a re-render can find the sheet again), onDone(area) (a
+ * promise: Update deletes the old area here) and onClose(box). The words are
+ * the kit's (LiftMap.copy). The run outlives its box: when the page is drawn
+ * again, `resumeStreetsSheet` puts the same sheet, with its progress, in the
+ * new one.
+ */
+function openStreetsSheet(box, opts) {
+  const words = LiftMap.copy;
+  const run = {
+    box, areaId: opts.areaId || null, controller: null, state: 'idle',
+    bar: null, done: 0, total: opts.plan.tiles.length,
+  };
+  if (opts.key) streetRuns.set(opts.key, run);
+  box.dataset.sheet = '1';
+
+  const close = () => {
+    if (opts.key && streetRuns.get(opts.key) === run) streetRuns.delete(opts.key);
+    const where = run.box;
+    delete where.dataset.sheet;
+    where.innerHTML = '';
+    opts.onClose(where);
+  };
+
+  const frame = () => {
+    run.box.innerHTML = '';
+    run.bar = null;
+    const card = el('div', 'card streets-sheet');
+    card.appendChild(el('strong', 'cardtitle', words.title));
+    card.appendChild(el('p', null, opts.name));
+    run.box.appendChild(card);
+    return card;
+  };
+  const buttons = (card, ...pairs) => {
+    const row = el('div', 'row');
+    pairs.forEach(([label, cls, fn]) => {
+      const b = el('button', cls, label);
+      b.onclick = fn;
+      row.appendChild(b);
+    });
+    card.appendChild(row);
+  };
+
+  run.paint = () => {
+    const card = frame();
+    if (run.state === 'busy') {
+      card.appendChild(el('p', null, words.downloading));
+      run.bar = el('progress');
+      run.bar.max = run.total || 1;
+      run.bar.value = run.done;
+      card.appendChild(run.bar);
+      buttons(card, [words.cancel, 'ghost', () => run.controller.abort()]);
+    } else if (run.state === 'failed') {
+      card.appendChild(el('p', null, words.failure));
+      buttons(card, [words.tryAgain, null, start], [words.cancel, 'ghost', close]);
+    } else {
+      card.appendChild(el('p', null, LiftMap.sizeText(opts.plan.estimatedBytes)));
+      card.appendChild(el('p', 'muted small', words.source));
+      card.appendChild(el('p', 'muted small', words.serverLearns));
+      if (opts.note) card.appendChild(el('p', 'muted small', opts.note));
+      buttons(card, [words.download, null, start], [words.cancel, 'ghost', close]);
+    }
+  };
+
+  function start() {
+    run.controller = new AbortController();
+    run.state = 'busy';
+    run.done = 0;
+    run.total = opts.plan.tiles.length;
+    run.paint();
+    const progress = (done, total) => {
+      run.done = done;
+      run.total = total || 1;
+      if (run.bar) { run.bar.max = run.total; run.bar.value = done; }
+    };
+    const signal = run.controller.signal;
+    const job = run.areaId
+      ? LiftMap.resume(run.areaId, opts.plan, progress, { signal })
+      : LiftMap.download(opts.plan, opts.name, progress, { signal });
+    job
+      .then((area) => (opts.onDone ? opts.onDone(area) : null))
+      .then(close, (e) => {
+        if (e && e.code === 'cancelled') { close(); return; }
+        if (e && e.areaId) run.areaId = e.areaId;
+        run.state = 'failed';
+        run.paint();
+      });
+  }
+
+  run.paint();
+}
+
+/** Puts a running or failed sheet back after the page was drawn again; false when there is none. */
+function resumeStreetsSheet(key, box) {
+  const run = streetRuns.get(key);
+  if (!run) return false;
+  run.box = box;
+  box.dataset.sheet = '1';
+  run.paint();
+  return true;
+}
+
+/** Under the route: the offer to download its streets, until they are downloaded. */
+function renderStreetsOffer(box, client, points) {
+  box.innerHTML = '';
+  if (!hasStreetMaps) return;
+  const bounds = points.length >= 2 ? LiftMap.around(points) : null;
+  const key = bounds
+    ? `${client.id}|${[bounds.south, bounds.west, bounds.north, bounds.east].map((n) => n.toFixed(5)).join(',')}`
+    : null;
+  const choice = CoachStreetOffer.decide({
+    pointCount: bounds ? points.length : 0,
+    covered: !!bounds && LiftMap.covers(bounds),
+    running: !!key && !!streetRuns.get(key),
+  });
+  if (choice === 'sheet') { resumeStreetsSheet(key, box); return; }
+  if (choice !== 'button') return;
+  const button = el('button', 'ghost wide', LiftMap.copy.forThisRoute);
+  button.onclick = () => openStreetsSheet(box, {
+    plan: LiftMap.planForRoute(bounds),
+    name: `${client.name}'s route`,
+    note: "This asks for the area around your client's route.",
+    key,
+    onClose: (where) => renderStreetsOffer(where, client, points),
+  });
+  box.appendChild(button);
+}
+
+/** Connect → Maps: what is downloaded, Update, Delete, and an unfinished one's Try again. */
+function renderMaps() {
+  const panel = $('#maps-panel');
+  if (!hasStreetMaps) { panel.classList.add('hidden'); return; }
+  const list = $('#maps-list');
+  if (list.querySelector('[data-sheet]')) return; // a download is on screen; it redraws when it ends
+  const words = LiftMap.copy;
+  list.innerHTML = '';
+  $('#maps-footer').textContent = words.mapsFooter;
+
+  const row = (area, detail, actions) => {
+    const box = el('div', 'maps-row');
+    box.appendChild(el('strong', null, area.name));
+    box.appendChild(el('div', 'muted small', detail));
+    const bar = el('div', 'row');
+    actions(bar, box);
+    box.appendChild(bar);
+    list.appendChild(box);
+  };
+  const act = (bar, label, cls, fn) => {
+    const b = el('button', cls, label);
+    b.onclick = fn;
+    bar.appendChild(b);
+  };
+  const remove = (area) => {
+    if (!confirm(`${words.deleteTitle(area.name)}\n\n${words.deleteMessage}`)) return;
+    LiftMap.deleteArea(area.id).then(renderMaps, renderMaps);
+  };
+  // A sheet takes the row's place; the sheet's own close redraws the list.
+  const sheet = (area, extra) => {
+    list.innerHTML = '';
+    const box = el('div');
+    list.appendChild(box);
+    openStreetsSheet(box, Object.assign({
+      plan: LiftMap.replan(area), name: area.name, onClose: renderMaps,
+    }, extra));
+  };
+
+  const finished = LiftMap.areas();
+  finished.forEach((area) => row(area, LiftMap.detailLine(area), (bar) => {
+    act(bar, words.update, 'ghost', () => sheet(area, { onDone: () => LiftMap.deleteArea(area.id) }));
+    act(bar, words.delete, 'ghost', () => remove(area));
+  }));
+  LiftMap.unfinishedAreas().forEach((area) => row(area, words.notFinished, (bar) => {
+    act(bar, words.tryAgain, 'ghost', () => sheet(area, { areaId: area.id }));
+    act(bar, words.delete, 'ghost', () => remove(area));
+  }));
+  if (!finished.length && !LiftMap.unfinishedAreas().length) {
+    list.appendChild(el('p', 'muted', words.noStreets));
+  }
+}
+if (hasStreetMaps) window.addEventListener('liftmap:changed', renderMaps);
+
 function outdoorStats(parent, stats) {
   const grid = el('div', 'stats');
   stats.forEach(([label, value]) => {
@@ -696,6 +973,7 @@ function outdoorStats(parent, stats) {
 
 function renderOutdoor(client, unit) {
   const node = $('#client-outdoor');
+  clearRouteView();
   node.innerHTML = '';
   const du = CoachRoute.distanceUnit(unit);
   const recent = dayKeys(client).filter((k) => hasOutdoor(client.days[k])).reverse();
@@ -713,8 +991,8 @@ function renderOutdoor(client, unit) {
   if (route) {
     const card = el('div', 'card');
     card.appendChild(el('strong', 'cardtitle', 'Last route'));
-    const canvas = el('canvas', 'route');
-    card.appendChild(canvas);
+    const holder = el('div', 'routemap');
+    card.appendChild(holder);
     const line = el('div', 'routeline');
     line.appendChild(el('span', null, CoachRoute.typeLabel(route.type)));
     line.appendChild(el('span', 'muted', new Date(route.startedAt).toLocaleDateString(undefined,
@@ -726,11 +1004,14 @@ function renderOutdoor(client, unit) {
       ['Pace', CoachRoute.activityPace(route.distanceM, route.durationSec, du) || '—'],
     ]);
     card.appendChild(el('p', 'muted small', 'The first and last 200 m are left off by the client\'s app.'));
+    const offer = el('div', 'streets-offer');
+    card.appendChild(offer);
+    renderStreetsOffer(offer, client, route.points);
     node.appendChild(card);
     // Drawn once every outdoor card is in: on a wide screen the cards share a
     // grid, and the route card is only full width until its neighbours arrive.
     // Measured any earlier, the map is drawn for a card twice its final width.
-    drawRouteAfter = () => drawRoute(canvas, route.points, 2);
+    drawRouteAfter = () => mountRouteMap(holder, route.points);
   }
 
   if (bests) {
@@ -1454,6 +1735,7 @@ function inviteText() {
 }
 
 function renderConnect() {
+  renderMaps();
   $('#coach-name').value = settings.name;
   $('#coach-email').value = settings.email;
   $('#invite-text').textContent = inviteText();
@@ -1469,7 +1751,8 @@ function renderConnect() {
     } catch (e) { return []; }
   };
   const keys = [KEY.clients, COOK_KEY.recipes, COOK_KEY.plans, COOK_KEY.roadPicks,
-    TRAIN_KEY.workouts, TRAIN_KEY.sessions, PLAN_KEY.sentPlans];
+    TRAIN_KEY.workouts, TRAIN_KEY.sessions, PLAN_KEY.sentPlans,
+    SHOP_KEY.items, SHOP_KEY.notes];
   const bytes = keys.reduce(
     (total, key) => total + new Blob([localStorage.getItem(key) || '']).size, 0);
   const recipeCount = stored(COOK_KEY.recipes).length;
@@ -1584,6 +1867,13 @@ function saveBackup() {
   const payload = { v: 2, clients, settings, recipes, plans, workouts, sessions,
     roadPicks };
   if (sentPlans.length) payload.sentPlans = sentPlans;
+  // The shopping list's added items and notes, each with its client, left
+  // out when there are none. Ticks are not written: they mark one week's
+  // shop (BACKUP-FORMAT.md).
+  const items = CoachShopping.backupItems(shoppingItems);
+  const notes = CoachShopping.backupNotes(shoppingNotes);
+  if (items) payload.shoppingItems = items;
+  if (notes) payload.shoppingNotes = notes;
   const blob = new Blob([JSON.stringify(payload, null, 1)],
     { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -1646,6 +1936,24 @@ function restoreLibrary(parsed) {
   sentPlans = sent.rows;
   if (sent.added) added.push(`${sent.added} sent plan${sent.added === 1 ? '' : 's'}`);
   save(PLAN_KEY.sentPlans, sentPlans);
+
+  // Shopping items merge by id and notes on (key, clientId), this device's
+  // copy winning both ways, and an older file never deletes either. Then
+  // anything whose client is not on this device goes, with its ticks.
+  const items = CoachShopping.mergeItems(shoppingItems, parsed.shoppingItems, Date.now());
+  const notes = CoachShopping.mergeNotes(shoppingNotes, parsed.shoppingNotes);
+  const swept = CoachShopping.sweep(items.rows, notes.rows, shoppingTicks,
+    clients.map((c) => c.id));
+  // Counted after the sweep, so a row made for a client who is not here is
+  // not reported as restored.
+  const newItems = swept.items.filter((i) => !shoppingItems.includes(i)).length;
+  const newNotes = swept.notes.filter((n) => !shoppingNotes.includes(n)).length;
+  shoppingItems = swept.items;
+  shoppingNotes = swept.notes;
+  shoppingTicks = swept.ticks;
+  saveShopping();
+  if (newItems) added.push(`${newItems} shopping item${newItems === 1 ? '' : 's'}`);
+  if (newNotes) added.push(`${newNotes} shopping note${newNotes === 1 ? '' : 's'}`);
 
   save(COOK_KEY.recipes, recipes);
   save(COOK_KEY.plans, plans);
@@ -1827,7 +2135,8 @@ $('#empty-demo').onclick = () => {
 $('#client-remove').onclick = () => {
   const client = currentClient();
   if (!client) return;
-  const stores = { clients, plans, sessions, roadPicks, sentPlans };
+  const stores = { clients, plans, sessions, roadPicks, sentPlans,
+    shoppingItems, shoppingNotes, shoppingTicks };
   const impact = CoachClientRemoval.impact(client.id, stores);
   if (!impact) return;
   if (!confirm(CoachClientRemoval.confirmationPrompt(impact))) return;
@@ -1838,7 +2147,11 @@ $('#client-remove').onclick = () => {
   sessions = after.sessions;
   roadPicks = after.roadPicks;
   sentPlans = after.sentPlans;
+  shoppingItems = after.shoppingItems;
+  shoppingNotes = after.shoppingNotes;
+  shoppingTicks = after.shoppingTicks;
   persist();
+  saveShopping();
   save(COOK_KEY.plans, plans);
   save(TRAIN_KEY.sessions, sessions);
   save(COOK_KEY.roadPicks, roadPicks);
@@ -2323,10 +2636,11 @@ function renderRecipeWeightEach() {
 function renderCook() {
   chipRow($('#cook-sections'),
     [{ label: 'Recipes', v: 'recipes' }, { label: 'Plan', v: 'plan' },
-     { label: 'Shopping', v: 'shopping' }, { label: 'Road', v: 'road' }],
+     { label: 'Shopping', v: 'shopping' }, { label: 'Road', v: 'road' },
+     { label: 'Dough', v: 'dough' }],
     (i) => i.v === cookSection,
     (i) => {
-      cookSection = i.v;
+      setCookSection(i.v);
       $('#recipe-form').classList.add('hidden');
       recipeImport = null;
       renderCook();
@@ -2336,11 +2650,20 @@ function renderCook() {
   $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan');
   $('#cook-shopping').classList.toggle('hidden', cookSection !== 'shopping');
   $('#cook-road').classList.toggle('hidden', cookSection !== 'road');
+  $('#cook-dough').classList.toggle('hidden', cookSection !== 'dough');
 
   if (cookSection === 'recipes') renderCookRecipes();
   if (cookSection === 'plan') renderCookPlan();
   if (cookSection === 'shopping') renderCookShopping();
   if (cookSection === 'road') renderCookRoad();
+  if (cookSection === 'dough') renderCookDough();
+}
+
+/* The recipe search is a filter for the moment, not a setting: nothing is
+ * stored, and moving to another section clears it. */
+function setCookSection(v) {
+  if (v !== cookSection) $('#recipe-search').value = '';
+  cookSection = v;
 }
 
 /* A chip is a button whose selected state is drawn in colour. Colour is not
@@ -2369,6 +2692,7 @@ function cookEl(tag, cls, text) {
 function renderCookRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
+  $('#recipe-search-wrap').classList.toggle('hidden', !recipes.length);
 
   if (!recipes.length) {
     list.appendChild(cookEl('p', 'muted',
@@ -2377,7 +2701,14 @@ function renderCookRecipes() {
     return;
   }
 
-  [...recipes].sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+  const query = $('#recipe-search').value;
+  const shown = recipes.filter((r) => CoachDough.recipeMatches(r, query));
+  if (!shown.length) {
+    list.appendChild(cookEl('p', 'muted', `No recipe matches "${query.trim()}".`));
+    return;
+  }
+
+  shown.sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, r.name));
     card.appendChild(cookEl('p', 'muted', servingsLabel(r.servings)));
@@ -2413,9 +2744,63 @@ function renderCookRecipes() {
     };
     card.appendChild(send);
 
+    // The recipe as plain text: the share sheet, or paper. Neither is a send
+    // and neither records anything.
+    const share = cookEl('button', 'chip', 'Share');
+    share.setAttribute('aria-label', `Share ${r.name}`);
+    share.onclick = (event) => {
+      event.stopPropagation();
+      shareText(CoachDough.storedRecipeText(r), share);
+    };
+    card.appendChild(share);
+
+    const print = cookEl('button', 'chip', 'Print');
+    print.setAttribute('aria-label', `Print ${r.name}`);
+    print.onclick = (event) => {
+      event.stopPropagation();
+      printText(r.name, CoachDough.storedRecipeText(r));
+    };
+    card.appendChild(print);
+
+    // The recipe's ingredients onto a client's shopping list. A list is one
+    // client's, so with no clients there is nowhere to put them.
+    const toList = cookEl('button', 'chip', 'Add ingredients to the list');
+    toList.setAttribute('aria-label', `Add ingredients of ${r.name} to the list`);
+    toList.disabled = !clients.length || !(r.ingredients || []).length;
+    toList.onclick = (event) => {
+      event.stopPropagation();
+      openAddIngredients(r, toList);
+    };
+    card.appendChild(toList);
+    if (!clients.length) card.appendChild(cookEl('p', 'muted small', 'Add a client first.'));
+
     card.onclick = () => openRecipeForm(r.id);
     list.appendChild(card);
   });
+}
+
+$('#recipe-search').oninput = () => renderCookRecipes();
+
+/* Plain text out through the system share sheet, or onto the clipboard where
+ * a browser has no share sheet, saying "Copied" on the button that asked.
+ * Cancelling the sheet is not a failure and copies nothing. */
+async function shareText(text, button) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    const label = button.textContent;
+    button.textContent = 'Copied';
+    setTimeout(() => { button.textContent = label; }, 1500);
+  } catch (e) {
+    alert('Copying was blocked by the browser.');
+  }
 }
 
 const RECIPE_DETAIL_INPUTS = { saturatedFatG: '#r-sat', sugarG: '#r-sugar', sodiumMg: '#r-sodium' };
@@ -2601,6 +2986,165 @@ function addLibraryRecipe(body) {
   return recipe;
 }
 
+/* ---------------- COOK: Dough ----------------
+ *
+ * A calculator over dough.js. Its state is in memory only, starting from
+ * Neapolitan's defaults each time the page loads, and nothing reaches the
+ * library until Save as recipe. The piece weight is held in grams and shown in
+ * the coach's recipe weight unit, the same preference the recipe editor's
+ * weight uses, so switching the unit converts and never relabels. */
+let dough = CoachDough.defaultInput();
+
+const doughUnit = () => recipeWeightUnit().abbreviation;
+const DOUGH_PERCENT_FIELD = (key) => `#dough-p-${key}`;
+
+function fillSelect(select, items, value) {
+  if (!select.options.length) {
+    items.forEach((item) => {
+      const o = document.createElement('option');
+      o.value = item.id;
+      o.textContent = item.name;
+      select.appendChild(o);
+    });
+  }
+  select.value = value;
+}
+
+/* Every control from the state. Called when the section opens and after a
+ * pick that changes more than one field, never while a field is being typed
+ * in, so a half-typed number is not rewritten under the cursor. */
+function renderCookDough() {
+  const style = CoachDough.style(dough.style);
+  fillSelect($('#dough-style'), CoachDough.STYLES, dough.style);
+  fillSelect($('#dough-yeast'), CoachDough.YEAST_TYPES, dough.yeastType);
+  fillSelect($('#dough-ferment'), CoachDough.FERMENTATIONS, dough.fermentation);
+  $('#dough-pieces').value = dough.pieces;
+
+  chipRow($('#dough-unit'),
+    Object.values(RECIPE_WEIGHT_UNITS),
+    (u) => u.key === recipeWeightUnit().key,
+    (u) => {
+      settings.recipeWeightUnit = u.key;
+      save(KEY.settings, settings);
+      renderCookDough();
+    });
+  $('#dough-weight-label').textContent = `Piece weight (${doughUnit()})`;
+  $('#dough-weight').value = CoachDough.roundText(
+    doughUnit() === 'oz' ? CoachDough.ouncesFromGrams(dough.pieceGrams) : dough.pieceGrams, 2);
+
+  const percents = CoachDough.effectivePercents(dough);
+  CoachDough.PERCENT_KEYS.forEach((key) => {
+    $(DOUGH_PERCENT_FIELD(key)).value = CoachDough.roundText(percents[key], 4);
+  });
+
+  $('#dough-diameter-wrap').classList.toggle('hidden', !style.pizza);
+  renderDoughDiameters();
+  renderDoughResult();
+}
+
+/* Diameter is an offer, for the three pizza styles: picking one sets the
+ * piece weight to its suggestion, and typing a weight unpicks it. */
+function renderDoughDiameters() {
+  const style = CoachDough.style(dough.style);
+  if (!style.pizza) return;
+  chipRow($('#dough-diameter'),
+    CoachDough.DIAMETERS.map((d) => ({ label: `${d} in`, d })),
+    (i) => i.d === dough.diameter,
+    (i) => {
+      dough.diameter = i.d;
+      dough.pieceGrams = CoachDough.suggestedPieceGrams(style, i.d);
+      renderCookDough();
+    });
+}
+
+function renderDoughResult() {
+  const unit = doughUnit();
+  $('#dough-summary').textContent = CoachDough.summary(dough, unit);
+  $('#dough-amount-head').textContent = unit === 'oz' ? 'Ounces' : 'Grams';
+  const body = $('#dough-table tbody');
+  body.innerHTML = '';
+  CoachDough.rows(dough).forEach((r) => {
+    const tr = document.createElement('tr');
+    tr.appendChild(cookEl('td', null, r.name));
+    tr.appendChild(cookEl('td', null, CoachDough.amountText(r.grams, unit, r.isYeast)));
+    tr.appendChild(cookEl('td', null, CoachDough.percentText(r.percent, r.isYeast)));
+    body.appendChild(tr);
+  });
+  $('#dough-ferment-line').textContent = CoachDough.FERMENTATIONS
+    .find((f) => f.id === dough.fermentation).line;
+}
+
+$('#dough-style').onchange = () => {
+  // A style seeds every percentage and a piece weight; the yeast and the
+  // fermentation the coach chose stay.
+  dough = CoachDough.defaultInput($('#dough-style').value, dough.yeastType, dough.fermentation);
+  renderCookDough();
+};
+
+/* A different yeast or fermentation converts the style's yeast again. Edited
+ * percentages keep the other four as typed. */
+function doughYeastChanged() {
+  dough.yeastType = $('#dough-yeast').value;
+  dough.fermentation = $('#dough-ferment').value;
+  if (dough.percents) {
+    dough.percents.yeast = CoachDough.convertedYeast(dough.style, dough.yeastType, dough.fermentation);
+  }
+  renderCookDough();
+}
+$('#dough-yeast').onchange = doughYeastChanged;
+$('#dough-ferment').onchange = doughYeastChanged;
+
+// Only a whole number from 1 to 24 is taken; anything else waits for the
+// field to settle, then reads back as the last good value.
+$('#dough-pieces').oninput = () => {
+  const n = Number($('#dough-pieces').value);
+  if (!Number.isInteger(n) || n < CoachDough.MIN_PIECES || n > CoachDough.MAX_PIECES) return;
+  dough.pieces = n;
+  renderDoughResult();
+};
+$('#dough-pieces').onchange = () => { $('#dough-pieces').value = dough.pieces; };
+
+$('#dough-weight').oninput = () => {
+  const v = parseFloat($('#dough-weight').value);
+  if (!isFinite(v) || v <= 0) return;
+  dough.pieceGrams = doughUnit() === 'oz' ? CoachDough.gramsFromOunces(v) : v;
+  dough.diameter = null;
+  renderDoughDiameters();
+  renderDoughResult();
+};
+$('#dough-weight').onchange = () => {
+  const v = parseFloat($('#dough-weight').value);
+  if (!isFinite(v) || v <= 0) renderCookDough();
+};
+
+// Any edit takes all five fields as they stand, a blank as 0.
+CoachDough.PERCENT_KEYS.forEach((key) => {
+  $(DOUGH_PERCENT_FIELD(key)).oninput = () => {
+    const fields = {};
+    CoachDough.PERCENT_KEYS.forEach((k) => { fields[k] = $(DOUGH_PERCENT_FIELD(k)).value; });
+    dough.percents = CoachDough.percentsFromFields(fields);
+    renderDoughResult();
+  };
+});
+$('#dough-p-reset').onclick = () => {
+  dough.percents = null;
+  renderCookDough();
+};
+
+$('#dough-share').onclick = () => shareText(CoachDough.text(dough, doughUnit()), $('#dough-share'));
+$('#dough-print').onclick = () =>
+  printText(CoachDough.recipeTitle(dough, doughUnit()), CoachDough.text(dough, doughUnit()));
+
+/* An ordinary recipe, written the way the editor's Save writes one (its lines
+ * through parseIngredient, through addLibraryRecipe), then opened in the
+ * editor so the coach can cost it. */
+$('#dough-save').onclick = () => {
+  const recipe = addLibraryRecipe(CoachDough.recipeBody(dough, doughUnit(), parseIngredient));
+  setCookSection('recipes');
+  renderCook();
+  openRecipeForm(recipe.id);
+};
+
 function renderCookPlan() {
   const select = $('#plan-client');
   select.innerHTML = '';
@@ -2641,9 +3185,28 @@ function renderCookPlan() {
   if (!recipes.length) { updatePlanSize(); return; }
 
   const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
+  // The day's totals read against the selected client's own goal, from each
+  // recipe's current figures -- what the plan link sends. Two lines or none;
+  // the rule and every string are plan-day-totals.js's.
+  const planClient = clients.find((c) => c.id === planClientId);
   cookWeek().forEach((day) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, dayLabel(day)));
+    const totals = CoachPlanDayTotals.dayLines(plans, planClient, day, recipeById);
+    if (totals.length) {
+      // Each " · " part stays whole when the line wraps, so "Fat 57 of 70 g"
+      // never splits from its goal. The text is the rule's string unchanged.
+      const block = cookEl('div', 'plantotals');
+      totals.forEach((text) => {
+        const line = cookEl('p', 'muted');
+        text.split(' · ').forEach((part, i) => {
+          if (i) line.appendChild(document.createTextNode(' · '));
+          line.appendChild(cookEl('span', null, part));
+        });
+        block.appendChild(line);
+      });
+      card.appendChild(block);
+    }
 
     MEALS.forEach((meal) => {
       const forSlot = plans.filter(
@@ -2968,32 +3531,236 @@ function roadPickRow(item, ids, showCategory) {
   return row;
 }
 
-function renderCookShopping() {
-  const wrap = $('#cook-shopping');
-  wrap.innerHTML = '';
+/* The shopping list for one client: the lines their planned week needs,
+ * and what the coach wrote on it -- items added by hand or from a recipe,
+ * a note on any line, a tick on any line. The derived lines come and go with
+ * the plan; the added items and notes stay until the coach removes them. The
+ * rules are shopping.js's; this draws them and saves. */
+let shopNoteOpen = null;
 
-  const mine = plans.filter((p) => p.clientId === planClientId);
-  if (!mine.length) {
-    wrap.appendChild(cookEl('p', 'muted',
-      'Nothing planned for this client, so there is nothing to buy yet.'));
+function renderCookShopping() {
+  const select = $('#shop-client');
+  const body = $('#shop-body');
+  select.innerHTML = '';
+
+  if (!clients.length) {
+    $('#shop-note').textContent =
+      'No clients yet. A shopping list is made for one person, so add a client first.';
+    body.classList.add('hidden');
     return;
   }
+  body.classList.remove('hidden');
+
+  clients.forEach((c) => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    select.appendChild(o);
+  });
+  if (!planClientId || !clients.some((c) => c.id === planClientId)) {
+    planClientId = clients[0].id;
+  }
+  select.value = planClientId;
+  select.onchange = () => { planClientId = select.value; shopNoteOpen = null; renderCook(); };
 
   const client = clients.find((c) => c.id === planClientId);
-  wrap.appendChild(cookEl('p', 'muted',
+  $('#shop-note').textContent =
     `What ${client ? client.name : 'this client'} needs for the week you planned. `
-    + 'It goes with the plan link — you do not have to send this separately.'));
+    + 'It goes with the plan link — you do not have to send this separately. '
+    + 'Items you add and notes stay on this device; share or print the list to pass them on.';
 
-  buildShoppingList(mine, recipeById).forEach((line) => {
-    const card = cookEl('div', 'card');
-    card.appendChild(cookEl('div', null, line.displayName));
-    if (Object.keys(line.amounts).length) {
-      card.appendChild(cookEl('p', 'muted', amountsLabel(line.amounts)));
-    }
-    line.unparsed.forEach((raw) => card.appendChild(cookEl('p', 'muted', raw)));
-    wrap.appendChild(card);
-  });
+  const rows = shoppingRows(planClientId);
+  const list = $('#shop-list');
+  list.innerHTML = '';
+  if (!rows.length) {
+    list.appendChild(cookEl('p', 'muted',
+      'Nothing planned for this client, so there is nothing to buy yet.'));
+  }
+  rows.forEach((row) => list.appendChild(shoppingRow(row)));
+
+  const anyTicked = rows.some((r) => r.checked);
+  $('#shop-clear').disabled = !anyTicked;
+  $('#shop-share').disabled = !rows.length;
+  $('#shop-print').disabled = !rows.length;
 }
+
+/* One client's lines as the screen shows them and the text prints them. */
+function shoppingRows(clientId) {
+  const mine = plans.filter((p) => p.clientId === clientId);
+  return CoachShopping.rows(buildShoppingList(mine, recipeById),
+    shoppingItems, shoppingNotes, shoppingTicks, clientId);
+}
+
+/* A line: the tick, the name with its amounts and note under it, then Note
+ * and, for a line the coach added, Remove. */
+function shoppingRow(row) {
+  const wrap = cookEl('div', 'shoprow' + (row.checked ? ' ticked' : ''));
+  const main = cookEl('label', 'shopline');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = row.checked;
+  box.onchange = () => {
+    shoppingTicks = CoachShopping.setTick(shoppingTicks, planClientId, row.tickKey, box.checked);
+    saveShopping();
+    renderCook();
+  };
+  main.appendChild(box);
+  const text = cookEl('div', 'shoptext');
+  text.appendChild(cookEl('div', 'shopname', row.name));
+  const detail = CoachShopping.detail(row);
+  if (detail) text.appendChild(cookEl('div', 'muted', detail));
+  if (row.note) text.appendChild(cookEl('div', 'muted shopnotetext', row.note));
+  main.appendChild(text);
+  wrap.appendChild(main);
+
+  const actions = cookEl('div', 'shopactions');
+  const noteButton = cookEl('button', 'chip', 'Note');
+  noteButton.setAttribute('aria-label', `Note on ${row.name}`);
+  noteButton.setAttribute('aria-expanded', String(shopNoteOpen === row.tickKey));
+  noteButton.onclick = () => {
+    shopNoteOpen = shopNoteOpen === row.tickKey ? null : row.tickKey;
+    renderCook();
+    if (shopNoteOpen) {
+      const field = document.getElementById('shop-note-field');
+      if (field) field.focus();
+    }
+  };
+  actions.appendChild(noteButton);
+  if (row.added) {
+    const remove = cookEl('button', 'chip', 'Remove');
+    remove.setAttribute('aria-label', `Remove ${row.name}`);
+    remove.onclick = () => {
+      const after = CoachShopping.removeItem(shoppingItems, shoppingTicks, row.id);
+      shoppingItems = after.items;
+      shoppingTicks = after.ticks;
+      if (shopNoteOpen === row.tickKey) shopNoteOpen = null;
+      saveShopping();
+      renderCook();
+    };
+    actions.appendChild(remove);
+  }
+  wrap.appendChild(actions);
+
+  // One note field open at a time. Saved on Enter or on leaving the field; an
+  // empty note removes the note.
+  if (shopNoteOpen === row.tickKey) {
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.id = 'shop-note-field';
+    field.className = 'shopnotefield';
+    field.placeholder = 'Add a note';
+    field.setAttribute('aria-label', `Note on ${row.name}`);
+    field.value = row.note || '';
+    let done = false;
+    const commit = () => {
+      if (done) return;
+      done = true;
+      if (row.added) {
+        shoppingItems = CoachShopping.setItemNote(shoppingItems, row.id, field.value);
+      } else {
+        shoppingNotes = CoachShopping.setNote(shoppingNotes, planClientId, row.tickKey, field.value);
+      }
+      shopNoteOpen = null;
+      saveShopping();
+      renderCook();
+    };
+    field.onkeydown = (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); commit(); }
+      if (event.key === 'Escape') { done = true; shopNoteOpen = null; renderCook(); }
+    };
+    field.onblur = commit;
+    wrap.appendChild(field);
+  }
+  return wrap;
+}
+
+function addTypedShoppingItem() {
+  const field = $('#shop-add-text');
+  const item = CoachShopping.newItem(field.value, planClientId, Date.now(), newId());
+  if (!item || !planClientId) return;
+  shoppingItems = shoppingItems.concat([item]);
+  saveShopping();
+  field.value = '';
+  renderCook();
+  $('#shop-add-text').focus();
+}
+
+$('#shop-add').onclick = addTypedShoppingItem;
+$('#shop-add-text').onkeydown = (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); addTypedShoppingItem(); }
+};
+
+/* Clear ticks, for this client only: unticks their lines and removes the
+ * items they added that were ticked. */
+$('#shop-clear').onclick = () => {
+  const after = CoachShopping.clearTicks(shoppingItems, shoppingTicks, planClientId);
+  shoppingItems = after.items;
+  shoppingTicks = after.ticks;
+  saveShopping();
+  renderCook();
+};
+
+/* The list as text, in the order the screen shows it, notes and ticks
+ * included. Neither is a send, and neither reaches the plan link. */
+$('#shop-share').onclick = () =>
+  shareText(CoachShopping.text(shoppingRows(planClientId)), $('#shop-share'));
+$('#shop-print').onclick = () => {
+  const client = clients.find((c) => c.id === planClientId);
+  printText(`Shopping list${client ? ' - ' + client.name : ''}`,
+    CoachShopping.text(shoppingRows(planClientId)));
+};
+
+/* "Add ingredients to the list" on a recipe card: the recipe at the servings
+ * asked for, through the aggregate the plan's list uses, one added item a
+ * line. It goes to the client Cook is planning for; with none chosen yet, the
+ * panel asks which. */
+let shopAddRecipeId = null;
+
+function openAddIngredients(recipe, opener) {
+  shopAddRecipeId = recipe.id;
+  const panel = $('#shop-add-one');
+  $('#shop-add-one-title').textContent = recipe.name;
+  $('#shop-add-servings').value = recipe.servings > 0 ? recipe.servings : 1;
+
+  const chosen = planClientId && clients.find((c) => c.id === planClientId);
+  const select = $('#shop-add-client');
+  select.innerHTML = '';
+  clients.forEach((c) => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    select.appendChild(o);
+  });
+  $('#shop-add-client-wrap').classList.toggle('hidden', !!chosen);
+  $('#shop-add-for').textContent = chosen ? `Adds to ${chosen.name}'s shopping list.` : '';
+  $('#shop-add-for').classList.toggle('hidden', !chosen);
+  $('#shop-add-go').onclick = () => {
+    const clientId = chosen ? chosen.id : select.value;
+    const servings = parseFloat($('#shop-add-servings').value);
+    if (!clientId || !(servings > 0)) return;
+    const lines = buildRecipeShoppingList(recipeById(shopAddRecipeId), servings);
+    const after = CoachShopping.addLines(shoppingItems, lines, clientId, Date.now(), newId);
+    shoppingItems = after.items;
+    saveShopping();
+    planClientId = clientId;
+    closePanel(panel);
+    // Said on the button that asked, as Share says "Copied".
+    if (opener && opener.isConnected) {
+      const label = opener.textContent;
+      const spoken = opener.getAttribute('aria-label');
+      const message = CoachShopping.addedMessage(after.added);
+      opener.textContent = message;
+      opener.setAttribute('aria-label', message);
+      setTimeout(() => {
+        opener.textContent = label;
+        opener.setAttribute('aria-label', spoken);
+      }, 2000);
+    }
+  };
+  openPanel(panel, $('#shop-add-one-title'));
+}
+
+$('#shop-add-cancel').onclick = () => closePanel($('#shop-add-one'));
 
 /* ---------------- TRAIN ----------------
  *
@@ -3781,9 +4548,16 @@ function printWeek(clientId) {
   const lines = CoachPrintout.lines(clientName, week[0], settings.name, days,
     (key) => CoachPrintout.dayTitle(key));
 
+  printPage((page) => lines.forEach((line) => page.appendChild(cookEl('p', 'print-' + line.style, line.text))),
+    CoachPrintout.fileName(clientName, week[0]).replace(/\.pdf$/, ''));
+}
+
+/* Fills the container only print shows, prints, and empties it again. The
+ * document title is the file name the dialog's Save as PDF suggests. */
+function printPage(fill, documentTitle) {
   const page = $('#printout');
   page.innerHTML = '';
-  lines.forEach((line) => page.appendChild(cookEl('p', 'print-' + line.style, line.text)));
+  fill(page);
 
   const title = document.title;
   const done = () => {
@@ -3792,9 +4566,15 @@ function printWeek(clientId) {
     page.innerHTML = '';
   };
   window.addEventListener('afterprint', done, { once: true });
-  document.title = CoachPrintout.fileName(clientName, week[0]).replace(/\.pdf$/, '');
+  document.title = documentTitle;
   document.body.classList.add('printing');
   window.print();
+}
+
+/* A recipe or a dough on paper: its Share text, line for line, as one block. */
+function printText(title, text) {
+  printPage((page) => page.appendChild(cookEl('pre', 'print-text', text)),
+    String(title || '').replace(/[\/\\:?*"<>|]/g, '') || 'Recipe');
 }
 
 $('#tplan-print').onclick = () => printWeek(trainClientId);
@@ -4326,7 +5106,7 @@ async function consumeRecipeLink(text) {
 }
 
 function showRecipeCook() {
-  cookSection = 'recipes';
+  setCookSection('recipes');
   showTab('cook');
   ['#rp-panel', '#rc-panel', '#bm-panel', '#rl-error'].forEach((id) => $(id).classList.add('hidden'));
 }

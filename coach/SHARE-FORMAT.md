@@ -82,7 +82,8 @@ Only days with something on them are included.
   "st": 8421,                 // steps — absent means "not recorded", not zero
   "w": [ [3, [ /* sets */ ]] ],        // [exercise index into x, sets]
   "ft": [2410, 188, 71, 230, 33],      // food totals [kcal, protein, fat, carbs, fiber]
-  "f": [ [7, 1.5, 320, 40, 8, 12, 2, 1] ]   // itemized food, optional
+  "f": [ [7, 1.5, 320, 40, 8, 12, 2, 1] ],  // itemized food, optional
+  "tm": { "wa": 32.5, "la": 14.75, "ra": 15 }  // tape measurements, inches, optional
 }
 ```
 
@@ -90,6 +91,10 @@ Only days with something on them are included.
 nulls trimmed, so an ordinary set is just `[185, 5, 8]`. `flags` is a bitfield;
 bit 0 = warmup, bits 1-2 = side. A field that is `null` was not recorded: a sled
 push has no reps, a plank has no weight.
+
+`rpe` is RPE, always. A build set to show effort as RIR (reps in reserve)
+prints `10 − RPE` ("RIR 2" for an `8`) and stores and sends RPE, so the client's
+setting and the coach's never change a number on the wire.
 
 #### `flags`
 
@@ -268,6 +273,59 @@ A sender's shared test lives with LIFT web: `lift/fixtures/outdoor-share-input.j
 is a set of activities in the backup format's `outdoor[]` shape, and
 `outdoor-share-expected.json` is exactly the `o`, `ob` and `lr` it must produce.
 
+### Tape measurements
+
+A client's tape measurements travel on the day they were taken, as `tm`: an
+object of site code to **inches**.
+
+```jsonc
+"tm": { "wa": 32.5, "la": 14.75, "ra": 15 }
+```
+
+The sites, in the order every screen lists them:
+
+| Site | Code |
+|---|---|
+| Neck | `n` |
+| Shoulders | `sh` |
+| Chest | `ch` |
+| Waist | `wa` |
+| Hips | `hi` |
+| Left arm / Right arm | `la` / `ra` |
+| Left forearm / Right forearm | `lf` / `rf` |
+| Left thigh / Right thigh | `lt` / `rt` |
+| Left calf / Right calf | `lc` / `rc` |
+
+The table is `dugcanlift-kit/data/tape-sites.json` (with its `.sha256`), which
+also holds the conversion cases; the kits' `TapeSite` and every web build are
+checked against it.
+
+- **Inches, always, rounded to 0.01** (half away from zero on the value's
+  shortest decimal string, the kit's rule): `h` is already inches and weights
+  are already pounds, so a client who changes their setting mid-block corrupts
+  nothing. Two decimals keep a centimeter reading exact to 0.1 cm through a
+  round trip: 81.3 cm is sent as 32.01 and reads back as 81.3. LIFT iPhone
+  stores centimeters and converts on the way out; Android and web store inches.
+- **Absent means not measured.** A site with no reading that day is left out,
+  and a day with no readings has no `tm` key at all, never `{}`. A day holding
+  only `tm` is still a day.
+- **A reader is lenient.** It drops a `tm` that is not an object, any value that
+  is not a finite number above 0, and any code it does not know, and keeps the
+  rest of the day. When nothing is left, the day has no tape.
+- **Days are replaced whole** (see "Merging"), so a reading the client deleted
+  goes with its day the next time they send it.
+- Body fat is not on the wire.
+
+Coach shows a client's latest reading per site, and the earliest one in the
+log beside it, in the client's own unit (inches for `c.u` `lb`, centimeters to
+one decimal for `kg`). **Shown, never graded**: no color, no arrow, no "lost",
+no roster column.
+
+The interop fixture is written by LIFT web's encoder, once:
+`lift/fixtures/tape-share-input.json` in `dugcanlift-site` becomes
+`coach/fixtures/tape-share-link.txt` and `tape-share-expected.json`, which every
+decoder checks. Nobody regenerates it.
+
 ### Steps
 
 Read from the platform's own health store at send time — Health Connect on
@@ -287,9 +345,9 @@ month.
 
 ### Units
 
-Weights are **pounds** and distances are **metres** on the wire, always, whatever
-the client sees on their screen. iOS stores kilograms and converts on the way
-out. `c.u` travels alongside so the coach app can render a kg client's numbers
+Weights are **pounds**, distances are **meters** and tape measurements and
+height are **inches** on the wire, always, whatever the client sees on their
+screen. iOS stores kilograms and centimeters and converts on the way out. `c.u` travels alongside so the coach app can render a kg client's numbers
 in kg — it is a display preference, never a hint about what the numbers mean.
 
 Picking one canonical unit is deliberate: a payload that mixed units would be

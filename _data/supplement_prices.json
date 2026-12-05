@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-11-12T13:51:11.051039+00:00",
+  "last_updated": "2026-12-04T06:04:13.482947+00:00",
   "products": [
     {
       "name": "Gold Standard 100% Whey (2lb)",
@@ -67,9 +67,8 @@
       "category": "Protein",
       "url": "https://v1nutra.com/products/v1-protein",
       "servings": 25,
-      "price": 24.99,
-      "cost_per_serving": 1.0,
-      "error": null
+      "price": null,
+      "error": "404 Client Error: Not Found for url: https://v1nutra.com/products/v1-protein"
     },
     {
       "name": "50/50 Formula X Protein Blend (2lb)",
@@ -87,8 +86,8 @@
       "category": "Protein",
       "url": "https://dietryin.co/products/post-iso",
       "servings": 25,
-      "price": 55.99,
-      "cost_per_serving": 2.24,
+      "price": 62.99,
+      "cost_per_serving": 2.52,
       "error": null
     },
     {
@@ -147,8 +146,8 @@
       "category": "Protein",
       "url": "https://www.bulksupplements.com/products/hydrolyzed-whey-protein-isolate-powder",
       "servings": 33,
-      "price": 81.97,
-      "cost_per_serving": 2.484,
+      "price": 80.97,
+      "cost_per_serving": 2.454,
       "error": null
     },
     {

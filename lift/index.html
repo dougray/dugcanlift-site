@@ -69,6 +69,7 @@
     <div class="row" id="bw-actions">
       <button class="ghost" id="bw-log">Log weight</button>
       <button class="ghost" id="bw-photos">Photos</button>
+      <button class="ghost" id="bw-tape">Tape</button>
     </div>
   </div>
   </div>
@@ -220,6 +221,7 @@
       <button class="wide" id="recipe-new">New recipe</button>
       <button class="wide ghost" id="rc-open">Browse the catalog</button>
       <button class="wide ghost" id="rp-open">Paste a recipe</button>
+      <button class="wide ghost" id="rp-photo">Import from a photo</button>
       <button class="wide ghost" id="rb-open">Send recipes from your browser</button>
     </div>
 
@@ -269,6 +271,11 @@
       <label for="rp-text">Recipe text</label>
       <textarea id="rp-text" rows="8" placeholder="Creamy Tuscan Chicken&#10;&#10;Ingredients:&#10;- 2 chicken breasts&#10;- 200 g spinach&#10;&#10;Method:&#10;1. Sear the chicken&#10;&#10;Serves 4"></textarea>
       <p class="muted" id="rp-note" role="status"></p>
+      <!-- Import from a photo: up to four pictures, read on this device by the
+           vendored reader in ocr/ (loaded only on the first pick), their text
+           put in the box above. The pictures are never kept or sent. -->
+      <input type="file" id="rp-photo-input" accept="image/*" multiple class="hidden"
+        aria-label="Import from a photo">
       <button class="wide" id="rp-go">Read it</button>
       <button class="wide ghost" id="rp-cancel">Cancel</button>
     </div>
@@ -288,7 +295,18 @@
       <div id="rc-detail" class="hidden"></div>
     </div>
 
-    <div id="recipe-list"></div>
+    <!-- Search the library: title or any ingredient line, any case. Nothing
+         is stored, and it clears when the Cook section changes. -->
+    <input type="search" id="recipe-search" autocomplete="off" class="hidden"
+      placeholder="Search your recipes" aria-label="Search your recipes">
+    <!-- Tag chips: All, then the tags in use. One at a time, not remembered. -->
+    <h2 class="visually-hidden" id="recipe-tags-title">Tags</h2>
+    <div class="chips hidden" id="recipe-tags"></div>
+    <!-- Add all to the list: with a tag chip on, every recipe shown, onto the
+         shopping list as added lines (app.js renderAddAll). -->
+    <div id="recipe-addall"></div>
+    <p class="muted addsaid" id="recipe-addall-said" role="status"></p>
+    <div id="recipe-list" aria-live="polite"></div>
   </div>
 
   <!-- recipe editor -->
@@ -323,6 +341,17 @@
 
     <label for="r-steps">Method, one step per line</label>
     <textarea id="r-steps" rows="4"></textarea>
+
+    <!-- Tags: short words to find a recipe by (cook/tags.js). Never in a
+         total, a plan or the shopping list. -->
+    <label for="r-tag-input">Tags</label>
+    <div class="chips tagchips" id="r-tags"></div>
+    <div class="row">
+      <input type="text" id="r-tag-input" maxlength="40" list="r-tag-suggestions"
+        autocomplete="off" placeholder="Add tag">
+      <button type="button" class="ghost" id="r-tag-add">Add tag</button>
+    </div>
+    <datalist id="r-tag-suggestions"></datalist>
 
     <label>Macros per serving</label>
     <p class="muted">Leave blank if you don't know them. Blank stays unknown — it
@@ -359,8 +388,52 @@
 
   </div>
 
+  <!-- Fill my week: a sheet over the plan (app.js, fill-input.js, the kit's
+       cook/fill-week.js). Nothing is booked until "Add N meals to the plan".
+       The words are the spec's, the same in all six Cook builds. -->
+  <div id="fill-panel" class="card hidden" role="group" aria-labelledby="fill-title">
+    <h2 id="fill-title" tabindex="-1">Fill my week</h2>
+    <div id="fill-settings">
+      <p class="muted fillline">Picks from your recipes to come close to your goal each day.</p>
+      <p class="muted fillline">Nothing is planned until you add it.</p>
+      <label id="fill-slots-title">Meals to fill</label>
+      <div class="chips" id="fill-slots"></div>
+      <div id="fill-tags-wrap" class="hidden">
+        <label id="fill-tags-title">Recipes</label>
+        <div class="chips" id="fill-tags"></div>
+      </div>
+      <p class="muted fillline">Only empty meals are filled. A recipe is used at most once a day and twice a week.</p>
+      <p class="muted fillline">A recipe tagged breakfast, lunch, dinner or snack is used only for that meal.</p>
+      <button type="button" class="wide" id="fill-suggest">Suggest</button>
+      <button type="button" class="wide ghost" id="fill-close">Cancel</button>
+    </div>
+    <div id="fill-review" class="hidden">
+      <div id="fill-summary" class="fillsummary" tabindex="-1" role="status"></div>
+      <div id="fill-days"></div>
+      <button type="button" class="wide" id="fill-add">Add 1 meal to the plan</button>
+      <button type="button" class="wide ghost" id="fill-back">Back</button>
+      <button type="button" class="wide ghost" id="fill-cancel">Cancel</button>
+    </div>
+  </div>
+  <!-- /fill-panel -->
+
   <!-- plan -->
   <div id="cook-plan" class="hidden"></div>
+  <!-- What a move said, for a screen reader: "Moved Turkey chili to Tue,
+       Dec 8, dinner." -->
+  <span id="plan-said" class="visually-hidden" aria-live="polite"></span>
+
+  <!-- Move a planned meal without dragging (app.js, plan-move.js): the plan's
+       days and the four meals, starting on the meal's own. -->
+  <div id="move-panel" class="card hidden" role="group" aria-labelledby="move-title">
+    <strong id="move-title"></strong>
+    <label for="move-day">Day</label>
+    <select id="move-day"></select>
+    <label for="move-meal">Meal</label>
+    <select id="move-meal"></select>
+    <button type="button" class="wide" id="move-go">Move</button>
+    <button type="button" class="wide ghost" id="move-cancel">Cancel</button>
+  </div>
 
   <div id="picker" class="card hidden">
     <strong id="picker-title"></strong>
@@ -373,6 +446,72 @@
 
   <!-- shopping -->
   <div id="cook-shopping" class="hidden"></div>
+
+  <!-- dough: baker's percentages worked out from pieces and piece weight
+       (dough.js, the kit's shared rules). Nothing is kept until Save as
+       recipe, which makes an ordinary recipe. -->
+  <div id="cook-dough" class="hidden">
+    <div class="card" id="dough-form">
+      <label>Style</label>
+      <div class="chips" id="dough-style"></div>
+
+      <div class="row">
+        <div>
+          <label for="dough-pieces">Pieces</label>
+          <input type="number" id="dough-pieces" inputmode="numeric" min="1" max="24" step="1">
+        </div>
+        <div>
+          <label for="dough-weight" id="dough-weight-label">Piece weight (g)</label>
+          <input type="number" id="dough-weight" inputmode="decimal" min="0" step="any">
+        </div>
+      </div>
+      <label>Unit</label>
+      <div class="chips" id="dough-unit"></div>
+
+      <div id="dough-diameter-wrap">
+        <label>Diameter</label>
+        <div class="chips" id="dough-diameter"></div>
+      </div>
+
+      <label>Yeast</label>
+      <div class="chips" id="dough-yeast"></div>
+
+      <label>Fermentation</label>
+      <div class="chips" id="dough-ferment"></div>
+
+      <details class="more" id="dough-more">
+        <summary>Edit percentages</summary>
+        <p class="muted">Of the flour's weight. A blank field counts as 0.</p>
+        <div class="row">
+          <div><label for="dough-p-hydration">Water %</label><input type="number" id="dough-p-hydration" data-field="hydration" inputmode="decimal" min="0" step="any"></div>
+          <div><label for="dough-p-salt">Salt %</label><input type="number" id="dough-p-salt" data-field="salt" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="row">
+          <div><label for="dough-p-yeast">Yeast %</label><input type="number" id="dough-p-yeast" data-field="yeast" inputmode="decimal" min="0" step="any"></div>
+          <div><label for="dough-p-oil">Olive oil %</label><input type="number" id="dough-p-oil" data-field="oil" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="row">
+          <div><label for="dough-p-sugar">Sugar %</label><input type="number" id="dough-p-sugar" data-field="sugar" inputmode="decimal" min="0" step="any"></div>
+          <div></div>
+        </div>
+        <button class="wide ghost hidden" id="dough-reset">Use the style's percentages</button>
+      </details>
+    </div>
+
+    <div class="card" id="dough-result">
+      <strong id="dough-summary"></strong>
+      <table class="doughtable">
+        <thead><tr><th scope="col">Ingredient</th><th scope="col">Amount</th><th scope="col">Baker's %</th></tr></thead>
+        <tbody id="dough-rows"></tbody>
+      </table>
+      <p class="muted" id="dough-ferment-line"></p>
+      <div class="row">
+        <button class="ghost" id="dough-share">Share</button>
+        <button class="ghost" id="dough-print">Print</button>
+      </div>
+      <button class="wide" id="dough-save">Save as recipe</button>
+    </div>
+  </div>
 </section>
 
 <!-- ---------------- CALCULATOR ---------------- -->
@@ -516,6 +655,10 @@
     <span id="train-date"></span>
     <button id="train-next">Next</button>
   </div>
+  <!-- "Gym: Home" when there are two gyms or more (gyms.js), and a lighter
+       week offered or running (deload.js). -->
+  <div id="gym-menu"></div>
+  <div id="lighter-week"></div>
 
   <h2>Focus</h2>
   <div class="chips" id="focus-chips"></div>
@@ -527,6 +670,7 @@
     <strong>Add an exercise</strong>
     <input type="text" id="ex-query" inputmode="search" placeholder="Squat, bench, hamstrings…">
     <div class="chips" id="ex-filters"></div>
+    <div class="sortrow" id="ex-sort"></div>
     <div id="ex-results"></div>
     <button class="ghost wide" id="ex-cancel">Cancel</button>
   </div>
@@ -616,6 +760,16 @@
     deletes them.</p>
 </div>
 
+<!-- Tape measurements: inches, in this browser and the backup, and sent to a
+     coach only in a Send to Coach link (tape.js). -->
+<div id="tape" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tape-title">
+  <div class="overlayhead">
+    <div class="big" id="tape-title" tabindex="-1">Tape measurements</div>
+    <button class="ghost" id="tape-done">Done</button>
+  </div>
+  <div id="tape-body"></div>
+</div>
+
 <!-- Two photos one over the other, with a handle to slide between them. -->
 <div id="compare" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="compare-title">
   <div class="overlayhead">
@@ -635,6 +789,36 @@
   </div>
 </div>
 
+<!-- Cook mode: a recipe one step at a time, screen held on while it is open
+     (app.js, cook/cook-mode.js). Arrow keys page; Escape closes. -->
+<div id="cook-mode" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+  <div class="overlayhead">
+    <div class="big" id="cm-title" tabindex="-1"></div>
+    <button class="ghost" id="cm-close">Done</button>
+  </div>
+  <p class="muted" id="cm-label" aria-live="polite"></p>
+  <p class="cookstep" id="cm-step"></p>
+  <div class="cooknav" id="cm-nav">
+    <button class="ghost" id="cm-back">Back</button>
+    <button id="cm-next">Next</button>
+  </div>
+  <button class="wide hidden" id="cm-edit">Edit</button>
+  <button class="wide ghost" id="cm-ing-toggle" aria-expanded="false" aria-controls="cm-ingredients">Ingredients</button>
+  <div class="card hidden" id="cm-ingredients">
+    <div class="stepperrow">
+      <span class="stepperlabel">Servings</span>
+      <span class="steppervalue" id="cm-servings" aria-live="polite"></span>
+      <button class="ghost stepbtn" id="cm-fewer" aria-label="One serving fewer">&minus;</button>
+      <button class="ghost stepbtn" id="cm-more" aria-label="One serving more">+</button>
+    </div>
+    <ul class="cooklines" id="cm-lines"></ul>
+  </div>
+</div>
+
+<!-- What Print prints: a recipe or a dough, as text. Shown only by the print
+     stylesheet, and only while app.js's printText has the page printing it. -->
+<pre id="print-text"></pre>
+
 <script src="nutrients.js"></script>
 <script src="foods.js"></script>
 <script src="food-amount.js"></script>
@@ -642,10 +826,20 @@
 <script src="routines.js"></script>
 <script src="my-equipment.js"></script>
 <script src="rotation.js"></script>
+<script src="train-numbers.js"></script>
+<script src="effort.js"></script>
+<script src="deload.js"></script>
 <script src="progression.js"></script>
 <script src="sides.js"></script>
 <script src="set-types.js"></script>
 <script src="plates.js"></script>
+<script src="gyms.js"></script>
+<script src="warmup.js"></script>
+<script src="personal-bests.js"></script>
+<script src="split-picks.js"></script>
+<script src="exercise-sort.js"></script>
+<script src="tape.js"></script>
+<script src="cook/copy-name.js"></script>
 <script src="live-session.js"></script>
 <script src="plan-log.js"></script>
 <script src="outdoor.js"></script>
@@ -656,6 +850,17 @@
 <script src="recipe-import.js"></script>
 <script src="recipe-link.js"></script>
 <script src="recipe-catalog.js"></script>
+<script src="dough.js"></script>
+<script src="cook/aisles.js"></script>
+<script src="cook/cook-mode.js"></script>
+<script src="cook/tags.js"></script>
+<script src="cook/fill-week.js"></script>
+<script src="shopping.js"></script>
+<script src="plan-day-totals.js"></script>
+<script src="fill-input.js"></script>
+<script src="plan-move.js"></script>
+<script src="duplicate.js"></script>
+<script src="ocr/photo-text.js"></script>
 <script src="app.js"></script>
 <script src="watch-scan.js"></script>
 </body>
