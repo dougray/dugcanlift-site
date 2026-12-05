@@ -80,10 +80,17 @@ const collapse = (s) => s.replace(/\s+/g, ' ').trim();
 
 /* index.html's body as i18n.js's translatePage reads it: each text node, and
  * the placeholder, aria-label, title and alt attributes, white space collapsed. */
+// Removes every match, again until none is left, so a removal can't join two
+// halves into a new one.
+const removeAll = (s, re) => {
+  for (let prev; prev !== s;) { prev = s; s = s.replace(re, ''); }
+  return s;
+};
+
 export function pageKeys(html) {
   let body = html.slice(html.indexOf('<body'));
-  body = body.replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|pre|noscript)\b[\s\S]*?<\/\1>/gi, '')
+  body = removeAll(body, /<!--[\s\S]*?-->/g);
+  body = removeAll(body, /<(script|style|pre|noscript)\b[\s\S]*?<\/\1>/gi)
     // A text box's own text is the person's; its placeholder is a parser's
     // English sample. Only its other attributes are words to translate.
     .replace(/(<textarea\b[^>]*?)\splaceholder="[^"]*"([^>]*>)[\s\S]*?<\/textarea>/gi, '$1$2</textarea>')
