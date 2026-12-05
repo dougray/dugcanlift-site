@@ -39,6 +39,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   /** A finite, non-negative number, or null. */
   function num(v) {
     if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
@@ -308,7 +317,9 @@
   var ALLERGENS = ['milk', 'egg', 'fish', 'shellfish', 'tree-nuts', 'peanuts', 'wheat', 'soy', 'sesame'];
 
   function allergenLabel(allergen) {
-    if (allergen === 'tree-nuts') return 'Tree nuts';
+    var named = { milk: t('Milk'), egg: t('Egg'), fish: t('Fish'), shellfish: t('Shellfish'), 'tree-nuts': t('Tree nuts'),
+      peanuts: t('Peanuts'), wheat: t('Wheat'), soy: t('Soy'), sesame: t('Sesame') }[allergen];
+    if (named) return named;
     var s = String(allergen || '');
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
@@ -332,12 +343,13 @@
   function joinList(list) {
     try {
       if (typeof Intl !== 'undefined' && Intl.ListFormat) {
-        return new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(list);
+        var lang = global.LiftI18n ? global.LiftI18n.language() : 'en';
+        return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(list);
       }
     } catch (e) { /* the plain join below says the same */ }
     if (list.length < 2) return list.join('');
-    if (list.length === 2) return list[0] + ' and ' + list[1];
-    return list.slice(0, -1).join(', ') + ', and ' + list[list.length - 1];
+    if (list.length === 2) return t('{a} and {b}', { a: list[0], b: list[1] });
+    return t('{list}, and {last}', { list: list.slice(0, -1).join(', '), last: list[list.length - 1] });
   }
 
   /**
@@ -375,15 +387,15 @@
   function containsLine(item) {
     var stated = statedAllergens(item);
     if (!stated) return null;
-    if (!stated.length) return 'Contains none of the allergens its chart lists';
-    return 'Contains ' + joinList(stated.map(function (a) { return allergenLabel(a).toLowerCase(); }));
+    if (!stated.length) return t('Contains none of the allergens its chart lists');
+    return t('Contains {list}', { list: joinList(stated.map(function (a) { return allergenLabel(a).toLowerCase(); })) });
   }
 
   /** "Milk and egg not stated", for a shown row while something is avoided. */
   function notStatedLine(verdict) {
     if (!verdict || verdict.kind !== 'notStated' || !verdict.list.length) return null;
     var names = joinList(verdict.list.map(function (a) { return allergenLabel(a).toLowerCase(); }));
-    return names.charAt(0).toUpperCase() + names.slice(1) + ' not stated';
+    return t('{list} not stated', { list: names.charAt(0).toUpperCase() + names.slice(1) });
   }
 
   /**
@@ -395,21 +407,21 @@
    * item and never clear one; and a chart that says both.
    */
   function avoidNote(hiddenCount, chain) {
-    var lead = hiddenCount === 0 ? 'Nothing here is listed as containing what you avoid. '
-      : hiddenCount === 1 ? '1 item is hidden because its chart says it contains something you avoid. '
-        : hiddenCount + ' items are hidden because their chart says they contain something you avoid. ';
+    var lead = hiddenCount === 0 ? t('Nothing here is listed as containing what you avoid. ')
+      : tn('{count} item is hidden because its chart says it contains something you avoid. ',
+        '{count} items are hidden because their chart says they contain something you avoid. ', hiddenCount);
     var source = chain && typeof chain.allergenSource === 'string' && chain.allergenSource.trim();
     if (!source) {
-      return lead + 'This place publishes no allergen chart LIFT can read, so nothing is marked either way.';
+      return lead + t('This place publishes no allergen chart LIFT can read, so nothing is marked either way.');
     }
-    var name = chain.name || 'the chain';
+    var name = chain.name || t('the chain');
     if (!knownAllergens(chain.allergensCovered).length) {
-      return lead + 'From the allergen chart ' + name + ' publishes. It says what items contain, not which '
+      return lead + t('From the allergen chart {name} publishes. It says what items contain, not which '
         + 'allergens it covers, so nothing is marked free of anything. It doesn\u2019t cover cross-contact '
-        + 'either. Check with the restaurant.';
+        + 'either. Check with the restaurant.', { name: name });
     }
-    return lead + 'From the allergen chart ' + name + ' publishes, which doesn\u2019t cover cross-contact. '
-      + 'Check with the restaurant.';
+    return lead + t('From the allergen chart {name} publishes, which doesn\u2019t cover cross-contact. '
+      + 'Check with the restaurant.', { name: name });
   }
 
   /* What is avoided, shared by every place, on this device only: a preference
@@ -520,13 +532,13 @@
   function mealLine(meal, menu, remaining) {
     var total = mealTotal(meal, menu);
     var count = mealItems(meal, menu).length;
-    var parts = [count === 1 ? '1 item' : count + ' items',
-                 total.kcal + ' kcal', total.proteinG + ' g protein'];
+    var parts = [tn('{count} item', '{count} items', count),
+                 total.kcal + ' kcal', t('{n} g protein', { n: total.proteinG })];
     var cal = remaining && remaining.calories != null ? Number(remaining.calories) : NaN;
     if (isFinite(cal)) {
       var left = Math.trunc(cal) - total.kcal;
-      if (left >= 0) parts.push(left === 0 ? 'uses exactly what is left' : 'fits, ' + left + ' kcal to spare');
-      else parts.push(-left + ' kcal over what is left');
+      if (left >= 0) parts.push(left === 0 ? t('uses exactly what is left') : t('fits, {n} kcal to spare', { n: left }));
+      else parts.push(t('{n} kcal over what is left', { n: -left }));
     }
     return parts.join(' · ');
   }

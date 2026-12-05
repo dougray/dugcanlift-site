@@ -31,6 +31,15 @@
 const LiftFillInput = (() => {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return globalThis.LiftI18n ? globalThis.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return globalThis.LiftI18n ? globalThis.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   const WORDS = ['breakfast', 'lunch', 'dinner', 'snack'];
   const SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
   const FIGURES = ['calories', 'proteinG', 'carbsG', 'fatG'];
@@ -38,16 +47,16 @@ const LiftFillInput = (() => {
   const DEFAULT_SLOTS = ['breakfast', 'lunch', 'dinner'];
   const SERVING_OPTIONS = [0.5, 1, 1.5, 2, 3, 4];
 
-  const TITLE = 'Fill my week';
-  const INTRO = ['Picks from your recipes to come close to your goal each day.',
-    'Nothing is planned until you add it.'];
-  const SLOTS_LABEL = 'Meals to fill';
-  const RECIPES_LABEL = 'Recipes';
-  const RULES = ['Only empty meals are filled. A recipe is used at most once a day and twice a week.',
-    'A recipe tagged breakfast, lunch, dinner or snack is used only for that meal.'];
-  const NEEDS_GOAL = 'Fill my week needs your goal. Set one first.';
-  const NO_MACROS = 'None of your recipes has macros yet.';
-  const ALREADY = 'Already planned:';
+  const TITLE = t('Fill my week');
+  const INTRO = [t('Picks from your recipes to come close to your goal each day.'),
+    t('Nothing is planned until you add it.')];
+  const SLOTS_LABEL = t('Meals to fill');
+  const RECIPES_LABEL = t('Recipes');
+  const RULES = [t('Only empty meals are filled. A recipe is used at most once a day and twice a week.'),
+    t('A recipe tagged breakfast, lunch, dinner or snack is used only for that meal.')];
+  const NEEDS_GOAL = t('Fill my week needs your goal. Set one first.');
+  const NO_MACROS = t('None of your recipes has macros yet.');
+  const ALREADY = t('Already planned:');
 
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const usableGoal = (g) => (g != null && num(g.calories) > 0 ? g : null);
@@ -156,7 +165,7 @@ const LiftFillInput = (() => {
     return LiftPlanTotals.lines([...planned, ...suggested], goal);
   }
 
-  const addLabel = (n) => `Add ${n} ${n === 1 ? 'meal' : 'meals'} to the plan`;
+  const addLabel = (n) => tn('Add {count} meal to the plan', 'Add {count} meals to the plan', n);
 
   /* The servings menu, plus whatever Change returned when it is not on it. */
   function servingOptions(current) {
@@ -165,9 +174,11 @@ const LiftFillInput = (() => {
     return out.sort((a, b) => a - b);
   }
 
-  const servingsName = (name) => `Servings of ${name}`;
-  const changeName = (dayLabel, meal) => `Change ${dayLabel} ${String(meal).toLowerCase()}`;
-  const removeName = (name) => `Remove ${name} from the suggestions`;
+  const servingsName = (name) => t('Servings of {name}', { name });
+  // The meal word in the reader's language: "dinner" in English, as before.
+  const mealWord = (meal) => { const m = String(meal).toLowerCase(); return t(m.charAt(0).toUpperCase() + m.slice(1)).toLowerCase(); };
+  const changeName = (dayLabel, meal) => t('Change {day} {meal}', { day: dayLabel, meal: mealWord(meal) });
+  const removeName = (name) => t('Remove {name} from the suggestions', { name });
 
   return {
     SLOTS_KEY,

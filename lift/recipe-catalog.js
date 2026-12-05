@@ -31,6 +31,15 @@
 (function (root) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return root.LiftI18n ? root.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return root.LiftI18n ? root.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   /* The iPhone's stepper starts here for a recipe that states no yield. */
   var DEFAULT_SERVINGS = 4;
   var MIN_SERVINGS = 1;
@@ -94,8 +103,8 @@
 
   /* "225 kcal · P 10 · C 18 · F 13", the detail's macro line. */
   function macroLine(n) {
-    return roundWhole(n.calories) + ' kcal \u00b7 P ' + roundWhole(n.proteinG)
-      + ' \u00b7 C ' + roundWhole(n.carbsG) + ' \u00b7 F ' + roundWhole(n.fatG);
+    return t('{kcal} kcal \u00b7 P {p} \u00b7 C {c} \u00b7 F {f}',
+      { kcal: roundWhole(n.calories), p: roundWhole(n.proteinG), c: roundWhole(n.carbsG), f: roundWhole(n.fatG) });
   }
 
   /* The word a library card adds after its macros when they are an estimate:
@@ -104,7 +113,7 @@
    * nutritionPerServing, BACKUP-FORMAT's spelling), but a backup from another
    * build can carry it too, so it is read off the nutrition, not the source.
    * Only a literal true counts: an absent or false flag shows nothing new. */
-  var ESTIMATED_MARK = 'estimated';
+  var ESTIMATED_MARK = t('estimated');
 
   function estimatedMark(n) {
     return n && n.estimated === true ? ESTIMATED_MARK : null;
@@ -112,8 +121,8 @@
 
   /* The browsing row's line under the name. */
   function rowMacros(r) {
-    if (r.caloriesPerServing != null) return roundWhole(r.caloriesPerServing) + ' kcal per serving';
-    return needsServings(r) ? 'Macros for the whole dish' : 'No macros';
+    if (r.caloriesPerServing != null) return t('{kcal} kcal per serving', { kcal: roundWhole(r.caloriesPerServing) });
+    return needsServings(r) ? t('Macros for the whole dish') : t('No macros');
   }
 
   /* CatalogRecipe.needsServings: the macros describe the whole dish. */

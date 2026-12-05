@@ -14,10 +14,19 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var TYPES = [
-    { key: 'RUN', label: 'Run' },
-    { key: 'WALK', label: 'Walk' },
-    { key: 'HIKE', label: 'Hike' },
+    { key: 'RUN', label: t('Run') },
+    { key: 'WALK', label: t('Walk') },
+    { key: 'HIKE', label: t('Hike') },
   ];
 
   /** Android's LocationTracker filters, for the same reasons: a fix worse than
@@ -155,7 +164,7 @@
   var MINIMUM_LIVE_PACE_DISTANCE_METERS = 10;
 
   /** What the route view says while it has under two points. */
-  var WAITING_FOR_GPS = 'Waiting for GPS\u2026';
+  var WAITING_FOR_GPS = t('Waiting for GPS\u2026');
 
   /**
    * The numbers of a run that has not finished: the one place the Train card

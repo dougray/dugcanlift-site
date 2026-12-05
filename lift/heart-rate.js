@@ -22,6 +22,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   /** No reading for this long hides the number: a stale pulse on a screen is
    *  worse than a dash. A reading exactly this old still shows (the iPhone's
    *  `<=`). */
@@ -31,7 +40,7 @@
   var RECONNECT_DELAYS_MS = [2000, 5000, 5000];
 
   /** What a nameless device is called on screen. */
-  var UNNAMED = 'Heart rate device';
+  var UNNAMED = t('Heart rate device');
 
   var SETTING_KEY = 'lift.heartRate';
 
@@ -83,8 +92,8 @@
   /** "Avg 141 \u00b7 Max 168 bpm", from what a run kept; null when it kept neither. */
   function line(averageBpm, maxBpm) {
     var parts = [];
-    if (averageBpm > 0) parts.push('Avg ' + averageBpm);
-    if (maxBpm > 0) parts.push('Max ' + maxBpm);
+    if (averageBpm > 0) parts.push(t('Avg {n}', { n: averageBpm }));
+    if (maxBpm > 0) parts.push(t('Max {n}', { n: maxBpm }));
     return parts.length ? parts.join(' \u00b7 ') + ' bpm' : null;
   }
 
@@ -263,7 +272,7 @@
 
   /** What the screen says when the radio is off, in the iPhone's and Android's
    *  words for a powered-off adapter. */
-  var BLUETOOTH_OFF = 'Bluetooth is turned off. Turn it on to look for heart rate devices.';
+  var BLUETOOTH_OFF = t('Bluetooth is turned off. Turn it on to look for heart rate devices.');
 
   /** Chrome's words for an adapter that is off or missing, which it reports
    *  with the same `NotFoundError` as a closed chooser. */

@@ -26,6 +26,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var LB_PER_KG = 2.2046226218; // LiftCore's WeightUnit
   var METERS_PER_MILE = 1609.344;
 
@@ -311,14 +320,15 @@
 
   /** "2 workouts, 14 sets, Mar 2, 2026 to Mar 4, 2026." */
   function describe(workouts, locale) {
-    if (!workouts.length) return 'No sets found in this file.';
+    if (!workouts.length) return t('No sets found in this file.');
     var sets = workouts.reduce(function (t, w) {
       return t + w.exercises.reduce(function (n, e) { return n + e.sets.length; }, 0);
     }, 0);
     var day = function (d) { return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }); };
-    return (workouts.length === 1 ? '1 workout' : workouts.length + ' workouts') + ', '
-      + (sets === 1 ? '1 set' : sets + ' sets') + ', '
-      + day(workouts[0].date) + ' to ' + day(workouts[workouts.length - 1].date) + '.';
+    return t('{workouts}, {sets}, {from} to {to}.', {
+      workouts: tn('{count} workout', '{count} workouts', workouts.length),
+      sets: tn('{count} set', '{count} sets', sets),
+      from: day(workouts[0].date), to: day(workouts[workouts.length - 1].date) });
   }
 
   /* ---------------- into LIFT web's log ---------------- */
@@ -379,12 +389,12 @@
   /** "Added 3 days (40 sets). 1 day you already had training on was left as
    *  it was." */
   function summary(outcome) {
-    var line = (outcome.daysAdded === 1 ? 'Added 1 day' : 'Added ' + outcome.daysAdded + ' days')
-      + (outcome.setsAdded === 1 ? ' (1 set).' : ' (' + outcome.setsAdded + ' sets).');
+    var line = t('{days} ({sets}).', {
+      days: tn('Added {count} day', 'Added {count} days', outcome.daysAdded),
+      sets: tn('{count} set', '{count} sets', outcome.setsAdded) });
     if (outcome.daysSkipped > 0) {
-      line += outcome.daysSkipped === 1
-        ? ' 1 day you already had training on was left as it was.'
-        : ' ' + outcome.daysSkipped + ' days you already had training on were left as they were.';
+      line += tn(' {count} day you already had training on was left as it was.',
+        ' {count} days you already had training on were left as they were.', outcome.daysSkipped);
     }
     return line;
   }

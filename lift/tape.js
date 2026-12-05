@@ -27,23 +27,32 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var KEY = 'lift.tape';
   var SITES = [
-    { backup: 'neck', label: 'Neck', wire: 'n' },
-    { backup: 'shoulders', label: 'Shoulders', wire: 'sh' },
-    { backup: 'chest', label: 'Chest', wire: 'ch' },
-    { backup: 'waist', label: 'Waist', wire: 'wa' },
-    { backup: 'hips', label: 'Hips', wire: 'hi' },
-    { backup: 'leftArm', label: 'Left arm', wire: 'la' },
-    { backup: 'rightArm', label: 'Right arm', wire: 'ra' },
-    { backup: 'leftForearm', label: 'Left forearm', wire: 'lf' },
-    { backup: 'rightForearm', label: 'Right forearm', wire: 'rf' },
-    { backup: 'leftThigh', label: 'Left thigh', wire: 'lt' },
-    { backup: 'rightThigh', label: 'Right thigh', wire: 'rt' },
-    { backup: 'leftCalf', label: 'Left calf', wire: 'lc' },
-    { backup: 'rightCalf', label: 'Right calf', wire: 'rc' },
+    { backup: 'neck', label: t('Neck'), wire: 'n' },
+    { backup: 'shoulders', label: t('Shoulders'), wire: 'sh' },
+    { backup: 'chest', label: t('Chest'), wire: 'ch' },
+    { backup: 'waist', label: t('Waist'), wire: 'wa' },
+    { backup: 'hips', label: t('Hips'), wire: 'hi' },
+    { backup: 'leftArm', label: t('Left arm'), wire: 'la' },
+    { backup: 'rightArm', label: t('Right arm'), wire: 'ra' },
+    { backup: 'leftForearm', label: t('Left forearm'), wire: 'lf' },
+    { backup: 'rightForearm', label: t('Right forearm'), wire: 'rf' },
+    { backup: 'leftThigh', label: t('Left thigh'), wire: 'lt' },
+    { backup: 'rightThigh', label: t('Right thigh'), wire: 'rt' },
+    { backup: 'leftCalf', label: t('Left calf'), wire: 'lc' },
+    { backup: 'rightCalf', label: t('Right calf'), wire: 'rc' },
   ];
-  var FOOTER = 'Measure the same way each time: relaxed, tape level, not pulled tight.';
+  var FOOTER = t('Measure the same way each time: relaxed, tape level, not pulled tight.');
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
 
   var byBackup = {}, byWire = {};
@@ -185,7 +194,7 @@
     KEY: KEY,
     SITES: SITES,
     FOOTER: FOOTER,
-    TITLE: 'Tape measurements',
+    TITLE: t('Tape measurements'),
     site: function (name) { return byBackup[name] || null; },
     reading: reading,
     typed: typed,

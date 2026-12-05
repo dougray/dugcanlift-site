@@ -27,11 +27,20 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var BARS = [
-    { id: 'barbell', displayName: 'Barbell' },
-    { id: 'ezBar', displayName: 'EZ bar' },
-    { id: 'trapBar', displayName: 'Trap bar' },
-    { id: 'smith', displayName: 'Smith machine' },
+    { id: 'barbell', displayName: t('Barbell') },
+    { id: 'ezBar', displayName: t('EZ bar') },
+    { id: 'trapBar', displayName: t('Trap bar') },
+    { id: 'smith', displayName: t('Smith machine') },
   ];
   var MOST_PAIRS = 20;
   /** Every plate is a whole number of these, in either unit (1.25, 0.5). */
@@ -220,23 +229,23 @@
   /** "45", "2.5", "1.25": whole numbers bare, otherwise trailing zeros off. */
   function text(value) {
     if (value === Math.round(value)) return String(Math.round(value));
-    var t = value.toFixed(2);
-    while (t.charAt(t.length - 1) === '0') t = t.slice(0, -1);
-    return t;
+    var fixed = value.toFixed(2);
+    while (fixed.charAt(fixed.length - 1) === '0') fixed = fixed.slice(0, -1);
+    return fixed;
   }
 
   /** The line under a set, or null for nothing to say. `unit` is the
    *  abbreviation, "lb" or "kg". */
   function line(load, unit) {
     switch (load && load.kind) {
-      case 'lighterThanTheBar': return 'Lighter than the bar';
-      case 'justTheBar': return 'Just the bar';
+      case 'lighterThanTheBar': return t('Lighter than the bar');
+      case 'justTheBar': return t('Just the bar');
       case 'plates': {
         var plates = load.perSide.length
-          ? 'Per side: ' + load.perSide.map(text).join(' · ') : 'Just the bar';
+          ? t('Per side: {plates}', { plates: load.perSide.map(text).join(' · ') }) : t('Just the bar');
         if (!(load.shortBy > 0)) return plates;
-        return 'Your plates make ' + text(load.total) + ' ' + unit + ', '
-          + text(load.shortBy) + ' short. ' + plates;
+        return t('Your plates make {total} {unit}, {short} short. ', { total: text(load.total), unit: unit, short: text(load.shortBy) })
+          + plates;
       }
       default: return null;
     }
