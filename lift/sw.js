@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v75';
+const CACHE = 'lift-v77';
 
 // The photo reader (Tesseract.js, its WebAssembly cores and the English data,
 // vendored from the kit into /lift/ocr/) is not in the install bundle: most
@@ -48,6 +48,7 @@ const SHELL = [
   '/lift/live-session.js',
   '/lift/plan-log.js',
   '/lift/outdoor.js',
+  '/lift/heart-rate.js',
   '/lift/workout-csv.js',
   '/lift/progress.js',
   '/lift/road-food.js',
