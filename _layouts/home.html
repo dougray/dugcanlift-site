@@ -2,31 +2,78 @@
 layout: default
 ---
 {%- comment -%}
-The home page: what the site makes (apps), the official beta, the free tools,
-then the blog. Pictures are real app screens and icons from assets/images/home.
-Styles are the `.home-` rules at the end of assets/main.scss.
+The home page: what's out on the App Store, the apps, the official betas
+(iPhone through TestFlight, Android through the Play tester group), how to
+help them launch, the free tools, then the blog. Pictures are real app screens
+and icons from assets/images/home. Styles are the `.home-` rules at the end of
+assets/main.scss.
+
+The App Store buttons are drawn by the site, not Apple's badge artwork; the
+official badge can replace `.store-btn` later without changing the links.
 {%- endcomment -%}
 
 <section class="home-hero">
   <div class="home-hero-text">
     <p class="home-kicker">Free apps · No ads · No accounts</p>
     <h1 class="home-title">Apps for lifting, eating, surviving and playing.</h1>
-    <p class="home-lede">Built by a lifter who codes. Everything runs on your phone, keeps your data there, and costs nothing.</p>
+    <p class="home-lede">Three are on the App Store now. The rest are in open beta on iPhone and Android, and you can help get them there.</p>
     <div class="home-actions">
-      <a class="btn" href="#beta">Join the official beta</a>
-      <a class="btn btn--ghost" href="{{ '/blog/' | relative_url }}">Read the blog</a>
+      <a class="btn" href="#live">See what's on the App Store</a>
+      <a class="btn btn--ghost" href="#beta">Join a beta</a>
     </div>
     <dl class="home-stats">
-      <div><dt>Apps</dt><dd>6</dd></div>
+      <div><dt>On the App Store</dt><dd>3</dd></div>
+      <div><dt>Android tests</dt><dd>8</dd></div>
       <div><dt>Ads</dt><dd>0</dd></div>
       <div><dt>Accounts</dt><dd>0</dd></div>
-      <div><dt>Posts</dt><dd>{{ site.posts.size }}</dd></div>
     </dl>
   </div>
   <div class="home-collage" aria-hidden="true">
     <span class="phone phone--left"><img src="{{ '/assets/images/home/nomad-1.jpg' | relative_url }}" alt=""></span>
     <span class="phone phone--right"><img src="{{ '/assets/images/home/rr-shot.jpg' | relative_url }}" alt=""></span>
     <span class="phone phone--front"><img src="{{ '/assets/images/home/lift-home.jpg' | relative_url }}" alt=""></span>
+  </div>
+</section>
+
+<section class="home-section home-band" id="live">
+  <p class="home-kicker home-kicker--accent">Out now · App Store</p>
+  <h2 class="home-h2">Three apps made it. Go get them.</h2>
+  <p class="home-lede">Free, no ads, no account. None of them has a rating yet, so an honest one from you counts for a lot.</p>
+  {%- capture store_glyph -%}<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>{%- endcapture -%}
+  <div class="live-cards">
+    <article class="app-card live-card">
+      <div class="app-heading">
+        <img src="{{ '/assets/images/home/cd-icon.png' | relative_url }}" alt="Cloud Dancer app icon" width="64" height="64">
+        <div><h3 class="app-card-title">Cloud Dancer</h3><p class="live-where">iPhone · iPad · Apple TV</p></div>
+      </div>
+      <p class="app-card-desc">Fly a pirate airship through nine skies, hide in storm clouds and sink giant boss zeppelins.</p>
+      <div class="live-actions">
+        <a class="store-btn" href="https://apps.apple.com/app/id6826974892" aria-label="Download Cloud Dancer on the App Store">{{ store_glyph }}<span><small>Download on the</small>App Store</span></a>
+        <a class="rate-link" href="https://apps.apple.com/app/id6826974892?action=write-review">Rate it <span aria-hidden="true">★</span></a>
+      </div>
+    </article>
+    <article class="app-card live-card">
+      <div class="app-heading">
+        <img src="{{ '/assets/images/home/jr-icon.png' | relative_url }}" alt="Jolly Rogue app icon" width="64" height="64">
+        <div><h3 class="app-card-title">Jolly Rogue</h3><p class="live-where">iPhone · iPad</p></div>
+      </div>
+      <p class="app-card-desc">A pirate run-and-gun across islands, forts and flagships, with a captain you kit out yourself.</p>
+      <div class="live-actions">
+        <a class="store-btn" href="https://apps.apple.com/app/id6826974775" aria-label="Download Jolly Rogue on the App Store">{{ store_glyph }}<span><small>Download on the</small>App Store</span></a>
+        <a class="rate-link" href="https://apps.apple.com/app/id6826974775?action=write-review">Rate it <span aria-hidden="true">★</span></a>
+      </div>
+    </article>
+    <article class="app-card live-card">
+      <div class="app-heading">
+        <img src="{{ '/assets/images/home/coach-icon.png' | relative_url }}" alt="LIFT Coach app icon" width="64" height="64">
+        <div><h3 class="app-card-title">LIFT Coach</h3><p class="live-where">iPhone · for trainers</p></div>
+      </div>
+      <p class="app-card-desc">Clients send their LIFT log, you send back their week. No accounts, no cloud.</p>
+      <div class="live-actions">
+        <a class="store-btn" href="https://apps.apple.com/app/id6830933513" aria-label="Download LIFT Coach on the App Store">{{ store_glyph }}<span><small>Download on the</small>App Store</span></a>
+        <a class="rate-link" href="https://apps.apple.com/app/id6830933513?action=write-review">Rate it <span aria-hidden="true">★</span></a>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -43,9 +90,9 @@ Styles are the `.home-` rules at the end of assets/main.scss.
       <h3 class="app-card-title">LIFT + LIFT Coach</h3>
       <p class="app-card-desc">One log for what you eat and what you lift: macros, workouts with a lock-screen rest timer, runs and hikes, and Road Food for eating on the road. Trainers get LIFT Coach: clients send their log, you send back their week.</p>
       <ul class="chips" aria-label="Platforms">
-        <li class="chip chip--on">iPhone beta</li><li class="chip">Android</li><li class="chip">Apple Watch</li><li class="chip">Wear OS</li><li class="chip">Web</li>
+        <li class="chip chip--live">Coach: App Store</li><li class="chip chip--on">LIFT: iPhone beta</li><li class="chip chip--on">Android test</li><li class="chip">Apple Watch</li><li class="chip chip--on">Wear OS test</li><li class="chip">Web</li>
       </ul>
-      <p class="app-links"><a href="{{ '/app/' | relative_url }}">Get LIFT &rarr;</a> <a href="{{ '/coach/install/' | relative_url }}">LIFT Coach for trainers &rarr;</a></p>
+      <p class="app-links"><a href="{{ '/app/' | relative_url }}">Get LIFT &rarr;</a> <a href="https://apps.apple.com/app/id6830933513">LIFT Coach on the App Store &rarr;</a></p>
     </div>
     <div class="app-card-shots" aria-hidden="true">
       <span class="phone"><img src="{{ '/assets/images/home/lift-home.jpg' | relative_url }}" alt=""></span>
@@ -65,8 +112,8 @@ Styles are the `.home-` rules at the end of assets/main.scss.
           <h3 class="app-card-title">Pocket Nomad</h3>
         </div>
         <p class="app-card-desc">A free survival kit that works with no signal: first aid, water and shelter guides, offline maps, and mesh radio texting.</p>
-        <ul class="chips" aria-label="Platforms"><li class="chip chip--on">iPhone beta</li><li class="chip">Android</li><li class="chip">Web</li></ul>
-        <p class="app-links"><a href="https://www.pocketnomad.us/">Visit pocketnomad.us &rarr;</a></p>
+        <ul class="chips" aria-label="Platforms"><li class="chip chip--on">iPhone beta</li><li class="chip chip--on">Android test</li><li class="chip">Web</li></ul>
+        <p class="app-links"><a href="https://www.pocketnomad.us/">Get Pocket Nomad &rarr;</a></p>
       </div>
     </article>
 
@@ -82,8 +129,8 @@ Styles are the `.home-` rules at the end of assets/main.scss.
       <div class="app-card-text">
         <h3 class="app-card-title">Plunder Bay games</h3>
         <p class="app-card-desc">Three free pirate games: Reef Runner, Jolly Rogue and Cloud Dancer. No ads, no tracking, play offline with touch, a controller or the Siri Remote.</p>
-        <ul class="chips" aria-label="Platforms"><li class="chip chip--on">iPhone beta</li><li class="chip chip--on">Apple TV beta</li><li class="chip">Android test</li><li class="chip">Play in browser</li></ul>
-        <p class="app-links"><a href="https://reefrunner.us/">Play at reefrunner.us &rarr;</a></p>
+        <ul class="chips" aria-label="Platforms"><li class="chip chip--live">Cloud Dancer + Jolly Rogue: App Store</li><li class="chip chip--on">Reef Runner: iPhone beta</li><li class="chip chip--on">Android test</li><li class="chip">Play in browser</li></ul>
+        <p class="app-links"><a href="https://reefrunner.us/">Play the games &rarr;</a></p>
       </div>
     </article>
   </div>
@@ -91,22 +138,78 @@ Styles are the `.home-` rules at the end of assets/main.scss.
 
 <section class="home-section home-beta" id="beta">
   <p class="home-kicker home-kicker--accent">Official beta · now open</p>
-  <h2 class="home-h2">Help shape the apps before launch.</h2>
-  <p class="home-lede">The iPhone and Apple TV betas run through Apple's free TestFlight app. Use them like you normally would and tell us what breaks.</p>
-  <ol class="beta-steps">
-    <li><span class="beta-step-n">1</span><strong>Get TestFlight</strong><span>Apple's free app, from the App Store.</span></li>
-    <li><span class="beta-step-n">2</span><strong>Open an invite</strong><span>Pick the app below on your iPhone or iPad.</span></li>
-    <li><span class="beta-step-n">3</span><strong>Install and report</strong><span>Screenshot anything odd and tap Share Beta Feedback.</span></li>
-  </ol>
-  <ul class="beta-links">
-    <li><a href="https://testflight.apple.com/join/DmADy3JM"><img src="{{ '/assets/images/home/lift-icon.png' | relative_url }}" alt="" width="56" height="56"><strong>LIFT</strong><span>Join on TestFlight</span></a></li>
-    <li><a href="https://testflight.apple.com/join/ccNTFhvZ"><img src="{{ '/assets/images/home/coach-icon.png' | relative_url }}" alt="" width="56" height="56"><strong>LIFT Coach</strong><span>Join on TestFlight</span></a></li>
-    <li><a href="https://testflight.apple.com/join/YS1wHEHv"><img src="{{ '/assets/images/home/nomad-icon.png' | relative_url }}" alt="" width="56" height="56"><strong>Pocket Nomad</strong><span>Join on TestFlight</span></a></li>
-    <li><a href="https://testflight.apple.com/join/yEwfWzbc"><img src="{{ '/assets/images/home/rr-icon.png' | relative_url }}" alt="" width="56" height="56"><strong>Reef Runner</strong><span>Join on TestFlight</span></a></li>
-    <li><a href="https://testflight.apple.com/join/Ynyfr7bS"><img src="{{ '/assets/images/home/jr-icon.png' | relative_url }}" alt="" width="56" height="56"><strong>Jolly Rogue</strong><span>Join on TestFlight</span></a></li>
-    <li><a href="https://testflight.apple.com/join/rZFkVMvg"><img src="{{ '/assets/images/home/cd-icon.png' | relative_url }}" alt="" width="56" height="56"><strong>Cloud Dancer</strong><span>Join on TestFlight</span></a></li>
-  </ul>
-  <p class="home-note">On Android or a computer? Each app's page has its Google Play test or web version.</p>
+  <h2 class="home-h2">Help the rest reach the stores.</h2>
+  <p class="home-lede">Pick your phone. Use the apps like you normally would and tell us what breaks.</p>
+
+  <div class="beta-lanes">
+    <article class="beta-lane">
+      <div class="beta-lane-head">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+        <h3 class="home-h3">iPhone and iPad</h3>
+      </div>
+      <ol class="lane-steps">
+        <li><span class="beta-step-n">1</span><span><strong>Get TestFlight.</strong> Apple's free beta app, from the <a href="https://apps.apple.com/app/testflight/id899247664">App Store</a>.</span></li>
+        <li><span class="beta-step-n">2</span><span><strong>Open an invite below</strong> on your iPhone or iPad.</span></li>
+        <li><span class="beta-step-n">3</span><span><strong>Report what you find:</strong> screenshot it, then tap Share Beta Feedback.</span></li>
+      </ol>
+      <ul class="lane-links">
+        <li><a href="https://testflight.apple.com/join/DmADy3JM"><img src="{{ '/assets/images/home/lift-icon.png' | relative_url }}" alt="" width="44" height="44"><span class="lane-link-text"><strong>LIFT</strong><span>Macros, workouts, runs</span></span><span class="lane-link-go">Join on TestFlight</span></a></li>
+        <li><a href="https://testflight.apple.com/join/YS1wHEHv"><img src="{{ '/assets/images/home/nomad-icon.png' | relative_url }}" alt="" width="44" height="44"><span class="lane-link-text"><strong>Pocket Nomad</strong><span>Offline survival kit</span></span><span class="lane-link-go">Join on TestFlight</span></a></li>
+        <li><a href="https://testflight.apple.com/join/yEwfWzbc"><img src="{{ '/assets/images/home/rr-icon.png' | relative_url }}" alt="" width="44" height="44"><span class="lane-link-text"><strong>Reef Runner</strong><span>Pirate ship runner</span></span><span class="lane-link-go">Join on TestFlight</span></a></li>
+      </ul>
+      <p class="lane-note">Already have Jolly Rogue or Cloud Dancer? Their next updates land on TestFlight first: <a href="https://testflight.apple.com/join/Ynyfr7bS">Jolly Rogue</a> · <a href="https://testflight.apple.com/join/rZFkVMvg">Cloud Dancer</a></p>
+    </article>
+
+    <article class="beta-lane">
+      <div class="beta-lane-head">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 0 1 14 0v7H5z"/><path d="M8 5 6.5 2.5M16 5l1.5-2.5M9 12h.01M15 12h.01M5 16v3M19 16v3"/></svg>
+        <h3 class="home-h3">Android</h3>
+      </div>
+      <ol class="lane-steps">
+        <li><span class="beta-step-n">1</span><span><strong>Join the tester group</strong> with your Google account. One join covers every app.</span></li>
+        <li><span class="beta-step-n">2</span><span><strong>Tap an app's test link,</strong> accept the invite, and install it from Google Play.</span></li>
+        <li><span class="beta-step-n">3</span><span><strong>Keep it installed for 14 days</strong> and post what you find in the group.</span></li>
+      </ol>
+      <p class="lane-cta"><a class="btn" href="https://groups.google.com/g/dugcanlift-app-testers">Join the tester group</a></p>
+      <p class="lane-callout">Google lets an app onto the Play Store only after <strong>12 testers</strong> have kept it for <strong>14 days</strong>. Every tester gets us closer.</p>
+      <ul class="lane-grid">
+        <li><a href="https://play.google.com/apps/testing/com.dugcanlift.macrocalc"><img src="{{ '/assets/images/home/lift-icon.png' | relative_url }}" alt="" width="36" height="36"><strong>LIFT</strong></a></li>
+        <li><a href="https://play.google.com/apps/testing/com.dugcanlift.coach"><img src="{{ '/assets/images/home/coach-icon.png' | relative_url }}" alt="" width="36" height="36"><strong>LIFT Coach</strong></a></li>
+        <li><a href="{{ '/lift/wear-install/' | relative_url }}"><span class="letter-tile letter-tile--wear" aria-hidden="true">W</span><strong>LIFT for Wear OS</strong></a></li>
+        <li><a href="https://play.google.com/apps/testing/org.nomadpocket.app"><img src="{{ '/assets/images/home/nomad-icon.png' | relative_url }}" alt="" width="36" height="36"><strong>Pocket Nomad</strong></a></li>
+        <li><a href="https://play.google.com/apps/testing/com.warwalking.app"><span class="letter-tile letter-tile--ww" aria-hidden="true">WW</span><strong>WarWalker</strong></a></li>
+        <li><a href="https://play.google.com/apps/testing/us.reefrunner.game"><img src="{{ '/assets/images/home/rr-icon.png' | relative_url }}" alt="" width="36" height="36"><strong>Reef Runner</strong></a></li>
+        <li><a href="https://play.google.com/apps/testing/us.reefrunner.jollyrogue"><img src="{{ '/assets/images/home/jr-icon.png' | relative_url }}" alt="" width="36" height="36"><strong>Jolly Rogue</strong></a></li>
+        <li><a href="https://play.google.com/apps/testing/us.reefrunner.clouddancer"><img src="{{ '/assets/images/home/cd-icon.png' | relative_url }}" alt="" width="36" height="36"><strong>Cloud Dancer</strong></a></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="home-section" id="help">
+  <p class="home-kicker">Help them launch</p>
+  <h2 class="home-h2">Two minutes of feedback goes a long way.</h2>
+  <p class="home-lede">Ratings and reviews are how new people find small free apps. Honest ones help most, good or bad.</p>
+  <div class="help-cards">
+    <article class="help-card">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+      <h3 class="help-card-title">Rate it on the App Store</h3>
+      <p>Play for a bit, then leave stars and a line about what you liked or what's missing.</p>
+      <p class="app-links"><a href="https://apps.apple.com/app/id6826974892?action=write-review">Cloud Dancer</a> <a href="https://apps.apple.com/app/id6826974775?action=write-review">Jolly Rogue</a> <a href="https://apps.apple.com/app/id6830933513?action=write-review">LIFT Coach</a></p>
+    </article>
+    <article class="help-card">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
+      <h3 class="help-card-title">Send TestFlight feedback</h3>
+      <p>In a beta app, take a screenshot and tap Share Beta Feedback. It comes straight to me with your device details.</p>
+      <p class="app-links"><a href="#beta">iPhone betas &rarr;</a></p>
+    </article>
+    <article class="help-card">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
+      <h3 class="help-card-title">Tell us on Android</h3>
+      <p>Post in the tester group, or use "Send private feedback" on the app's Play page while you're testing.</p>
+      <p class="app-links"><a href="https://groups.google.com/g/dugcanlift-app-testers">Tester group &rarr;</a></p>
+    </article>
+  </div>
 </section>
 
 <section class="home-section" id="tools">

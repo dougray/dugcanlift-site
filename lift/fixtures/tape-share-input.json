@@ -1,0 +1,17 @@
+{
+ "note": "Tape readings in BACKUP-FORMAT data.tape shape (day -> backup name -> inches), and body weights in the weights map. generate-tape-share.mjs encodes them with LIFT web's tape.js into tape-share-link.txt and tape-share-expected.json. See those files.",
+ "tape": {
+  "2026-11-03": {"waist": 33.5, "hips": 39, "leftArm": 14.5, "rightArm": 14.75},
+  "2026-11-17": {"waist": 33, "neck": 15.25},
+  "2026-11-28": {
+   "neck": 15, "shoulders": 47.25, "chest": 41.5, "waist": 32.5, "hips": 38.75,
+   "leftArm": 14.76, "rightArm": 15, "leftForearm": 11.5, "rightForearm": 11.75,
+   "leftThigh": 23.62, "rightThigh": 23.5, "leftCalf": 14.25, "rightCalf": 14.5
+  },
+  "2026-12-01": {"rightThigh": 23.75}
+ },
+ "weights": {
+  "2026-11-03": 186.4,
+  "2026-11-28": 184.2
+ }
+}

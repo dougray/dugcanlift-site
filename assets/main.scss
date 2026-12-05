@@ -992,7 +992,7 @@ input:focus, select:focus, textarea:focus {
 .app-card-title { font-size: 2rem; }
 .app-card-desc { margin: 0; color: var(--dcl-muted); }
 .app-icons, .app-heading { display: flex; align-items: center; gap: 0.85rem; }
-.app-icons img, .app-heading img, .game-icons img, .beta-links img { border-radius: 22%; display: block; }
+.app-icons img, .app-heading img, .game-icons img { border-radius: 22%; display: block; }
 .app-links { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: auto 0 0; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
@@ -1032,43 +1032,7 @@ input:focus, select:focus, textarea:focus {
 .game-icons { position: absolute; left: 1.25rem; bottom: 1.1rem; display: flex; gap: 0.6rem; }
 .game-icons img { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
 
-.home-beta {
-  background: var(--dcl-panel);
-  border: 1px solid var(--dcl-card-border);
-  border-radius: 22px;
-  padding: 3rem 2rem;
-  margin: 1rem 0 2rem;
-}
-.beta-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; list-style: none; margin: 0 0 1.5rem; padding: 0; }
-.beta-steps li {
-  background: var(--dcl-surface);
-  border: 1px solid var(--dcl-card-border);
-  border-radius: 14px;
-  padding: 1.25rem 1.4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-.beta-steps span:last-child { color: var(--dcl-muted); font-size: 0.95rem; }
 .beta-step-n { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 2.2rem; line-height: 1; color: var(--dcl-accent-text); }
-.beta-links { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.85rem; list-style: none; margin: 0; padding: 0; }
-.beta-links a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1.1rem 0.5rem;
-  border-radius: 14px;
-  border: 1px solid var(--dcl-card-border);
-  background: var(--dcl-surface);
-  text-decoration: none;
-  color: var(--dcl-text) !important;
-  text-align: center;
-  height: 100%;
-}
-.beta-links a:hover { border-color: var(--dcl-accent-text); }
-.beta-links strong { line-height: 1.2; }
-.beta-links span { font-size: 0.82rem; font-weight: 700; color: var(--dcl-accent-text); }
 
 .tool-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .tool-row {
@@ -1111,16 +1075,149 @@ input:focus, select:focus, textarea:focus {
 .home-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; }
 .home-feedback p { margin: 0.4rem 0 0; color: var(--dcl-muted); }
 
+// The December update: what's out on the App Store (#live), the betas as two
+// lanes (iPhone, Android) and how to help them launch (#help).
+.home-band, .home-beta {
+  background: var(--dcl-panel);
+  border: 1px solid var(--dcl-card-border);
+  border-radius: 22px;
+  padding: 3rem 2rem;
+  margin: 1rem 0 2rem;
+}
+.home-h2 + .home-lede { margin-top: -0.6rem; }
+
+.live-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.live-card { padding: 1.6rem; gap: 0.9rem; }
+.live-card .app-card-title { font-size: 1.6rem; }
+.live-where {
+  margin: 0.25rem 0 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcl-muted);
+}
+.live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: auto; }
+// A site-drawn store button, black in both themes like the stores' own
+// buttons. Apple's badge artwork can replace it without touching the links.
+.store-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.35rem 1rem 0.35rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid #a6a6a6;
+  background: #000;
+  color: #fff !important;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.05;
+}
+.store-btn:hover { background: #2a2a2a; }
+.store-btn small { display: block; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; }
+.rate-link { font-weight: 700; color: var(--dcl-accent-text) !important; text-decoration: none; }
+.rate-link:hover { text-decoration: underline; }
+
+.chip--live { background: var(--dcl-accent); border-color: var(--dcl-accent); color: var(--dcl-on-accent); }
+
+.beta-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+.beta-lane {
+  background: var(--dcl-surface);
+  border: 1px solid var(--dcl-card-border);
+  border-radius: 18px;
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.beta-lane-head { display: flex; align-items: center; gap: 0.75rem; }
+.beta-lane-head svg, .help-card svg { color: var(--dcl-accent-text); flex: none; }
+.lane-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.lane-steps li { display: flex; gap: 0.75rem; align-items: flex-start; margin: 0; }
+.lane-steps .beta-step-n { font-size: 1.6rem; width: 1.3rem; flex: none; }
+.lane-steps a, .lane-note a { text-decoration: underline; text-underline-offset: 2px; }
+.lane-links, .lane-grid { list-style: none; margin: 0; padding: 0; }
+.lane-links { display: flex; flex-direction: column; gap: 0.6rem; }
+.lane-links li, .lane-grid li { margin: 0; display: flex; }
+.lane-links a, .lane-grid a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--dcl-card-border);
+  background: var(--dcl-bg);
+  text-decoration: none;
+  color: var(--dcl-text) !important;
+  flex: 1;
+  min-width: 0;
+}
+.lane-links a:hover, .lane-grid a:hover { border-color: var(--dcl-accent-text); }
+.lane-links img, .lane-grid img { border-radius: 22%; display: block; flex: none; }
+.lane-link-text { flex: 1; min-width: 0; }
+.lane-link-text strong { display: block; line-height: 1.2; }
+.lane-link-text span { font-size: 0.88rem; color: var(--dcl-muted); }
+.lane-link-go { font-size: 0.85rem; font-weight: 700; color: var(--dcl-accent-text); white-space: nowrap; }
+.lane-note { margin: 0; font-size: 0.95rem; color: var(--dcl-muted); }
+.lane-cta { margin: 0; }
+.lane-callout { margin: 0; padding: 0.9rem 1rem; border-radius: 12px; background: var(--dcl-panel); font-size: 0.95rem; }
+.lane-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.lane-grid a { padding: 0.6rem 0.75rem; gap: 0.65rem; }
+.lane-grid strong { font-size: 0.95rem; line-height: 1.2; }
+.letter-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 22%;
+  font-family: "Oswald", sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #fff;
+}
+.letter-tile--wear { background: #5f5049; }
+.letter-tile--ww { background: #2f5d50; font-size: 0.9rem; }
+
+.help-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.help-card {
+  background: var(--dcl-surface);
+  border: 1px solid var(--dcl-card-border);
+  border-radius: 18px;
+  padding: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.help-card p { margin: 0; color: var(--dcl-muted); }
+.help-card .app-links { margin-top: auto; padding-top: 0.4rem; gap: 0.6rem 1.25rem; }
+.help-card-title {
+  font-family: "Oswald", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  font-size: 1.45rem;
+  color: var(--dcl-text);
+  margin: 0;
+}
+
 @media screen and (max-width: 900px) {
-  .app-pair, .tool-rows, .post-cards, .beta-steps { grid-template-columns: minmax(0, 1fr); }
-  .beta-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-pair, .tool-rows, .post-cards, .live-cards, .help-cards, .beta-lanes { grid-template-columns: minmax(0, 1fr); }
   .home-collage { height: 26rem; flex-basis: 100%; max-width: 24rem; }
 }
 @media screen and (max-width: 600px) {
   .home-hero { padding: 2.5rem 0 2rem; gap: 2rem; }
   .home-collage { height: 21rem; max-width: 20rem; }
-  .beta-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-beta { padding: 2rem 1.1rem; }
+  .home-band, .home-beta { padding: 2rem 1.1rem; }
+  .beta-lane { padding: 1.25rem; }
+  .lane-links a { flex-wrap: wrap; }
+  .lane-link-go { flex-basis: 100%; padding-left: calc(44px + 0.8rem); margin-top: -0.35rem; }
+  .lane-grid a { padding: 0.55rem 0.6rem; gap: 0.5rem; }
   .app-card-text { padding: 1.5rem; }
   .app-card-shots .phone { width: 9rem; }
 }

@@ -1,0 +1,107 @@
+{
+  "about": "Tape measurement sites, in display order: the TapeSite table in both kits and the web builds' copy. Spec: LIFT superproject docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md, item 25. site is the backup name (BACKUP-FORMAT data.tape), label the screen's words, wire the SHARE-FORMAT tm code. Inches on the wire and in the backup, always: conversions are centimeters to inches rounded to 0.01, half away from zero on the value's shortest decimal string.",
+  "sites": [
+    {
+      "backup": "neck",
+      "label": "Neck",
+      "wire": "n"
+    },
+    {
+      "backup": "shoulders",
+      "label": "Shoulders",
+      "wire": "sh"
+    },
+    {
+      "backup": "chest",
+      "label": "Chest",
+      "wire": "ch"
+    },
+    {
+      "backup": "waist",
+      "label": "Waist",
+      "wire": "wa"
+    },
+    {
+      "backup": "hips",
+      "label": "Hips",
+      "wire": "hi"
+    },
+    {
+      "backup": "leftArm",
+      "label": "Left arm",
+      "wire": "la"
+    },
+    {
+      "backup": "rightArm",
+      "label": "Right arm",
+      "wire": "ra"
+    },
+    {
+      "backup": "leftForearm",
+      "label": "Left forearm",
+      "wire": "lf"
+    },
+    {
+      "backup": "rightForearm",
+      "label": "Right forearm",
+      "wire": "rf"
+    },
+    {
+      "backup": "leftThigh",
+      "label": "Left thigh",
+      "wire": "lt"
+    },
+    {
+      "backup": "rightThigh",
+      "label": "Right thigh",
+      "wire": "rt"
+    },
+    {
+      "backup": "leftCalf",
+      "label": "Left calf",
+      "wire": "lc"
+    },
+    {
+      "backup": "rightCalf",
+      "label": "Right calf",
+      "wire": "rc"
+    }
+  ],
+  "conversions": [
+    {
+      "centimeters": 81.3,
+      "inches": 32.01,
+      "why": "81.3 / 2.54 = 32.0078..., to 0.01: 32.01; back, 32.01 x 2.54 = 81.3054, which shows as 81.3."
+    },
+    {
+      "centimeters": 2.54,
+      "inches": 1,
+      "why": "Exact."
+    },
+    {
+      "centimeters": 37.5,
+      "inches": 14.76,
+      "why": "37.5 / 2.54 = 14.7637..., 14.76."
+    },
+    {
+      "centimeters": 100,
+      "inches": 39.37,
+      "why": "39.3700..., 39.37."
+    },
+    {
+      "centimeters": 0.1,
+      "inches": 0.04,
+      "why": "0.0393..., 0.04."
+    },
+    {
+      "centimeters": 63.5,
+      "inches": 25,
+      "why": "Exact: 25 x 2.54."
+    },
+    {
+      "centimeters": 50.8127,
+      "inches": 20.01,
+      "why": "20.005, a half at the second decimal on its shortest decimal string, goes away from zero: 20.01."
+    }
+  ]
+}

@@ -11,10 +11,14 @@
  * it counts and filters, the caller saves, and node can test it with no
  * browser (client-removal.test.mjs).
  *
- * Shopping ticks are absent on purpose -- this app does not store them. The
- * list is derived from plans and recipes on every render (BACKUP-FORMAT.md,
- * "Shopping-list ticks are absent by design too"), so removing a client's
- * meals removes their list.
+ * The shopping list's derived lines are made from plans and recipes on every
+ * render, so removing a client's meals removes those. What the coach wrote on
+ * the list is stored, and goes too: the items they added for this client,
+ * their notes, and their ticks -- `added:` ticks and the rest, since a tick
+ * on a list nobody can open is nothing to keep (shopping.js). Like road picks
+ * and sent plans, none of it is in the confirmation sentence: that is
+ * Android's word for word, and gains a clause in every Coach build at once or
+ * in none.
  *
  * Road picks go too, for the reason the meals do: they are a list made for one
  * client, keyed by that client's id, and with the client gone they can be
@@ -81,6 +85,9 @@
         sessions: stores.sessions,
         roadPicks: stores.roadPicks,
         sentPlans: stores.sentPlans,
+        shoppingItems: stores.shoppingItems,
+        shoppingNotes: stores.shoppingNotes,
+        shoppingTicks: stores.shoppingTicks,
       };
     }
     // Road picks are a map keyed by client id, not rows carrying one, so the
@@ -90,6 +97,13 @@
     const from = stores.roadPicks;
     if (from && typeof from === 'object') {
       Object.keys(from).forEach((id) => { if (id !== clientId) picks[id] = from[id]; });
+    }
+    // Ticks are a map keyed by client id, like road picks: the client's key
+    // goes, which takes every tick of theirs, `added:` ones included.
+    const ticks = {};
+    const tickFrom = stores.shoppingTicks;
+    if (tickFrom && typeof tickFrom === 'object') {
+      Object.keys(tickFrom).forEach((id) => { if (id !== clientId) ticks[id] = tickFrom[id]; });
     }
     return {
       removed: true,
@@ -102,6 +116,12 @@
       roadPicks: picks,
       sentPlans: (Array.isArray(stores.sentPlans) ? stores.sentPlans : [])
         .filter((p) => !p || p.clientId !== clientId),
+      // Items and notes on their shopping list are rows carrying their id.
+      shoppingItems: (Array.isArray(stores.shoppingItems) ? stores.shoppingItems : [])
+        .filter((i) => !i || i.clientId !== clientId),
+      shoppingNotes: (Array.isArray(stores.shoppingNotes) ? stores.shoppingNotes : [])
+        .filter((n) => !n || n.clientId !== clientId),
+      shoppingTicks: ticks,
     };
   }
 
