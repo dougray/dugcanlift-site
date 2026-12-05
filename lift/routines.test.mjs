@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 // Loaded the way the browser loads it, like backup.test.mjs does.
 const shim = { window: {} };
-new Function('window', readFileSync('lift/routines.js', 'utf8')).call(shim, shim.window);
+for (const f of ['set-types.js', 'cook/copy-name.js', 'routines.js']) {
+  new Function('window', readFileSync(`lift/${f}`, 'utf8')).call(shim, shim.window);
+}
 const R = shim.window.LiftRoutines;
+const C = shim.window.LiftCopyName;
 
 let n = 0;
 const makeId = () => `id-${++n}`;
@@ -14,11 +18,19 @@ const starters = R.parseStarters(splits, makeId, 1);
 
 // MARK: - The shipped file
 
-test('the ten starters are read, in five folders', () => {
-  assert.deepEqual(starters.map((r) => r.name),
+test('splits.json is the kit\'s bytes', () => {
+  const pinned = readFileSync('lift/splits.sha256', 'utf8').trim().split(/\s+/)[0];
+  assert.equal(createHash('sha256').update(readFileSync('lift/splits.json')).digest('hex'), pinned);
+});
+
+test('the 26 starters are read, in twelve folders, the first ten as they were', () => {
+  assert.equal(starters.length, 26);
+  assert.deepEqual(starters.slice(0, 10).map((r) => r.name),
     ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body', 'Mobility', 'Active Rest', 'Short Run', 'Long Run']);
   assert.deepEqual(R.byFolder(starters).map((g) => g.folder),
-    ['Push/Pull/Legs', 'Upper/Lower', 'Full Body', 'Mobility & Recovery', 'Running']);
+    ['Push/Pull/Legs', 'Upper/Lower', 'Full Body', 'Mobility & Recovery', 'Running',
+      'Home Gym Upper/Lower', 'Home Gym Push/Pull/Legs', 'Dumbbell Full Body', 'Dumbbell Upper/Lower',
+      'Dumbbell Push/Pull/Legs', 'Bodyweight Full Body', 'Bodyweight Upper/Lower']);
 });
 
 test('every starter exercise is in the exercise library, with the stored equipment spelling', () => {
@@ -135,4 +147,74 @@ test('saving a stretch session keeps its time', () => {
 test('an exercise with no sets still saves as one set', () => {
   const r = R.fromSession({ exercises: [{ name: 'Row', sets: [] }] }, 'x', '', makeId, 1);
   assert.equal(r.exercises[0].targetSets, 1);
+});
+
+// MARK: - The routine editor and Arrange (spec item 28)
+
+const ex = (id, extra = {}) => ({ id, name: id, equipment: 'Barbell', targetSets: 3, targetReps: 8,
+  targetWeightLb: null, targetRpe: null, targetDurationSec: null, targetDistanceMeters: null, note: '', ...extra });
+
+test('copy-name.js is the kit\'s rule, case for case', () => {
+  const cases = JSON.parse(readFileSync('lift/fixtures/copy-name-cases.json', 'utf8'));
+  const pinned = readFileSync('lift/fixtures/copy-name-cases.sha256', 'utf8').trim().split(/\s+/)[0];
+  assert.equal(createHash('sha256').update(readFileSync('lift/fixtures/copy-name-cases.json')).digest('hex'), pinned);
+  for (const c of cases.cases) assert.equal(C.next(c.name, c.existing), c.expect, JSON.stringify(c));
+});
+
+test('rename keeps the old name for a blank one', () => {
+  const r = { name: 'Push', exercises: [] };
+  R.rename(r, '  Push A ');
+  assert.equal(r.name, 'Push A');
+  R.rename(r, '   ');
+  assert.equal(r.name, 'Push A');
+});
+
+test('a new exercise has three sets and blank targets, never 0', () => {
+  const e = R.newExercise(' Barbell Curl ', 'Barbell', makeId);
+  assert.equal(e.name, 'Barbell Curl');
+  assert.equal(e.targetSets, 3);
+  for (const k of ['targetReps', 'targetWeightLb', 'targetRpe', 'targetDurationSec', 'targetDistanceMeters']) {
+    assert.equal(e[k], null, k);
+  }
+});
+
+test('moving an exercise to another routine regroups both; its kinds and sides go with it', () => {
+  const push = { name: 'Push', exercises: [ex('a', { group: 1 }), ex('b', { group: 1, setKinds: [null, 'drop'], eachSide: true }), ex('c')] };
+  const pull = { name: 'Pull', exercises: [ex('d', { group: 1 }), ex('e', { group: 1 })] };
+  R.moveExercise(push, 1, pull, 1);
+  assert.deepEqual(push.exercises.map((e) => [e.id, e.group]), [['a', undefined], ['c', undefined]], 'no group of one left');
+  assert.deepEqual(pull.exercises.map((e) => e.id), ['d', 'b', 'e']);
+  assert.deepEqual(pull.exercises.map((e) => e.group), [undefined, undefined, undefined], 'the superset is split by the arrival');
+  assert.deepEqual(pull.exercises[1].setKinds, [null, 'drop']);
+  assert.equal(pull.exercises[1].eachSide, true);
+});
+
+test('Move up and Move down reorder within a routine', () => {
+  const r = { name: 'Legs', exercises: [ex('a'), ex('b'), ex('c', { group: 1 }), ex('d', { group: 1 })] };
+  R.moveExercise(r, 2, r, 1);
+  assert.deepEqual(r.exercises.map((e) => e.id), ['a', 'c', 'b', 'd']);
+  assert.ok(r.exercises.every((e) => e.group === undefined), 'a moved exercise leaves its superset');
+});
+
+test('removing an exercise regroups', () => {
+  const r = { name: 'Legs', exercises: [ex('a', { group: 1 }), ex('b', { group: 1 }), ex('c')] };
+  R.removeExercise(r, 0);
+  assert.deepEqual(r.exercises.map((e) => [e.id, e.group]), [['b', undefined], ['c', undefined]]);
+});
+
+test('Copy a routine in: new ids, the same name when free in the folder, otherwise a copy name', () => {
+  const pushA = { id: 'p', name: 'Push', folder: 'PPL', createdAt: 0,
+    exercises: [ex('a', { group: 1, eachSide: true }), ex('b', { group: 1, setKinds: [null, 'restPause'] })] };
+  const all = [pushA, { id: 'q', name: 'Push', folder: 'Upper/Lower', exercises: [] }];
+  const intoNew = R.copyInto(pushA, 'Bro split', all, makeId, 5);
+  assert.equal(intoNew.name, 'Push');
+  assert.equal(intoNew.folder, 'Bro split');
+  assert.notEqual(intoNew.id, 'p');
+  assert.ok(intoNew.exercises.every((e, i) => e.id !== pushA.exercises[i].id));
+  assert.deepEqual(intoNew.exercises.map((e) => [e.group, e.eachSide, e.setKinds]),
+    [[1, true, undefined], [1, undefined, [null, 'restPause']]]);
+  intoNew.exercises[1].setKinds.push('drop');
+  assert.deepEqual(pushA.exercises[1].setKinds, [null, 'restPause'], 'the copy shares nothing');
+  assert.equal(R.copyInto(pushA, 'upper/lower', all, makeId, 5).name, 'Push copy');
+  assert.equal(R.copyNameIn('Push', 'X', [{ name: 'push', folder: 'x' }, { name: 'Push copy', folder: 'X' }]), 'Push copy 2');
 });

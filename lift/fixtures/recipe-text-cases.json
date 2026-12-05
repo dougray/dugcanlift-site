@@ -1,0 +1,84 @@
+{
+  "about": "Recipe Share/Print text. Every build's RecipeText must give each case's text from its inputs. Spec: LIFT superproject docs/superpowers/specs/2026-11-13-dough-and-shopping-list-design.md section 1.5. Checked by data/validate-text-cases.mjs; never regenerate it from an app.",
+  "cases": [
+    {
+      "id": "full",
+      "title": "Chicken and rice",
+      "servings": 4,
+      "ingredients": [
+        "600 g chicken thigh",
+        "300 g rice",
+        "1 tbsp olive oil",
+        "2 cloves garlic, minced"
+      ],
+      "steps": [
+        "Cook the rice.",
+        "Brown the chicken in the oil with the garlic.",
+        "Serve together."
+      ],
+      "perServing": {
+        "calories": 519.6,
+        "proteinG": 38.5,
+        "carbsG": 44.49,
+        "fatG": 18
+      },
+      "text": "Chicken and rice\n4 servings\n\nIngredients\n- 600 g chicken thigh\n- 300 g rice\n- 1 tbsp olive oil\n- 2 cloves garlic, minced\n\nSteps\n1. Cook the rice.\n2. Brown the chicken in the oil with the garlic.\n3. Serve together.\n\nPer serving: 520 kcal, 39 g protein, 44 g carbs, 18 g fat"
+    },
+    {
+      "id": "no-steps",
+      "title": "Overnight oats",
+      "servings": 1,
+      "ingredients": [
+        "50 g oats",
+        "150 g Greek yogurt"
+      ],
+      "steps": [],
+      "perServing": null,
+      "text": "Overnight oats\n1 serving\n\nIngredients\n- 50 g oats\n- 150 g Greek yogurt"
+    },
+    {
+      "id": "no-ingredients",
+      "title": "Rest day",
+      "servings": 2,
+      "ingredients": [],
+      "steps": [
+        "Eat what is left."
+      ],
+      "perServing": null,
+      "text": "Rest day\n2 servings\n\nSteps\n1. Eat what is left."
+    },
+    {
+      "id": "macros-all-zero",
+      "title": "Water",
+      "servings": 1,
+      "ingredients": [
+        "500 ml water"
+      ],
+      "steps": [],
+      "perServing": {
+        "calories": 0,
+        "proteinG": 0,
+        "carbsG": 0,
+        "fatG": 0
+      },
+      "text": "Water\n1 serving\n\nIngredients\n- 500 ml water"
+    },
+    {
+      "id": "half-servings",
+      "title": "Neapolitan dough, 6 × 425 g",
+      "servings": 2.5,
+      "ingredients": [
+        "½ cup water",
+        "1545 g bread flour"
+      ],
+      "steps": [],
+      "perServing": {
+        "calories": 0.5,
+        "proteinG": 0,
+        "carbsG": 0,
+        "fatG": 0
+      },
+      "text": "Neapolitan dough, 6 × 425 g\n2.5 servings\n\nIngredients\n- ½ cup water\n- 1545 g bread flour\n\nPer serving: 1 kcal, 0 g protein, 0 g carbs, 0 g fat"
+    }
+  ]
+}

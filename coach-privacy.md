@@ -10,7 +10,7 @@ hide_title: true
 **LIFT Coach** — the web app at [dugcanlift.com/coach](/coach/), the Android
 app, and the iPhone app
 
-Last updated: 26 October 2026
+Last updated: 2 December 2026
 
 LIFT itself, the app your clients log in, has
 [its own privacy policy](/app/privacy/).
@@ -37,7 +37,8 @@ is loaded, and the log is read out of the link on your device.
 
 What a link can hold is whatever the client chose to send: their name and an id,
 goal, sex, age and height if set, training down to the set, food totals or
-items, steps, bodyweight, and their runs, walks and hikes with personal bests.
+items, steps, bodyweight, tape measurements, and their runs, walks and hikes
+with personal bests.
 A GPS route is included only if the client turned that on, and even then it is
 their newest activity alone with the first and last 200 m removed by their app
 before it was sent. Coach draws what arrives and never tries to fill that in.
@@ -61,6 +62,8 @@ schedule, and your own name and email address are stored only on your device:
 - **iPhone:** in the app's own container. Coach has no iCloud sync. If your
   iPhone itself is backed up to iCloud or a computer, iOS includes app data in
   that backup as it does for every app, under Apple's terms.
+
+Photos you choose are read on your device and never leave it.
 
 Uninstalling the app, or clearing the web app's site data, removes it all.
 
