@@ -7,6 +7,10 @@ import { readFileSync } from 'node:fs';
 // live-card.test.mjs and heart-rate-card.test.mjs so both read the code that
 // ships rather than a copy of it.
 
+// app.js says its words through i18n.js's t() and tn(). Loaded with no page,
+// i18n.js is English, so the lifted code reads exactly as it always has.
+new Function(readFileSync('lift/i18n.js', 'utf8'))();
+
 const shim = { window: {} };
 new Function('window', readFileSync('lift/outdoor.js', 'utf8')).call(shim, shim.window);
 export const O = shim.window.LiftOutdoor;

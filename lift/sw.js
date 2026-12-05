@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v77';
+const CACHE = 'lift-v78';
 
 // Street maps (map/, dugcanlift-kit's map files). Two caches here are not the
 // shell's, and an app update must leave both alone:
@@ -40,6 +40,8 @@ const SHELL = [
   '/lift/fonts/source-sans-3-latin.woff2',
   '/lift/fonts/source-sans-3-latin-ext.woff2',
   '/lift/appearance.js',
+  '/lift/i18n.js',
+  '/lift/i18n/es.json',
   '/lift/app.js',
   '/lift/nutrients.js',
   '/lift/foods.js',
