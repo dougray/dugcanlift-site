@@ -20,7 +20,9 @@ function grab(start, end) {
   return appSource.slice(i, j);
 }
 const ELEMENT_HELPER = grab('const el = (tag, cls, text) => {', '/* A chip is a button');
-const OUTDOOR_SECTION = grab('const outdoorLabel = ', '/* ---------------- send to coach');
+// From the map engine's loader on: the route boxes (showRoute) draw the live
+// card, so they come along, with LiftMap standing in for the street map.
+const OUTDOOR_SECTION = grab('/* MapLibre GL JS is 1 MB', '/* ---------------- send to coach');
 
 export const KEY = { outdoor: 'lift.outdoor', recording: 'lift.recording', settings: 'lift.settings' };
 export const T0 = 1_800_000_000_000;
@@ -66,6 +68,7 @@ class FakeEl {
   get isConnected() { let n = this; while (n.parentElement) n = n.parentElement; return n.root; }
   get offsetParent() { return this.isConnected ? {} : null; }
   all() { return this.children.flatMap((c) => [c, ...c.all()]); }
+  contains(n) { for (let x = n; x; x = x.parentElement) if (x === this) return true; return false; }
   querySelectorAll(sel) {
     if (sel.startsWith('.')) return this.all().filter((n) => n.classes.has(sel.slice(1)));
     return this.all().filter((n) => n.tag === sel);
@@ -113,7 +116,7 @@ export function harness({ stored = {}, confirmAnswer = true, bluetooth = null } 
   ['#rec-title', '#rec-time', '#rec-distance', '#rec-pace', '#rec-status', '#review-title', '#review-date',
     '#review-stats', '#outdoor-section', 'header', '#tabs', 'main'].forEach((sel) => make(sel));
   ['#rec-finish', '#rec-discard', '#rec-close', '#review-close', '#review-delete'].forEach((sel) => make(sel, 'button'));
-  ['#rec-canvas', '#review-canvas'].forEach((sel) => make(sel, 'canvas'));
+  ['#rec-canvas', '#review-canvas'].forEach((sel) => make(sel, 'div'));
   nodes['#rec-title'].classes.clear();
   const document = {
     querySelector: (sel) => {
@@ -152,7 +155,7 @@ export function harness({ stored = {}, confirmAnswer = true, bluetooth = null } 
   const state = { confirmAnswer };
   const api = new Function('document', 'navigator', 'localStorage', 'Date', 'setInterval', 'clearInterval',
     'setTimeout', 'clearTimeout', 'alert', 'confirm', 'window', 'KEY', 'LiftOutdoor', 'LiftAppearance',
-    'LiftLiveSession', 'LiftHeartRate',
+    'LiftLiveSession', 'LiftHeartRate', 'LiftMap',
     [
       'let settings = { distanceUnit: "miles" };',
       'let trainDate = "2027-01-15";',
@@ -188,9 +191,21 @@ export function harness({ stored = {}, confirmAnswer = true, bluetooth = null } 
     document, navigator, localStorage, FakeDate, setInterval, clearInterval, setTimeout, clearTimeout,
     (m) => { alerts.push(m); }, (m) => { confirms.push(m); return state.confirmAnswer; },
     { devicePixelRatio: 1, addEventListener() {}, scrollTo() {} }, KEY, O,
-    { cssColor: (c) => c, onChange: (fn) => { appearance = fn; } },
+    { cssColor: (c) => c, onChange: (fn) => { appearance = fn; }, resolved: () => 'light' },
     { holdsScreenOn: () => false, screenEnabled: () => true, nextCutoff: () => null },
-    LiftHeartRate);
+    LiftHeartRate,
+    // No area downloaded: the street map is always its fallback, the plain line,
+    // which is what this page draws until a person downloads streets.
+    {
+      areas: () => [],
+      mount(box, points, options) {
+        options.fallback(box, points);
+        return {
+          update(next) { box.innerHTML = ''; options.fallback(box, next); },
+          destroy() {},
+        };
+      },
+    });
 
   const section = nodes['#outdoor-section'];
   return {
