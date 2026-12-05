@@ -240,12 +240,29 @@ function cookWeek() {
 /* Amounts scale by each meal's servings against the recipe's own serving
  * count, so planning two servings of a four-serving recipe buys half. */
 function buildShoppingList(meals, lookup) {
-  const amounts = {}, names = {}, unparsed = {};
-
+  const portions = [];
   meals.forEach((meal) => {
     const recipe = lookup(meal.recipeId);
-    if (!recipe) return;
-    const factor = meal.servings / (recipe.servings > 0 ? recipe.servings : 1);
+    if (recipe) portions.push({ recipe, servings: meal.servings });
+  });
+  return aggregateShopping(portions);
+}
+
+/* One recipe at a number of servings: what "Add ingredients to the list"
+ * adds. The same aggregate as the plan's list, so a recipe added at two
+ * servings gives exactly the lines a meal planned at two servings does --
+ * the kit's ShoppingList.build(recipe:servings:). */
+function buildRecipeShoppingList(recipe, servings) {
+  return recipe ? aggregateShopping([{ recipe, servings }]) : [];
+}
+
+/* Both lists come through here, so they cannot disagree on scaling, keys,
+ * which spelling names a line, or what counts as unparsed. */
+function aggregateShopping(portions) {
+  const amounts = {}, names = {}, unparsed = {};
+
+  portions.forEach(({ recipe, servings }) => {
+    const factor = servings / (recipe.servings > 0 ? recipe.servings : 1);
 
     (recipe.ingredients || []).forEach((ing) => {
       const name = (ing.item && ing.item.trim()) || ing.rawText;

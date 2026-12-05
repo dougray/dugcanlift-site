@@ -35,7 +35,18 @@ platform already stores, which is why a browser backup restores on a phone.
 
 **`workouts[]`** — `id`, `date`, `name`, `note`, `startedAt` (epoch ms), and
 `exercises[]` of `id`, `name`, `equipment`, `note`, `sets[]` of `id`,
-`weightLb`, `reps`, `rpe`, `durationSec`, `distanceMeters`, `side`.
+`weightLb`, `reps`, `rpe`, `durationSec`, `distanceMeters`, `side`, `isWarmup`.
+
+**`isWarmup: true`** marks a warm-up set, and is **omitted when false**: never
+`false`, never `null`. Warm-ups are left out of the next weight, a lighter
+week's stall check, records, estimated-1RM charts and the counts LIFT keeps of
+a week's and a year's work, so a file that lost the flag would quietly change
+all of them. Every LIFT build writes it from the release that gives Android and
+the browser a warm-up flag. Before
+that, only LIFT iPhone recorded warm-ups, under `ext.ios` per set (below), and a
+reader still takes the flag from there when the common field is missing. A
+reader takes only `true`; anything else is a working set, never a failed
+import. `rpe` is RPE in every build, whether its screens show RPE or RIR.
 
 **`side` is `"left"` or `"right"`, and is omitted entirely when both.** Not
 `"both"`, not `null`, not a bit — absent. A set with no `side` was performed
@@ -91,7 +102,12 @@ is optional, and absent means not prescribed, never zero.
 (`RUN` | `WALK` | `HIKE`), `startedAtEpochMs`, `endedAtEpochMs`,
 `distanceMeters`, `elevationGainMeters`, and `routePoints[]` of `latitude`,
 `longitude`, `altitudeMeters` (`null` when the device reported none),
-`recordedAtEpochMs`, `horizontalAccuracyMeters`. Field names are LIFT for
+`recordedAtEpochMs`, `horizontalAccuracyMeters`. Optional `averageBpm` and
+`maxBpm` (whole beats per minute) and `heartRateSource` (the name of where they
+came from: a Bluetooth strap, a watch, Health or Health Connect) carry the run's
+heart rate; each is omitted when unknown, never written as `null` or `0`, and a
+value that is not a whole positive number restores as unknown. No per-second
+heart rate readings are stored or carried. Field names are LIFT for
 Android's own storage. All three LIFT builds write and restore it. Restore
 adds activities whose `id` the device does not already have, compared
 case-insensitively; an activity with no end or an unknown type is skipped. A
@@ -116,11 +132,32 @@ instead of a stranger joining their roster.
 
 **`profile`** — `sex`, `age`, `heightIn`. **`weights`** — `{ "YYYY-MM-DD": lb }`.
 
+**`tape`** — tape measurements, day → site → **inches**, beside `weights`:
+
+```json
+{ "tape": { "2026-12-01": { "waist": 32.5, "leftArm": 14.75 } } }
+```
+
+The site names, in display order, are `neck`, `shoulders`, `chest`, `waist`,
+`hips`, `leftArm`, `rightArm`, `leftForearm`, `rightForearm`, `leftThigh`,
+`rightThigh`, `leftCalf`, `rightCalf` (`dugcanlift-kit/data/tape-sites.json`,
+the same table as SHARE-FORMAT.md's `tm` codes). Inches always, rounded to 0.01,
+whatever the screen shows: LIFT iPhone stores centimeters and converts both
+ways. A site not measured that day is left out; a day with no readings is left
+out; the section is omitted when empty.
+
+Restoring is **additive by (day, site)**, and **the device's reading wins**
+where both have one, so an older file never overwrites a later measurement. A
+reader skips junk rather than failing the file: a day key that is not
+`YYYY-MM-DD`, a day that is not an object, a site it does not know, a value that
+is not a finite number above 0. A file written before tape restores unchanged.
+Body fat stays in `ext.ios.measurements`.
+
 **`recipes[]`** — `id`, `name`, `servings`, `totalWeightGrams`, `ingredients[]`
 of `{ rawText, item, qty, unit, grams, optional, note }`, `steps[]` (strings),
 `nutritionPerServing` of `{ calories, proteinG, carbsG, fatG, fiberG,
 saturatedFatG, sugarG, sodiumMg, estimated }`, `sourceUrl`, `sourceAuthor`, `sourceTranscript`, `prepMinutes`,
-`cookMinutes`, `importedAt` (epoch ms).
+`cookMinutes`, `importedAt` (epoch ms), `tags[]` (strings).
 
 Only `id`, `name` and `servings` are required. `rawText` is the contract for an
 ingredient: every client runs the same parser, so a reader may reparse it and
@@ -134,6 +171,20 @@ stated zero — files written before this carry `0` for a blank fiber field,
 and nobody can say now which of those were unknown. The same holds for a
 planned meal's `snapshotNutrition`. `totalWeightGrams` is the whole finished dish, in grams whatever the
 screen showed; absent or `null` means not weighed.
+
+**`tags`** is the person's own labels for a recipe ("dinner", "meal prep"), the
+same key in all six Cook builds and in the Coach file's `recipes[]`. An array
+of strings, **omitted when the recipe has none** (never `[]`). Each tag is
+trimmed and kept in the case first typed; two tags equal ignoring case
+(`toLowerCase()`, no locale) are one tag, and the order is the order they were
+entered. A reader takes it **leniently**: a value that is not an array is no
+tags, an entry that is not a string is dropped, then the rule above applies;
+a tag is never cut to a length. **Restoring unions tags**: a recipe the device
+already has keeps its own tags and gains the file's it does not have, compared
+ignoring case, its own spelling winning; a recipe the device lacks takes the
+file's. A restore never removes a tag, and a file written before tags restores
+unchanged. Tags are a filter on the person's own recipe list and nothing else:
+they are never in a plan link, a share, a total, an amount or a shopping list.
 
 **`plan[]`** — planned meals: `id`, `recipeId`, `recipeName`, `date`
 (`YYYY-MM-DD`), `meal` (`BREAKFAST` | `LUNCH` | `DINNER` | `SNACK`), `servings`,
@@ -176,6 +227,44 @@ newer row replaces the whole food, so a nutrient or brand it omits is cleared.
 A file without the section changes nothing. No `v` bump: a client that does not
 know it preserves it (see **Unknown sections**).
 
+**`shoppingItems[]`** — lines the person added to their shopping list, typed or
+from a recipe's **Add ingredients to the list**: `id`, `text`, `note`, `addedAt`
+(epoch ms).
+
+```json
+{ "shoppingItems": [
+  { "id": "6f1c2a9e-…", "text": "Chicken thigh, 600 g", "note": "skin on", "addedAt": 1764460800000 },
+  { "id": "0b7d4e31-…", "text": "Birthday candles", "addedAt": 1764461000000 }
+] }
+```
+
+`text` is the line as it reads on the list, and nothing parses it: "2 lb
+chicken" is just the text. An item has no nutrition and is never part of a
+plan link, a share to a coach, a total or a macro. `note` is omitted when there
+is none, never `""` or `null`. `id` is written **lowercase**.
+
+**`shoppingNotes[]`** — a note on a line the plan produces rather than one the
+person added: `key`, `text`.
+
+```json
+{ "shoppingNotes": [ { "key": "greek yogurt", "text": "the 0% one" } ] }
+```
+
+`key` is the derived line's key exactly as the list derives it — the item name,
+lowercased and trimmed — never re-normalised by a reader. A note follows its
+line while the plan still produces it, and is kept but not shown when the plan
+stops producing it, so it comes back with the line. A note on an added line is
+that item's own `note`, not a row here.
+
+Both sit under `data` beside `rememberedBarcodes`, are written by all three
+LIFT builds from the release that adds them, and are omitted when empty.
+A reader skips a junk entry rather than failing the file: an item with no `id`
+or with blank `text`, a note with a blank `key` or `text`. A missing or
+unreadable `addedAt` reads as the time of the restore. Restoring **merges
+items by `id`**, compared case-insensitively, and **notes by `key`**; when the
+device and the file both have one, the device's copy wins, and an older file
+never deletes either. A file written before these sections restores unchanged.
+
 Weights are **pounds** and distances **metres**, always, whatever the user sees
 on screen — same rule as the share format, and for the same reason: a file that
 mixed units would be unreadable the moment someone changed the setting. When a
@@ -189,9 +278,11 @@ HealthKit when needed rather than storing them, so they have nothing of their
 own to hand over.
 
 **Shopping-list ticks are absent by design too.** They mark items bought for one
-week's shop, keyed by item name, and restoring last month's ticks would show
-this week's list as already bought. The list itself is not stored anywhere; it
-is derived from `plan[]` and `recipes[]`, so it rebuilds on restore.
+week's shop, keyed by item name (an added line's tick is `added:<lowercase
+id>`), and restoring last month's ticks would show this week's list as already
+bought. The derived list is not stored anywhere; it is derived from `plan[]` and
+`recipes[]`, so it rebuilds on restore. What the person wrote on it is stored,
+and travels: `shoppingItems[]` and `shoppingNotes[]` above.
 
 ## The Coach backup's workouts
 
@@ -240,6 +331,23 @@ import. A kind on a first set is dropped. A `setKinds` that is not an array
 reads as none; an entry in it that is not `"drop"` or `"restPause"` (case
 aside) reads as straight; a non-null index 0 is dropped, and so is anything
 past `targetSets`.
+
+## The Coach backup's tape
+
+A Coach backup keeps each client's days as the Coach app stores them, and a day
+holding tape measurements from a client's link (SHARE-FORMAT.md `tm`) carries
+them as **`tape`**: an object of the site names above to inches, never the
+wire's two-letter codes.
+
+```json
+{ "tape": { "waist": 32.5, "leftArm": 14.75, "rightArm": 15 } }
+```
+
+Omitted when the day has none, never `{}`. Inches always, whatever unit the
+client or the coach reads in. A reader drops what it cannot read -- a `tape`
+that is not an object, a site it does not know, a value that is not a finite
+number above 0 -- and keeps the rest of the day. Days restore as the rest of a
+client's days do, and a file written before tape restores unchanged.
 
 ## The Coach backup's road picks
 
@@ -301,6 +409,57 @@ the same way it takes the meals, sessions and picks made for them.
 Nothing about the client is in it. A sent plan is what the coach wrote and
 sent; the log the client sent back is `clients[].days`, as it always was.
 
+## The Coach backup's shopping list
+
+The Coach file also carries what the coach wrote on each client's shopping
+list, at the **top level** beside its library keys rather than under a `data`
+envelope, with the same two shapes as LIFT's `data.shoppingItems[]` and
+`data.shoppingNotes[]` above plus **`clientId`** on every row, because a
+coach's list is one client's:
+
+```json
+{
+  "shoppingItems": [
+    { "id": "6f1c2a9e-…", "text": "Chicken thigh, 600 g", "note": "skin on",
+      "addedAt": 1764460800000, "clientId": "a1b2c3d4" }
+  ],
+  "shoppingNotes": [
+    { "key": "greek yogurt", "text": "the 0% one", "clientId": "a1b2c3d4" }
+  ]
+}
+```
+
+- **`shoppingItems`** — `id` (written lowercase), `text`, `note` (omitted when
+  none), `addedAt` (epoch ms), `clientId`.
+- **`shoppingNotes`** — `key` (the derived line's key as derived: lowercased,
+  trimmed, never re-normalised), `text`, `clientId`.
+- Each is omitted entirely when there are none. `clientId` is Coach's alone;
+  LIFT never writes it.
+- Junk entries are skipped, never a failed import: an item with no `id` or
+  blank `text`, a note with a blank `key` or `text`. A missing `addedAt` reads
+  as the time of the restore.
+
+**Restoring merges and never deletes** — the library half's rule, not the
+roster's. Items merge by `id`, compared case-insensitively; notes on
+`(key, clientId)`. When the device and the file both have one, the device's copy
+wins, and an older file never deletes an item or a note made since. A file
+written before these keys existed has neither and changes nothing.
+
+A restore then **ends with a sweep**: items, notes and ticks whose client is not
+on the device after the roster is restored are dropped, and so is an `added:`
+tick whose item is gone. Coach builds that replace the roster on restore rely
+on this to keep a list made for nobody out of every later backup; a build that
+merges the roster runs the same sweep. Removing a client takes their items,
+notes and ticks with them, as it takes their meals, sessions, picks and sent
+plans; the removal's confirmation sentence is unchanged.
+
+Ticks are not in the file, for LIFT's reason: they mark one week's shop. An
+added line's tick is `added:<lowercase id>` in the build's own tick store, kept
+per client, so it never ticks a derived line of the same name.
+
+Nothing here reaches a plan link. A note or an added item leaves the link a
+coach sends byte for byte what it was.
+
 ## Unknown sections
 
 **A client MUST preserve a `data` section it does not understand**, exactly as it
@@ -330,7 +489,8 @@ food entry: `brand`, `servingUnit`,
 day: `focus`, `liveStartedAt`, `liveEndedAt`, `healthKitUUID`, and `heartRate`
 when the day holds two or more watch sessions (above). Per exercise:
 `exerciseRefID`, `primaryMuscle`, `orderIndex`. Per set: `orderIndex`,
-`isWarmup`, `completedAt`. Plus `measurements[]`, which is richer than the flat
+`isWarmup` (also written in the common shape now; read from here when the
+common field is missing), `completedAt`. Plus `measurements[]`, which is richer than the flat
 `weights` map the common shape uses.
 
 **A client MUST preserve an `ext` block it does not understand.** Read the file,

@@ -1,0 +1,663 @@
+{
+  "about": "Records after a workout: the cases every build's PersonalBests is checked against (Swift and Kotlin kits, LIFT web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md, rule 3, never regenerated from code. Each lift is already keyed (name | equipment | side) and titled by the app; today holds the day's sets pooled, earlierDays one list per earlier day. A set counts only when not a warm-up (warmup: true) and with reps of at least 1. Weights are read rounded to 0.25, half away from zero. Heaviest: today's top above every earlier weight, and an earlier weight above 0 exists. Most reps: among weights lifted today and on an earlier day, the heaviest where today's most reps beats the earlier most; at weight 0 the line names no weight. Most volume: today's sum of weight x reps (weight above 0) above every earlier day's, an earlier day's above 0; compared and shown as whole numbers, half away from zero, grouped with ','. Ties are not records. Lines in that order; lifts in the order given, a lift with no record left out.",
+  "cases": [
+    {
+      "id": "first-ever-session",
+      "why": "No earlier day: no records, nothing said.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 225,
+              "reps": 5
+            }
+          ],
+          "earlierDays": []
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "heaviest-alone",
+      "why": "225 beats every earlier weight (215). No weight is shared with an earlier day, so no rep record; volume 675 is under 1,075.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 225,
+              "reps": 3
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 215,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Heaviest: 225 lb (was 215 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "most-reps-alone",
+      "why": "185 x 8 beats 185 x 6; 185 is not above 205; volume 1,480 is under the first earlier day's 3,330.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 185,
+              "reps": 8
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 185,
+                "reps": 6
+              },
+              {
+                "weight": 185,
+                "reps": 6
+              },
+              {
+                "weight": 185,
+                "reps": 6
+              }
+            ],
+            [
+              {
+                "weight": 205,
+                "reps": 3
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Most reps at 185 lb: 8 (was 6)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "most-volume-alone",
+      "why": "4 x 135 x 10 = 5,400 beats 4,050 and 775. 135 is under 155; 10 reps at 135 ties 10.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Barbell Squat",
+          "today": [
+            {
+              "weight": 135,
+              "reps": 10
+            },
+            {
+              "weight": 135,
+              "reps": 10
+            },
+            {
+              "weight": 135,
+              "reps": 10
+            },
+            {
+              "weight": 135,
+              "reps": 10
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 135,
+                "reps": 10
+              },
+              {
+                "weight": 135,
+                "reps": 10
+              },
+              {
+                "weight": 135,
+                "reps": 10
+              }
+            ],
+            [
+              {
+                "weight": 155,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Barbell Squat",
+          "lines": [
+            "Most volume: 5,400 lb (was 4,050 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "all-three",
+      "why": "225 beats 215. Shared weight 185: 8 beats 6 (225 was never lifted before). Volume 1,125 + 1,480 + 1,480 = 4,085 beats 1,075 + 1,110 + 1,110 = 3,295.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 225,
+              "reps": 5
+            },
+            {
+              "weight": 185,
+              "reps": 8
+            },
+            {
+              "weight": 185,
+              "reps": 8
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 215,
+                "reps": 5
+              },
+              {
+                "weight": 185,
+                "reps": 6
+              },
+              {
+                "weight": 185,
+                "reps": 6
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Heaviest: 225 lb (was 215 lb)",
+            "Most reps at 185 lb: 8 (was 6)",
+            "Most volume: 4,085 lb (was 3,295 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-tie-is-not-a-record",
+      "why": "The same day again: equal top, equal reps, equal volume.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Barbell Deadlift",
+          "today": [
+            {
+              "weight": 200,
+              "reps": 5
+            },
+            {
+              "weight": 200,
+              "reps": 5
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 200,
+                "reps": 5
+              },
+              {
+                "weight": 200,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "a-new-weight-with-fewer-reps",
+      "why": "235 x 1 beats 225; 235 has no earlier reps to beat; volume 235 is under 2,250.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Barbell Deadlift",
+          "today": [
+            {
+              "weight": 235,
+              "reps": 1
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 225,
+                "reps": 5
+              },
+              {
+                "weight": 225,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Barbell Deadlift",
+          "lines": [
+            "Heaviest: 235 lb (was 225 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bodyweight-reps",
+      "why": "Weight 0: no earlier weight above 0, so no heaviest; 12 beats 10 at weight 0, said without a weight; no volume above 0.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Pushups",
+          "today": [
+            {
+              "weight": 0,
+              "reps": 12
+            },
+            {
+              "weight": 0,
+              "reps": 10
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 0,
+                "reps": 10
+              },
+              {
+                "weight": 0,
+                "reps": 8
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Pushups",
+          "lines": [
+            "Most reps: 12 (was 10)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "left-and-right-apart",
+      "why": "Each side is its own lift with its own title. Left: 50 beats 45, volume 500 beats 450. A lift between them with no record is left out. Right: 8 beats 6 at 50, volume 400 beats 300.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "One-Arm Dumbbell Row (Dumbbell) · Left",
+          "today": [
+            {
+              "weight": 50,
+              "reps": 10
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 45,
+                "reps": 10
+              }
+            ]
+          ]
+        },
+        {
+          "title": "Pullups (Body Only)",
+          "today": [
+            {
+              "weight": 0,
+              "reps": 8
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 0,
+                "reps": 8
+              }
+            ]
+          ]
+        },
+        {
+          "title": "One-Arm Dumbbell Row (Dumbbell) · Right",
+          "today": [
+            {
+              "weight": 50,
+              "reps": 8
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 50,
+                "reps": 6
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "One-Arm Dumbbell Row (Dumbbell) · Left",
+          "lines": [
+            "Heaviest: 50 lb (was 45 lb)",
+            "Most volume: 500 lb (was 450 lb)"
+          ]
+        },
+        {
+          "title": "One-Arm Dumbbell Row (Dumbbell) · Right",
+          "lines": [
+            "Most reps at 50 lb: 8 (was 6)",
+            "Most volume: 400 lb (was 300 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warm-ups-are-left-out",
+      "why": "Warm-ups read as nothing, today and before. Heaviest 225 beats 205 (the earlier 300 single was a warm-up). No shared working weight. Volume 675 beats 615; counting warm-ups it would be 1,800 against 1,965.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 45,
+              "reps": 10,
+              "warmup": true
+            },
+            {
+              "weight": 135,
+              "reps": 5,
+              "warmup": true
+            },
+            {
+              "weight": 225,
+              "reps": 3
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 135,
+                "reps": 10,
+                "warmup": true
+              },
+              {
+                "weight": 205,
+                "reps": 3
+              }
+            ],
+            [
+              {
+                "weight": 300,
+                "reps": 1,
+                "warmup": true
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Heaviest: 225 lb (was 205 lb)",
+            "Most volume: 675 lb (was 615 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two-sessions-in-one-day-pooled",
+      "why": "The app pools a day's sessions into today's sets: four sets of 185 x 5 is 3,700, beating 2,775. Top and reps tie.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Barbell Squat",
+          "today": [
+            {
+              "weight": 185,
+              "reps": 5
+            },
+            {
+              "weight": 185,
+              "reps": 5
+            },
+            {
+              "weight": 185,
+              "reps": 5
+            },
+            {
+              "weight": 185,
+              "reps": 5
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 185,
+                "reps": 5
+              },
+              {
+                "weight": 185,
+                "reps": 5
+              },
+              {
+                "weight": 185,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Barbell Squat",
+          "lines": [
+            "Most volume: 3,700 lb (was 2,775 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kilograms",
+      "why": "100 beats 97.5. Volume 500 against 487.5, which reads 488 (whole, half away from zero).",
+      "unit": "kg",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 100,
+              "reps": 5
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 97.5,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Heaviest: 100 kg (was 97.5 kg)",
+            "Most volume: 500 kg (was 488 kg)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weights-compare-at-a-quarter",
+      "why": "100.1 rounds to 100 (to 0.25): the same weight, the same reps, the same volume. No record.",
+      "unit": "kg",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 100.1,
+              "reps": 5
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 100,
+                "reps": 5
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "only-the-heaviest-rep-record",
+      "why": "Both shared weights improve (185: 8 over 6; 135: 12 over 10); only 185, the heavier, is said. 185 is under 205. Volume 1,480 + 1,620 = 3,100 beats 1,110 + 1,350 + 205 = 2,665.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 185,
+              "reps": 8
+            },
+            {
+              "weight": 135,
+              "reps": 12
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 185,
+                "reps": 6
+              },
+              {
+                "weight": 135,
+                "reps": 10
+              },
+              {
+                "weight": 205,
+                "reps": 1
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Most reps at 185 lb: 8 (was 6)",
+            "Most volume: 3,100 lb (was 2,665 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-set-of-zero-reps-is-not-read",
+      "why": "250 x 0 was not lifted, so the top is 225, under 230. Volume 675 beats 460.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Bench Press (Barbell)",
+          "today": [
+            {
+              "weight": 250,
+              "reps": 0
+            },
+            {
+              "weight": 225,
+              "reps": 3
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 230,
+                "reps": 2
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "title": "Bench Press (Barbell)",
+          "lines": [
+            "Most volume: 675 lb (was 460 lb)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "volume-ties-when-whole-numbers-tie",
+      "why": "100.26 reads 100.25 (to 0.25), so both days are 100.25 x 10 = 1,002.5, which reads 1,003. Same top, same reps, same volume: nothing.",
+      "unit": "lb",
+      "lifts": [
+        {
+          "title": "Barbell Curl",
+          "today": [
+            {
+              "weight": 100.25,
+              "reps": 10
+            }
+          ],
+          "earlierDays": [
+            [
+              {
+                "weight": 100.26,
+                "reps": 10
+              }
+            ]
+          ]
+        }
+      ],
+      "expect": []
+    }
+  ]
+}

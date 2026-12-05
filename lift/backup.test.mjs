@@ -213,3 +213,35 @@ test('a backup written before sides existed restores with none, and is not rewri
   assert.equal('side' in set, false);
   assert.deepEqual(Object.keys(set), ['id', 'weightLb', 'reps']);
 });
+
+// MARK: - Rule 6: warm-ups; rule 7: tape
+const B = LiftBackup;
+
+test('a warm-up is written isWarmup: true, and a working set writes nothing', () => {
+  const stored = [{ id: 'w', exercises: [{ id: 'e', sets: [{ id: 's1', weightLb: 45, reps: 10, warmup: true }, { id: 's2', weightLb: 225, reps: 5 }] }] }];
+  const out = B.workoutsOut(stored);
+  assert.deepEqual(out[0].exercises[0].sets, [{ id: 's1', weightLb: 45, reps: 10, isWarmup: true }, { id: 's2', weightLb: 225, reps: 5 }]);
+  assert.equal(stored[0].exercises[0].sets[0].warmup, true, 'the stored log is untouched');
+});
+
+test('a warm-up is read from isWarmup, an older web file\'s warmup, or ext.ios', () => {
+  const file = [{ id: 'w', exercises: [{ id: 'e', sets: [
+    { id: 'a', isWarmup: true }, { id: 'b', warmup: true }, { id: 'C0FFEE', reps: 5 }, { id: 'd', isWarmup: false, reps: 5 }] }] }];
+  B.workoutsIn(file, { ios: { sets: { c0ffee: { isWarmup: true, orderIndex: 2 } } } });
+  assert.deepEqual(file[0].exercises[0].sets, [
+    { id: 'a', warmup: true }, { id: 'b', warmup: true }, { id: 'C0FFEE', reps: 5, warmup: true }, { id: 'd', reps: 5 }]);
+});
+
+test('a round trip keeps warm-ups', () => {
+  const stored = [{ id: 'w', exercises: [{ id: 'e', sets: [{ id: 's1', reps: 10, warmup: true }, { id: 's2', reps: 5 }] }] }];
+  const back = B.workoutsIn(JSON.parse(JSON.stringify(B.workoutsOut(stored))), null);
+  assert.deepEqual(back, stored);
+});
+
+test('tape is written only when there are readings, and never kept as an unknown section', () => {
+  const none = B.buildData({ tape: null }, { tape: { '2026-01-01': { waist: 30 } } });
+  assert.equal('tape' in none, false);
+  const some = B.buildData({ tape: { '2026-12-01': { waist: 32.5 } } }, {});
+  assert.deepEqual(some.tape, { '2026-12-01': { waist: 32.5 } });
+  assert.deepEqual(B.unknownSections({ tape: {}, mystery: 1 }), { mystery: 1 });
+});

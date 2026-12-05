@@ -352,10 +352,11 @@
 
   /* ---------------- imbalance ---------------- */
 
-  /** Epley, best set: reliable to about five reps, optimistic past ten. */
+  /** Epley, best set: reliable to about five reps, optimistic past ten. A
+   *  warm-up is not read: the chart and the imbalance are about working sets. */
   function e1rm(sets) {
     var vals = (sets || [])
-      .filter(function (s) { return s && s.weightLb != null && s.reps > 0; })
+      .filter(function (s) { return s && !s.warmup && s.weightLb != null && s.reps > 0; })
       .map(function (s) { return s.weightLb * (1 + s.reps / 30); });
     return vals.length ? Math.max.apply(null, vals) : null;
   }

@@ -1,0 +1,605 @@
+{
+  "about": "Warm-up ramp: the cases every build's WarmupRamp is checked against (Swift and Kotlin kits, LIFT web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md, rule 1, never regenerated from code. A bar lift with W at or under the bar gets nothing; otherwise the bar x 10, then 40% x 5, 60% x 3, 80% x 2, each roundDown(W x n / 10) for n = 4, 6, 8 (multiplied first, so 225 x 6 / 10 is exactly 135), kept only above 0, above the last kept step and below W. gym is {plates: [{weight, pairs}], bar} (the heaviest bar + 2 x a side that the pairs can make, at or under x), {dumbbells} (the heaviest owned at or under x) or {step} (whole steps). Numbers in the line are trimmed: at most two decimals, half away from zero, trailing zeros dropped.",
+  "cases": [
+    {
+      "id": "bar-225-lb",
+      "why": "Bar 45 x 10. 40%: 225 x 4 / 10 = 90, 22.5 a side (10+10+2.5) makes 90. 60%: 135. 80%: 180, 67.5 a side (45+10+10+2.5). The spec's example line (95, 185) does not follow its own rule; this case does.",
+      "unit": "lb",
+      "working": 225,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 35,
+            "pairs": 10
+          },
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 45,
+            "reps": 10
+          },
+          {
+            "weight": 90,
+            "reps": 5
+          },
+          {
+            "weight": 135,
+            "reps": 3
+          },
+          {
+            "weight": 180,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x 2"
+      }
+    },
+    {
+      "id": "bar-135-lb",
+      "why": "40%: 54, 4.5 a side, so 2.5: 50. 60%: 81, 18 a side, so 17.5 (10+5+2.5): 80. 80%: 108, 31.5 a side, so 30: 105.",
+      "unit": "lb",
+      "working": 135,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 35,
+            "pairs": 10
+          },
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 45,
+            "reps": 10
+          },
+          {
+            "weight": 50,
+            "reps": 5
+          },
+          {
+            "weight": 80,
+            "reps": 3
+          },
+          {
+            "weight": 105,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 135 lb: 45 x 10 · 50 x 5 · 80 x 3 · 105 x 2"
+      }
+    },
+    {
+      "id": "light-bar-fewer-steps",
+      "why": "W 65. 40%: 26 and 60%: 39 are under the bar, nothing loads, so both go. 80%: 52, 3.5 a side, so 2.5: 50.",
+      "unit": "lb",
+      "working": 65,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 35,
+            "pairs": 10
+          },
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 45,
+            "reps": 10
+          },
+          {
+            "weight": 50,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 65 lb: 45 x 10 · 50 x 2"
+      }
+    },
+    {
+      "id": "working-weight-equal-to-the-bar",
+      "why": "W is the bar: no ramp, no line.",
+      "unit": "lb",
+      "working": 45,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 35,
+            "pairs": 10
+          },
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [],
+        "line": null
+      }
+    },
+    {
+      "id": "working-weight-under-the-bar",
+      "why": "W 35 on a 45 bar: no ramp.",
+      "unit": "lb",
+      "working": 35,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 35,
+            "pairs": 10
+          },
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [],
+        "line": null
+      }
+    },
+    {
+      "id": "short-rack-no-25s",
+      "why": "Only 45s, 10s and 5s. 40%: 74, 14.5 a side, so 10: 65. 60%: 111, 33 a side, so 30: 105. 80%: 148, 51.5 a side, so 50 (45+5): 145.",
+      "unit": "lb",
+      "working": 185,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 45,
+            "reps": 10
+          },
+          {
+            "weight": 65,
+            "reps": 5
+          },
+          {
+            "weight": 105,
+            "reps": 3
+          },
+          {
+            "weight": 145,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 185 lb: 45 x 10 · 65 x 5 · 105 x 3 · 145 x 2"
+      }
+    },
+    {
+      "id": "kg-bar-100",
+      "why": "Bar 20. 40, 60, 80 load exactly: 10, 20 and 30 a side.",
+      "unit": "kg",
+      "working": 100,
+      "gym": {
+        "plates": [
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 20,
+            "pairs": 10
+          },
+          {
+            "weight": 15,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          },
+          {
+            "weight": 1.25,
+            "pairs": 10
+          }
+        ],
+        "bar": 20
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "weight": 40,
+            "reps": 5
+          },
+          {
+            "weight": 60,
+            "reps": 3
+          },
+          {
+            "weight": 80,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 100 kg: 20 x 10 · 40 x 5 · 60 x 3 · 80 x 2"
+      }
+    },
+    {
+      "id": "dumbbells-with-a-gap",
+      "why": "No bar. Dumbbells to 50 with no 40. 40%: 20. 60%: 30. 80%: 40 is not owned, so 35.",
+      "unit": "lb",
+      "working": 50,
+      "gym": {
+        "dumbbells": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          50
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 20,
+            "reps": 5
+          },
+          {
+            "weight": 30,
+            "reps": 3
+          },
+          {
+            "weight": 35,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 50 lb: 20 x 5 · 30 x 3 · 35 x 2"
+      }
+    },
+    {
+      "id": "dumbbell-15",
+      "why": "Dumbbells 5 to 100 by 5. 40%: 6, so 5. 60%: 9, so 5 again, not above the last step: dropped. 80%: 12, so 10.",
+      "unit": "lb",
+      "working": 15,
+      "gym": {
+        "dumbbells": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90,
+          95,
+          100
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 5,
+            "reps": 5
+          },
+          {
+            "weight": 10,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 15 lb: 5 x 5 · 10 x 2"
+      }
+    },
+    {
+      "id": "dumbbell-10-one-step",
+      "why": "40%: 4, under the lightest dumbbell: nothing. 60%: 6, so 5. 80%: 8, so 5 again: dropped.",
+      "unit": "lb",
+      "working": 10,
+      "gym": {
+        "dumbbells": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90,
+          95,
+          100
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 5,
+            "reps": 3
+          }
+        ],
+        "line": "Warmups for 10 lb: 5 x 3"
+      }
+    },
+    {
+      "id": "machine-150-by-5",
+      "why": "Whole steps of 5: 60, 90, 120.",
+      "unit": "lb",
+      "working": 150,
+      "gym": {
+        "step": 5
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 60,
+            "reps": 5
+          },
+          {
+            "weight": 90,
+            "reps": 3
+          },
+          {
+            "weight": 120,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 150 lb: 60 x 5 · 90 x 3 · 120 x 2"
+      }
+    },
+    {
+      "id": "kg-machine-40-by-2.5",
+      "why": "40%: 16, so 15. 60%: 24, so 22.5. 80%: 32, so 30.",
+      "unit": "kg",
+      "working": 40,
+      "gym": {
+        "step": 2.5
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 15,
+            "reps": 5
+          },
+          {
+            "weight": 22.5,
+            "reps": 3
+          },
+          {
+            "weight": 30,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 40 kg: 15 x 5 · 22.5 x 3 · 30 x 2"
+      }
+    },
+    {
+      "id": "a-weight-with-decimals",
+      "why": "W 102.5 on a 45 bar. 40%: 41, under the bar: dropped. 60%: 61.5, 8.25 a side, so 7.5: 60. 80%: 82, 18.5 a side, so 17.5: 80.",
+      "unit": "lb",
+      "working": 102.5,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 10
+          },
+          {
+            "weight": 35,
+            "pairs": 10
+          },
+          {
+            "weight": 25,
+            "pairs": 10
+          },
+          {
+            "weight": 10,
+            "pairs": 10
+          },
+          {
+            "weight": 5,
+            "pairs": 10
+          },
+          {
+            "weight": 2.5,
+            "pairs": 10
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 45,
+            "reps": 10
+          },
+          {
+            "weight": 60,
+            "reps": 3
+          },
+          {
+            "weight": 80,
+            "reps": 2
+          }
+        ],
+        "line": "Warmups for 102.5 lb: 45 x 10 · 60 x 3 · 80 x 2"
+      }
+    },
+    {
+      "id": "pairs-run-out",
+      "why": "One pair of 45s and two pairs of 10s only. 40%: 126, 40.5 a side, so 20 (two 10s; one 45 is too much): 85. 60%: 189, 72 a side, 45+10+10 = 65: 175. 80%: 252, 103.5 a side, still 65: 175, not above the last step: dropped.",
+      "unit": "lb",
+      "working": 315,
+      "gym": {
+        "plates": [
+          {
+            "weight": 45,
+            "pairs": 1
+          },
+          {
+            "weight": 10,
+            "pairs": 2
+          }
+        ],
+        "bar": 45
+      },
+      "expect": {
+        "steps": [
+          {
+            "weight": 45,
+            "reps": 10
+          },
+          {
+            "weight": 85,
+            "reps": 5
+          },
+          {
+            "weight": 175,
+            "reps": 3
+          }
+        ],
+        "line": "Warmups for 315 lb: 45 x 10 · 85 x 5 · 175 x 3"
+      }
+    }
+  ]
+}

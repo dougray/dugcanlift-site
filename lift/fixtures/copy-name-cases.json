@@ -1,0 +1,31 @@
+{
+  "about": "A duplicate's name: the cases every build's CopyName.next is checked against (Swift and Kotlin kits, LIFT web, Coach web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md, section 31, before any port; never regenerated from code. The rule: trim the name (JavaScript's \\s); blank reads \"Untitled\"; drop one trailing \" copy\" or \" copy N\" (one space, copy in any ASCII case, optionally one space and ASCII digits 0-9) and trim again; then the first of \"base copy\", \"base copy 2\", ... that no existing name equals, each trimmed, both lowercased.",
+  "cases": [
+    {"id": "plain", "name": "Turkey chili", "existing": ["Turkey chili"], "expect": "Turkey chili copy"},
+    {"id": "nothing-existing", "name": "Chili", "existing": [], "expect": "Chili copy"},
+    {"id": "taken-once", "name": "Chili", "existing": ["Chili", "Chili copy"], "expect": "Chili copy 2"},
+    {"id": "taken-twice", "name": "Chili", "existing": ["Chili", "Chili copy", "Chili copy 2"], "expect": "Chili copy 3"},
+    {"id": "the-first-gap", "name": "Chili", "existing": ["Chili", "Chili copy 2"], "expect": "Chili copy"},
+    {"id": "copying-a-copy", "name": "Chili copy", "existing": ["Chili", "Chili copy"], "expect": "Chili copy 2"},
+    {"id": "copy-2-with-copy-3-taken", "name": "Chili copy 2", "existing": ["Chili", "Chili copy", "Chili copy 2", "Chili copy 3"], "expect": "Chili copy 4"},
+    {"id": "a-numbered-copy-whose-base-copy-is-free", "name": "Chili copy 2", "existing": ["Chili copy 2", "Chili copy 3"], "expect": "Chili copy"},
+    {"id": "case-insensitive-clash", "name": "Chili", "existing": ["chili", "CHILI COPY"], "expect": "Chili copy 2"},
+    {"id": "the-base-keeps-its-case", "name": "chili", "existing": ["chili"], "expect": "chili copy"},
+    {"id": "leading-and-trailing-spaces", "name": "  Chili \t", "existing": ["Chili"], "expect": "Chili copy"},
+    {"id": "existing-names-are-trimmed", "name": "Chili", "existing": ["Chili", "  chili copy \n"], "expect": "Chili copy 2"},
+    {"id": "blank", "name": "   ", "existing": [], "expect": "Untitled copy"},
+    {"id": "blank-with-untitled-copy-taken", "name": "", "existing": ["Untitled copy"], "expect": "Untitled copy 2"},
+    {"id": "only-copy", "name": "Copy", "existing": ["Copy"], "expect": "Copy copy"},
+    {"id": "copy-in-another-case", "name": "Chili Copy", "existing": ["Chili", "Chili Copy"], "expect": "Chili copy 2"},
+    {"id": "copy-in-capitals-with-a-number", "name": "Chili COPY 3", "existing": ["Chili COPY 3"], "expect": "Chili copy"},
+    {"id": "copy2-with-no-space-is-part-of-the-name", "name": "Chili copy2", "existing": ["Chili copy2"], "expect": "Chili copy2 copy"},
+    {"id": "digits-only-after-copy", "name": "Chili copy 2b", "existing": ["Chili copy 2b"], "expect": "Chili copy 2b copy"},
+    {"id": "leading-zeros-are-digits", "name": "Chili copy 007", "existing": ["Chili copy 007"], "expect": "Chili copy"},
+    {"id": "one-suffix-is-dropped-not-two", "name": "Recipe copy copy", "existing": ["Recipe copy copy"], "expect": "Recipe copy copy 2"},
+    {"id": "the-base-is-trimmed-again", "name": "Chili  copy", "existing": ["Chili  copy"], "expect": "Chili copy"},
+    {"id": "a-tab-before-copy-is-not-the-suffix", "name": "Chili\tcopy", "existing": [], "expect": "Chili\tcopy copy"},
+    {"id": "non-ascii", "name": "Crème brûlée", "existing": ["Crème brûlée", "CRÈME BRÛLÉE COPY"], "expect": "Crème brûlée copy 2"},
+    {"id": "existing-list-with-blanks", "name": "Chili", "existing": ["", "  ", "Chili"], "expect": "Chili copy"},
+    {"id": "copy-alone-in-another-word", "name": "Photocopy", "existing": ["Photocopy"], "expect": "Photocopy copy"}
+  ]
+}

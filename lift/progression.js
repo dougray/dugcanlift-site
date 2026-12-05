@@ -87,25 +87,35 @@
    *   { kind: 'backOff', to, from, target }
    * or null.
    */
-  function next(target, setCount, sessions, step) {
+  function next(target, setCount, sessions, step, dumbbells) {
     if (!(target > 0) || !(step > 0) || !sessions || !sessions.length) return null;
     var last = sessions[0];
     var top = topWeight(last);
     if (!(top > 0)) return null;
     var atTop = last.sets.filter(function (s) { return s.weight === top; });
+    var same = { kind: 'same', weight: top, reps: atTop.map(function (s) { return s.reps; }), target: target, date: last.date };
 
+    // A dumbbell lift goes up to the next dumbbell owned -- none above is the
+    // same again -- and backs off to the heaviest owned at or under 90%
+    // (gyms.js). `dumbbells` is the current gym's list, or null for a lift
+    // that is not on dumbbells.
+    var Gyms = global.LiftGyms;
     if (atTop.length >= Math.max(setCount, 1) && atTop.every(function (s) { return s.reps >= target; })) {
+      if (dumbbells) {
+        var up = Gyms.nextUp(dumbbells, top);
+        return up == null ? same : { kind: 'up', to: up, from: top, reps: target, date: last.date };
+      }
       return { kind: 'up', to: rounded(top + step, step), from: top, reps: target, date: last.date };
     }
     if (sessions.length > 1 && topWeight(sessions[1]) === top
         && !sessions[1].sets.filter(function (s) { return s.weight === top; })
           .every(function (s) { return s.reps >= target; })) {
-      var lighter = Math.floor(top * 0.9 / step) * step;
+      var lighter = dumbbells ? Gyms.backOff(dumbbells, top) : Math.floor(top * 0.9 / step) * step;
       if (lighter > 0 && lighter < top) {
-        return { kind: 'backOff', to: rounded(lighter, step), from: top, target: target };
+        return { kind: 'backOff', to: dumbbells ? lighter : rounded(lighter, step), from: top, target: target };
       }
     }
-    return { kind: 'same', weight: top, reps: atTop.map(function (s) { return s.reps; }), target: target, date: last.date };
+    return same;
   }
 
   function weightOf(suggestion) {
@@ -160,11 +170,13 @@
    * at a time is left out: its sides are two lifts. A day is a date, so two
    * sessions on one date are one day, as one iOS WorkoutDay holds both.
    */
-  function sessions(exercise, workouts, before) {
+  function sessions(exercise, workouts, before, skip) {
     var key = liftKey(exercise.name, exercise.equipment);
     var byDate = new Map();
     (workouts || []).forEach(function (w) {
       if (!w || typeof w.date !== 'string' || !(w.date < before)) return;
+      // A day inside a lighter week is not read: it was light on purpose.
+      if (skip && skip(w.date)) return;
       if (!byDate.has(w.date)) byDate.set(w.date, []);
       byDate.get(w.date).push(w);
     });
@@ -212,7 +224,36 @@
     var prescribed = routineExercise(session, exercise, ctx);
     if (!prescribed || !(prescribed.targetReps > 0)) return null;
     return next(prescribed.targetReps, straightSets(prescribed),
-      sessions(exercise, ctx.workouts, session.date), step('lb'));
+      sessions(exercise, ctx.workouts, session.date, ctx.skip), step('lb'), dumbbellsFor(exercise, ctx));
+  }
+
+  /** The current gym's dumbbells for a dumbbell lift, otherwise null. */
+  function dumbbellsFor(exercise, ctx) {
+    var eq = String(exercise.equipment || '').trim().toLowerCase();
+    return eq === 'dumbbell' && Array.isArray(ctx.dumbbells) && ctx.dumbbells.length ? ctx.dumbbells : null;
+  }
+
+  /**
+   * In a lighter week (deload.js), what the next-weight line says instead:
+   * `{ weight, from, sets, reps }`, about 10% under last session's top
+   * weight, with half the routine's straight sets, rounded up. Null where the
+   * next weight would say nothing, or the weight would not be lighter.
+   * "Use" fills the weight only; the set count is words.
+   */
+  function lighter(session, exercise, ctx) {
+    if (!ctx.enabled || ctx.perSide || !session || session.date !== ctx.today) return null;
+    var prescribed = routineExercise(session, exercise, ctx);
+    if (!prescribed || !(prescribed.targetReps > 0)) return null;
+    var earlier = sessions(exercise, ctx.workouts, session.date, ctx.skip);
+    if (!earlier.length) return null;
+    var top = topWeight(earlier[0]);
+    var Deload = global.LiftDeload;
+    // A dumbbell lift takes the heaviest dumbbell owned at or under 90%, as
+    // its back-off does; anything else the 5 lb step.
+    var dumbbells = dumbbellsFor(exercise, ctx);
+    var w = dumbbells ? global.LiftGyms.backOff(dumbbells, top) : Deload.weight(top, step('lb'));
+    if (w == null || !(w > 0) || !(w < top)) return null;
+    return { weight: dumbbells ? w : rounded(w, step('lb')), from: top, sets: Deload.sets(straightSets(prescribed)), reps: prescribed.targetReps };
   }
 
   /** How many straight sets a routine exercise asks for: the count toSession
@@ -263,6 +304,7 @@
     routineExercise: routineExercise,
     straightSets: straightSets,
     suggestion: suggestion,
+    lighter: lighter,
     openSets: openSets,
     enabled: enabled,
     setEnabled: setEnabled,

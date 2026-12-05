@@ -390,3 +390,8 @@ test('countsSpoken says exactly what countsLabel counts', () => {
   assert.equal(S.countsLabel([{}, {}]), '');
   assert.equal(S.countsSpoken([{}, {}]), '', 'nothing sided says nothing');
 });
+
+test('a warm-up is left out of the estimated max', () => {
+  assert.equal(S.e1rm([{ weightLb: 300, reps: 10, warmup: true }, { weightLb: 150, reps: 3 }]), 150 * (1 + 3 / 30));
+  assert.equal(S.e1rm([{ weightLb: 300, reps: 10, warmup: true }]), null);
+});
