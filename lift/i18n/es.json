@@ -112,7 +112,7 @@
     "reviewed": false
   },
   "{bar} weight, lb": {
-    "text": "Peso de la {bar}, lb",
+    "text": "Peso de {bar}, lb",
     "reviewed": false
   },
   "What the bar weighs on its own. Smith machine bars vary; check yours.": {
@@ -164,11 +164,11 @@
     "reviewed": false
   },
   "Separated by commas, one weight per pair. A dumbbell lift goes up to the next one you have.": {
-    "text": "Separadas por comas, un peso por par. Un ejercicio con mancuernas sube a la siguiente que tienes.",
+    "text": "Separadas por comas, un peso por par. Un ejercicio con mancuernas sube a la siguiente que tengas.",
     "reviewed": false
   },
   "Reset to 5 to 100 lb": {
-    "text": "Restablecer de 5 a 100 lb",
+    "text": "Restablecer a 5 a 100 lb",
     "reviewed": false
   },
   "Gyms": {
@@ -196,7 +196,7 @@
     "reviewed": false
   },
   "Train shows which gym you are in once you have two. Plates, equipment and dumbbells follow it. Your training log doesn't record a gym.": {
-    "text": "Entrenar muestra en qué gimnasio estás cuando tienes dos. Los discos, el equipo y las mancuernas lo siguen. Tu registro de entrenamiento no guarda el gimnasio.",
+    "text": "Entrenar muestra en qué gimnasio estás cuando tienes dos. Los discos, el equipo y las mancuernas lo siguen. Tu registro de entrenamiento no guarda un gimnasio.",
     "reviewed": false
   },
   "Keep the screen on": {
@@ -212,7 +212,7 @@
     "reviewed": false
   },
   "Suggest warmups": {
-    "text": "Sugerir series de calentamiento",
+    "text": "Sugerir calentamientos",
     "reviewed": false
   },
   "In a live session, tick a set done to start your rest. While a live session is running, the screen doesn't lock. A gym's plates and bars work out what to load for a set on a bar, and its equipment narrows exercise search to what you have. For an exercise from one of your own routines, LIFT suggests the next weight from your last session: up a step when every set reached its reps, the same again when one didn't, and a little lighter after two short sessions in a row. LIFT works out warmups from your working weight and the plates you have, and adds them when you tap Add.": {
@@ -224,7 +224,7 @@
     "reviewed": false
   },
   "RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and still saves RPE, so your log and your coach read the same.": {
-    "text": "RIR son las repeticiones en reserva: cuántas más podrías haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando RPE, así tu registro y tu entrenador leen lo mismo.",
+    "text": "RIR son las repeticiones en reserva: cuántas más pudiste haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando el RPE, así que tu registro y tu entrenador leen lo mismo.",
     "reviewed": false
   },
   "Delete {name}?": {
@@ -240,7 +240,7 @@
     "reviewed": false
   },
   "About {size}": {
-    "text": "Unos {size}",
+    "text": "Aproximadamente {size}",
     "reviewed": false
   },
   "Finding where you are…": {
@@ -252,7 +252,7 @@
     "reviewed": false
   },
   "Work out your daily calories and macros to start tracking against them.": {
-    "text": "Calcula tus calorías y macros diarias para empezar a medirte con ellas.",
+    "text": "Calcula tus calorías y macros diarios para empezar a medirte con ellos.",
     "reviewed": false
   },
   "Set my goal": {
@@ -332,7 +332,7 @@
     "reviewed": false
   },
   "Log a workout and your lifts will chart here.": {
-    "text": "Registra un entrenamiento y tus levantamientos aparecerán graficados aquí.",
+    "text": "Registra un entrenamiento y tus levantamientos aparecerán en la gráfica aquí.",
     "reviewed": false
   },
   "Sessions": {
@@ -360,7 +360,7 @@
     "reviewed": false
   },
   "Total reps": {
-    "text": "Repeticiones totales",
+    "text": "Reps totales",
     "reviewed": false
   },
   "Time (min)": {
@@ -452,7 +452,7 @@
     "reviewed": false
   },
   "Latest": {
-    "text": "Lo último",
+    "text": "Más reciente",
     "reviewed": false
   },
   "One reading in the last 90 days. A line needs two.": {
@@ -488,7 +488,7 @@
     "reviewed": false
   },
   "No sets yet: {muscles}": {
-    "text": "Todavía no hay series: {muscles}",
+    "text": "Aún sin series: {muscles}",
     "reviewed": false
   },
   "Fewer sets": {
@@ -652,7 +652,7 @@
     "reviewed": false
   },
   "Macros as they read per 100 g, then the amount you actually ate.": {
-    "text": "Macros como aparecen por 100 g y luego la cantidad que realmente comiste.",
+    "text": "Los macros tal como aparecen por 100 g, luego la cantidad que realmente comiste.",
     "reviewed": false
   },
   "{amount} = {kcal} kcal - P {p} - F {f} - C {c} - Fib {fib}": {
@@ -720,7 +720,7 @@
     "reviewed": false
   },
   "Try again": {
-    "text": "Intentar de nuevo",
+    "text": "Intentar otra vez",
     "reviewed": false
   },
   "Loading the menus...": {
@@ -760,7 +760,7 @@
     "reviewed": false
   },
   "Snacks": {
-    "text": "Botanas",
+    "text": "Refrigerios",
     "reviewed": false
   },
   "Recent": {
@@ -796,7 +796,7 @@
     "reviewed": false
   },
   "Most protein per 100 kcal first; lower sodium breaks a tie. Anything more than 10% over what is left is not shown.": {
-    "text": "Primero lo que tiene más proteína por cada 100 kcal; menos sodio desempata. No se muestra nada que pase más de un 10% de lo que queda.",
+    "text": "Primero lo que tiene más proteína por 100 kcal; a igualdad, gana el de menos sodio. No se muestra nada que pase en más de un 10% lo que te queda.",
     "reviewed": false
   },
   "Today’s calories are used, so nothing here fits what is left.": {
@@ -804,7 +804,7 @@
     "reviewed": false
   },
   "Nothing here fits what is left today.": {
-    "text": "Nada aquí cabe en lo que queda hoy.",
+    "text": "Nada de aquí encaja en lo que te queda hoy.",
     "reviewed": false
   },
   "{kcal} kcal left today.": {
@@ -816,7 +816,7 @@
     "reviewed": false
   },
   "One less {name} in the meal": {
-    "text": "Uno menos de {name} en la comida",
+    "text": "Un {name} menos en la comida",
     "reviewed": false
   },
   "Add {name} to the meal": {
@@ -824,11 +824,11 @@
     "reviewed": false
   },
   "kcal not listed": {
-    "text": "kcal no indicadas",
+    "text": "kcal sin indicar",
     "reviewed": false
   },
   "protein not listed": {
-    "text": "proteína no indicada",
+    "text": "proteína sin indicar",
     "reviewed": false
   },
   "{n} g protein per 100 kcal": {
@@ -864,7 +864,7 @@
     "reviewed": false
   },
   "No check date on file for these numbers.": {
-    "text": "No hay fecha de revisión para estos números.",
+    "text": "No hay fecha de revisión registrada para estos números.",
     "reviewed": false
   },
   "source": {
@@ -872,11 +872,11 @@
     "reviewed": false
   },
   "These numbers are from the chain's chart dated {date}. Menus change, so check them against the board before you count on them.": {
-    "text": "Estos números son de la tabla de la cadena con fecha {date}. Los menús cambian, así que compáralos con el tablero antes de contar con ellos.",
+    "text": "Estos números son de la tabla de la cadena con fecha {date}. Los menús cambian, así que compáralos con el menú del local antes de contar con ellos.",
     "reviewed": false
   },
   "These numbers are more than six months old. Menus change, so check them against the board before you count on them.": {
-    "text": "Estos números tienen más de seis meses. Los menús cambian, así que compáralos con el tablero antes de contar con ellos.",
+    "text": "Estos números tienen más de seis meses. Los menús cambian, así que compáralos con el menú del local antes de contar con ellos.",
     "reviewed": false
   },
   "All": {
@@ -888,7 +888,7 @@
     "reviewed": false
   },
   "picks": {
-    "text": "elegidos",
+    "text": "elecciones",
     "reviewed": false
   },
   "Nothing else is moved, and nothing that fits is hidden.": {
@@ -900,7 +900,7 @@
     "reviewed": false
   },
   "A little over": {
-    "text": "Un poco más",
+    "text": "Un poco de más",
     "reviewed": false
   },
   "Within 10% of what is left.": {
@@ -908,7 +908,7 @@
     "reviewed": false
   },
   "Ordering": {
-    "text": "Pedido",
+    "text": "Para pedir",
     "reviewed": false
   },
   "Avoid": {
@@ -992,7 +992,7 @@
     "reviewed": false
   },
   "Next booked week": {
-    "text": "Semana reservada siguiente",
+    "text": "Siguiente semana reservada",
     "reviewed": false
   },
   "{day}. Opens this day on Train": {
@@ -1008,7 +1008,7 @@
     "reviewed": false
   },
   "Start": {
-    "text": "Empezar",
+    "text": "Iniciar",
     "reviewed": false
   },
   "Remove \"{name}\" from your templates?": {
@@ -1100,7 +1100,7 @@
     "reviewed": false
   },
   "Starts your rest": {
-    "text": "Empieza tu descanso",
+    "text": "Inicia tu descanso",
     "reviewed": false
   },
   "Live session": {
@@ -1112,7 +1112,7 @@
     "reviewed": false
   },
   "Start live session": {
-    "text": "Empezar sesión en vivo",
+    "text": "Iniciar sesión en vivo",
     "reviewed": false
   },
   "Rest over": {
@@ -1152,11 +1152,11 @@
     "reviewed": false
   },
   "Skip": {
-    "text": "Saltar",
+    "text": "Omitir",
     "reviewed": false
   },
   "Skip rest": {
-    "text": "Saltar descanso",
+    "text": "Omitir descanso",
     "reviewed": false
   },
   "Done": {
@@ -1168,7 +1168,7 @@
     "reviewed": false
   },
   "Reps": {
-    "text": "Repeticiones",
+    "text": "Reps",
     "reviewed": false
   },
   "{label} (optional)": {
@@ -1220,7 +1220,7 @@
     "reviewed": false
   },
   "Do this and the next exercise back to back, then rest": {
-    "text": "Haz este ejercicio y el siguiente seguidos, y luego descansa",
+    "text": "Haz este ejercicio y el siguiente seguidos, luego descansa",
     "reviewed": false
   },
   "Drop / rest-pause": {
@@ -1284,7 +1284,7 @@
     "reviewed": false
   },
   "Up next: {name} · {folder}": {
-    "text": "Sigue: {name} · {folder}",
+    "text": "A continuación: {name} · {folder}",
     "reviewed": false
   },
   "Use {weight} lb": {
@@ -1312,19 +1312,19 @@
     "reviewed": false
   },
   "Arrange": {
-    "text": "Reordenar",
+    "text": "Ordenar",
     "reviewed": false
   },
   "Done arranging {folder}": {
-    "text": "Terminar de reordenar {folder}",
+    "text": "Terminar de ordenar {folder}",
     "reviewed": false
   },
   "Arrange {folder}": {
-    "text": "Reordenar {folder}",
+    "text": "Ordenar {folder}",
     "reviewed": false
   },
   "Up next": {
-    "text": "Sigue",
+    "text": "A continuación",
     "reviewed": false
   },
   " · Hide exercises": {
@@ -1344,7 +1344,7 @@
     "reviewed": false
   },
   "A folder is a rotation: Up next is the routine after the last one you started from it.": {
-    "text": "Una carpeta es una rotación: Sigue es la rutina que va después de la última con la que empezaste de esa carpeta.",
+    "text": "Una carpeta es una rotación: A continuación es la rutina que sigue a la última que empezaste desde ella.",
     "reviewed": false
   },
   "Starter routines ({n})": {
@@ -1580,7 +1580,7 @@
     "reviewed": false
   },
   " That is long enough that some mail apps will break it — send a shorter window.": {
-    "text": " Es tan largo que algunas apps de correo lo van a romper: envía un periodo más corto.",
+    "text": " Es tan largo que algunas apps de correo lo romperán: envía un periodo más corto.",
     "reviewed": false
   },
   "Goes to {email}, from {name}. ": {
@@ -1608,7 +1608,7 @@
     "reviewed": false
   },
   "Send, trimmed": {
-    "text": "Enviar recortado",
+    "text": "Enviar, recortado",
     "reviewed": false
   },
   "That doesn't look like an email address.": {
@@ -1644,7 +1644,7 @@
     "reviewed": false
   },
   "That doesn't look like an export from Strong, Hevy or FitNotes.": {
-    "text": "Eso no parece una exportación de Strong, Hevy ni FitNotes.",
+    "text": "Eso no parece una exportación de Strong, Hevy o FitNotes.",
     "reviewed": false
   },
   "System": {
@@ -1680,7 +1680,7 @@
     "reviewed": false
   },
   "No recipes yet. Add one you already cook — the plan and the shopping list build themselves from here.": {
-    "text": "Todavía no hay recetas. Agrega una que ya cocines: el plan y la lista de compras se arman solos a partir de aquí.",
+    "text": "Todavía no hay recetas. Agrega una que ya cocines: el plan y la lista de compras se arman a partir de aquí.",
     "reviewed": false
   },
   "No recipes match “{query}”.": {
@@ -1756,7 +1756,7 @@
     "reviewed": false
   },
   "Couldn't read any text in that photo. Try a clearer or closer one.": {
-    "text": "No se pudo leer ningún texto en esa foto. Prueba con una más clara o más cercana.",
+    "text": "No se pudo leer texto en esa foto. Prueba con una más clara o más cercana.",
     "reviewed": false
   },
   "Nothing in that reads as a recipe. Paste the ingredients and steps as text.": {
@@ -1772,7 +1772,7 @@
     "reviewed": false
   },
   "The text had no headings, so everything landed in Ingredients — cut any method steps out and paste them into Method.": {
-    "text": "El texto no tenía encabezados, así que todo quedó en Ingredientes: corta los pasos del método y pégalos en Método.",
+    "text": "El texto no tenía encabezados, así que todo quedó en Ingredientes: corta los pasos de preparación y pégalos en Preparación.",
     "reviewed": false
   },
   " The text did not say how many this serves; set it before saving.": {
@@ -1792,11 +1792,11 @@
     "reviewed": false
   },
   "From {site}. Check it, then Save.": {
-    "text": "De {site}. Revísala y luego guarda.",
+    "text": "De {site}. Revísala y luego toca Guardar.",
     "reviewed": false
   },
   " The page did not say how many this serves; set it before saving.": {
-    "text": " La página no decía para cuántas porciones es; indícalo antes de guardar.",
+    "text": " La página no decía para cuántas porciones rinde; indícalo antes de guardar.",
     "reviewed": false
   },
   "Copy": {
@@ -1852,11 +1852,11 @@
     "reviewed": false
   },
   "This book states no yield, so the macros below are for the whole dish. Set how many it serves and they divide.": {
-    "text": "Este libro no indica el rendimiento, así que los macros de abajo son del plato completo. Indica para cuántas porciones es y se dividen.",
+    "text": "Este libro no indica rendimiento, así que los macros de abajo son del platillo completo. Establece cuántas porciones rinde y se dividen.",
     "reviewed": false
   },
   "This book states no yield. Set how many it serves.": {
-    "text": "Este libro no indica el rendimiento. Indica para cuántas porciones es.",
+    "text": "Este libro no indica rendimiento. Establece cuántas porciones rinde.",
     "reviewed": false
   },
   "{prep} min prep · {cook} min cook": {
@@ -1872,7 +1872,7 @@
     "reviewed": false
   },
   "Method ({n})": {
-    "text": "Método ({n})",
+    "text": "Preparación ({n})",
     "reviewed": false
   },
   "Macros": {
@@ -1900,7 +1900,7 @@
     "reviewed": false
   },
   "Add a recipe first — the plan is built from them.": {
-    "text": "Primero agrega una receta: el plan se arma con ellas.",
+    "text": "Primero agrega una receta: el plan se arma a partir de ellas.",
     "reviewed": false
   },
   "Logged": {
@@ -2000,7 +2000,7 @@
     "reviewed": false
   },
   "Added {what}.": {
-    "text": "Se agregó {what}.",
+    "text": "Se agregó: {what}.",
     "reviewed": false
   },
   "{list} and {last}": {
@@ -2112,7 +2112,7 @@
     "reviewed": false
   },
   "The copy joins the {folder} folder, so it takes a turn in its rotation.": {
-    "text": "La copia entra en la carpeta {folder}, así que toma un turno en su rotación.",
+    "text": "La copia se une a la carpeta {folder}, así que toma un turno en su rotación.",
     "reviewed": false
   },
   "Duplicate {name}": {
@@ -2124,7 +2124,7 @@
     "reviewed": false
   },
   "A to Z": {
-    "text": "De la A a la Z",
+    "text": "A a Z",
     "reviewed": false
   },
   "Fill my week": {
@@ -2132,11 +2132,11 @@
     "reviewed": false
   },
   "Picks from your recipes to come close to your goal each day.": {
-    "text": "Elige entre tus recetas para acercarte a tu objetivo cada día.",
+    "text": "Elige de tus recetas para acercarte a tu objetivo cada día.",
     "reviewed": false
   },
   "Nothing is planned until you add it.": {
-    "text": "No se planea nada hasta que lo agregas.",
+    "text": "No hay nada planeado hasta que lo agregues.",
     "reviewed": false
   },
   "Meals to fill": {
@@ -2144,7 +2144,7 @@
     "reviewed": false
   },
   "Only empty meals are filled. A recipe is used at most once a day and twice a week.": {
-    "text": "Solo se llenan las comidas vacías. Una receta se usa como mucho una vez al día y dos veces por semana.",
+    "text": "Solo se llenan las comidas vacías. Una receta se usa como máximo una vez al día y dos veces por semana.",
     "reviewed": false
   },
   "A recipe tagged breakfast, lunch, dinner or snack is used only for that meal.": {
@@ -2152,7 +2152,7 @@
     "reviewed": false
   },
   "Fill my week needs your goal. Set one first.": {
-    "text": "Llenar mi semana necesita tu objetivo. Fija uno primero.",
+    "text": "Llenar mi semana necesita tu objetivo. Establece uno primero.",
     "reviewed": false
   },
   "None of your recipes has macros yet.": {
@@ -2168,7 +2168,7 @@
     "reviewed": false
   },
   "Change {day} {meal}": {
-    "text": "Cambiar {meal} del {day}",
+    "text": "Cambiar {day} {meal}",
     "reviewed": false
   },
   "Remove {name} from the suggestions": {
@@ -2200,7 +2200,7 @@
     "reviewed": false
   },
   "Bluetooth is turned off. Turn it on to look for heart rate devices.": {
-    "text": "El Bluetooth está desactivado. Actívalo para buscar dispositivos de frecuencia cardíaca.",
+    "text": "Bluetooth está desactivado. Actívalo para buscar dispositivos de frecuencia cardíaca.",
     "reviewed": false
   },
   "Next: {name}": {
@@ -2308,7 +2308,7 @@
     "reviewed": false
   },
   "Most volume: {now} {unit} (was {was} {unit})": {
-    "text": "Más volumen: {now} {unit} (antes {was} {unit})",
+    "text": "Mayor volumen: {now} {unit} (antes {was} {unit})",
     "reviewed": false
   },
   "Left": {
@@ -2336,11 +2336,11 @@
     "reviewed": false
   },
   "{from} to {to} {month}": {
-    "text": "{from} a {to} de {month}",
+    "text": "del {from} al {to} de {month}",
     "reviewed": false
   },
   "{from} {fromMonth} to {to} {month}": {
-    "text": "{from} de {fromMonth} a {to} de {month}",
+    "text": "del {from} de {fromMonth} al {to} de {month}",
     "reviewed": false
   },
   "left": {
@@ -2368,11 +2368,11 @@
     "reviewed": false
   },
   "Asked {asked} · logged {logged}": {
-    "text": "Se pidió {asked} · registrado {logged}",
+    "text": "Pedido {asked} · registrado {logged}",
     "reviewed": false
   },
   "Asked": {
-    "text": "Se pidió",
+    "text": "Pedido",
     "reviewed": false
   },
   " each side": {
@@ -2380,7 +2380,7 @@
     "reviewed": false
   },
   "Asked {sets}": {
-    "text": "Se pidió {sets}",
+    "text": "Pedido {sets}",
     "reviewed": false
   },
   "Logged {sets}": {
@@ -2388,7 +2388,7 @@
     "reviewed": false
   },
   "Asked {sets} · logged {logged}": {
-    "text": "Se pidió {sets} · registrado {logged}",
+    "text": "Pedido {sets} · registrado {logged}",
     "reviewed": false
   },
   "not logged": {
@@ -2396,7 +2396,7 @@
     "reviewed": false
   },
   "Your coach’s plan beside your own log. What else the week held, only you know.": {
-    "text": "El plan de tu entrenador junto a tu propio registro. Lo demás que tuvo la semana solo lo sabes tú.",
+    "text": "El plan de tu entrenador junto a tu propio registro. Lo demás que tuvo la semana, solo tú lo sabes.",
     "reviewed": false
   },
   "{n} logged": {
@@ -2408,7 +2408,7 @@
     "reviewed": false
   },
   "{n} to do": {
-    "text": "{n} por hacer",
+    "text": "{n} pendientes",
     "reviewed": false
   },
   "logged": {
@@ -2424,7 +2424,7 @@
     "reviewed": false
   },
   "Moved {name} to {day}, {meal}.": {
-    "text": "Se movió {name} al {day}, {meal}.",
+    "text": "Se movió {name} a {day}, {meal}.",
     "reviewed": false
   },
   "Trap bar": {
@@ -2452,15 +2452,15 @@
     "reviewed": false
   },
   "no change since {day}": {
-    "text": "sin cambios desde el {day}",
+    "text": "sin cambio desde {day}",
     "reviewed": false
   },
   "up {n} since {day}": {
-    "text": "{n} más desde el {day}",
+    "text": "subió {n} desde {day}",
     "reviewed": false
   },
   "down {n} since {day}": {
-    "text": "{n} menos desde el {day}",
+    "text": "bajó {n} desde {day}",
     "reviewed": false
   },
   "at your goal": {
@@ -2468,19 +2468,19 @@
     "reviewed": false
   },
   "{n} from your goal of {goal}": {
-    "text": "a {n} de tu objetivo de {goal}",
+    "text": "{n} de tu objetivo de {goal}",
     "reviewed": false
   },
   "Next: {to} {unit}. Every set reached {reps} at {from} last time ({day}).": {
-    "text": "Siguiente: {to} {unit}. Cada serie llegó a {reps} con {from} la última vez ({day}).",
+    "text": "Sigue: {to} {unit}. Todas las series llegaron a {reps} con {from} la última vez ({day}).",
     "reviewed": false
   },
   "Next: {weight} {unit} again. {reps} at {weight} last time ({day}), aiming for {target}.": {
-    "text": "Siguiente: {weight} {unit} otra vez. {reps} con {weight} la última vez ({day}), apuntando a {target}.",
+    "text": "Sigue: {weight} {unit} otra vez. {reps} con {weight} la última vez ({day}), buscando {target}.",
     "reviewed": false
   },
   "Next: {to} {unit}. Short of {target} at {from} two sessions running, so back off and build up again.": {
-    "text": "Siguiente: {to} {unit}. No llegaste a {target} con {from} dos sesiones seguidas, así que baja y vuelve a subir.",
+    "text": "Sigue: {to} {unit}. Faltó llegar a {target} con {from} dos sesiones seguidas, así que baja y vuelve a subir.",
     "reviewed": false
   },
   "Use {weight} {unit}": {
@@ -2524,7 +2524,7 @@
     "reviewed": false
   },
   "Tree nuts": {
-    "text": "Frutos secos de árbol",
+    "text": "Frutos de cáscara",
     "reviewed": false
   },
   "Peanuts": {
@@ -2568,7 +2568,7 @@
     "reviewed": false
   },
   "This place publishes no allergen chart LIFT can read, so nothing is marked either way.": {
-    "text": "Este lugar no publica una tabla de alérgenos que LIFT pueda leer, así que nada está marcado ni en un sentido ni en otro.",
+    "text": "Este lugar no publica una tabla de alérgenos que LIFT pueda leer, así que no se marca nada en ningún sentido.",
     "reviewed": false
   },
   "the chain": {
@@ -2588,7 +2588,7 @@
     "reviewed": false
   },
   "uses exactly what is left": {
-    "text": "usa justo lo que queda",
+    "text": "usa exactamente lo que queda",
     "reviewed": false
   },
   "fits, {n} kcal to spare": {
@@ -2716,7 +2716,7 @@
     "reviewed": false
   },
   "Hips": {
-    "text": "Caderas",
+    "text": "Cadera",
     "reviewed": false
   },
   "Left arm": {
@@ -2752,7 +2752,7 @@
     "reviewed": false
   },
   "Measure the same way each time: relaxed, tape level, not pulled tight.": {
-    "text": "Mide siempre de la misma forma: relajado, con la cinta nivelada y sin apretar.",
+    "text": "Mide siempre igual: relajado, con la cinta nivelada, sin apretar.",
     "reviewed": false
   },
   "Tape measurements": {
@@ -2936,7 +2936,7 @@
     "reviewed": false
   },
   "One weigh-in a day: logging again today replaces today's.": {
-    "text": "Un pesaje al día: si vuelves a registrar hoy, se reemplaza el de hoy.",
+    "text": "Un pesaje por día: registrar otra vez hoy reemplaza el de hoy.",
     "reviewed": false
   },
   "Goal (lb), optional": {
@@ -2960,7 +2960,7 @@
     "reviewed": false
   },
   "Fuel so far today": {
-    "text": "Comida de hoy hasta ahora",
+    "text": "Combustible hasta ahora hoy",
     "reviewed": false
   },
   "Last 7 days workouts": {
@@ -2968,11 +2968,11 @@
     "reviewed": false
   },
   "Exercise progression": {
-    "text": "Progreso por ejercicio",
+    "text": "Progresión por ejercicio",
     "reviewed": false
   },
   "Last 7 days fueling": {
-    "text": "Comida de los últimos 7 días",
+    "text": "Alimentación de los últimos 7 días",
     "reviewed": false
   },
   "Macros (g)": {
@@ -3008,7 +3008,7 @@
     "reviewed": false
   },
   "Runs, walks and hikes always go as times, distances and bests. The map of your newest one goes only if you turn it on, with the first and last 200 m cut off so it never shows where you start from.": {
-    "text": "Las carreras, caminatas y senderismo siempre se envían como tiempos, distancias y marcas. El mapa de la más reciente solo se envía si lo activas, con los primeros y últimos 200 m recortados para que nunca muestre desde dónde sales.",
+    "text": "Las carreras, caminatas y senderismo siempre van como tiempos, distancias y marcas. El mapa de la más reciente va solo si lo activas, sin los primeros y últimos 200 m para que nunca muestre de dónde sales.",
     "reviewed": false
   },
   "Change these details": {
@@ -3140,7 +3140,7 @@
     "reviewed": false
   },
   "Save this as a bookmark once. On any recipe page, tap the bookmark and the recipe opens here for you to check. LIFT never visits the page.": {
-    "text": "Guarda esto como marcador una vez. En la página de cualquier receta, toca el marcador y la receta se abre aquí para que la revises. LIFT nunca visita la página.",
+    "text": "Guarda esto como marcador una vez. En cualquier página de receta, toca el marcador y la receta se abre aquí para que la revises. LIFT nunca visita la página.",
     "reviewed": false
   },
   "Send to LIFT": {
@@ -3160,11 +3160,11 @@
     "reviewed": false
   },
   "Edit the bookmark. Name it Send to LIFT, and paste over its address.": {
-    "text": "Edita el marcador. Llámalo Send to LIFT y pega encima de su dirección.",
+    "text": "Edita el marcador. Ponle el nombre Send to LIFT y pega encima de su dirección.",
     "reviewed": false
   },
   "On a recipe page, type Send to LIFT in the address bar and tap the bookmark.": {
-    "text": "En la página de una receta, escribe Send to LIFT en la barra de direcciones y toca el marcador.",
+    "text": "En una página de receta, escribe Send to LIFT en la barra de direcciones y toca el marcador.",
     "reviewed": false
   },
   "LIFT on iPhone can share a recipe from Safari instead.": {
@@ -3184,7 +3184,7 @@
     "reviewed": false
   },
   "Read it": {
-    "text": "Leerlo",
+    "text": "Leerla",
     "reviewed": false
   },
   "Tags": {
@@ -3216,7 +3216,7 @@
     "reviewed": false
   },
   "Method, one step per line": {
-    "text": "Método, un paso por línea",
+    "text": "Preparación, un paso por línea",
     "reviewed": false
   },
   "Macros per serving": {
@@ -3224,7 +3224,7 @@
     "reviewed": false
   },
   "Leave blank if you don't know them. Blank stays unknown — it will not log as zero.": {
-    "text": "Déjalos en blanco si no los sabes. En blanco sigue siendo desconocido: no se registra como cero.",
+    "text": "Déjalos en blanco si no los sabes. En blanco queda como desconocido: no se registra como cero.",
     "reviewed": false
   },
   "kcal": {
@@ -3504,11 +3504,11 @@
     "reviewed": false
   },
   "Pan / Sicilian": {
-    "text": "De molde / siciliana",
+    "text": "En bandeja / siciliana",
     "reviewed": false
   },
   "Sandwich loaf": {
-    "text": "Pan de caja",
+    "text": "Pan de molde",
     "reviewed": false
   },
   "Instant dry yeast": {
@@ -3532,7 +3532,7 @@
     "reviewed": false
   },
   "Cover and leave at room temperature for about 8 hours.": {
-    "text": "Tapa y deja a temperatura ambiente unas 8 horas.",
+    "text": "Cubre y deja a temperatura ambiente unas 8 horas.",
     "reviewed": false
   },
   "Overnight": {
@@ -3544,7 +3544,7 @@
     "reviewed": false
   },
   "Cover and refrigerate for about 24 hours, then let it come to room temperature.": {
-    "text": "Tapa y refrigera unas 24 horas; luego deja que llegue a temperatura ambiente.",
+    "text": "Cubre y refrigera unas 24 horas; luego deja que llegue a temperatura ambiente.",
     "reviewed": false
   },
   "Two to three days": {
@@ -3556,7 +3556,7 @@
     "reviewed": false
   },
   "Cover and refrigerate for two to three days, then let it come to room temperature.": {
-    "text": "Tapa y refrigera de dos a tres días; luego deja que llegue a temperatura ambiente.",
+    "text": "Cubre y refrigera de dos a tres días; luego deja que llegue a temperatura ambiente.",
     "reviewed": false
   },
   "Mix the flour and water until no dry flour is left, then rest for 20 minutes.": {
@@ -3564,19 +3564,19 @@
     "reviewed": false
   },
   "Add the rest of the ingredients and knead until smooth.": {
-    "text": "Agrega el resto de los ingredientes y amasa hasta que esté lisa.",
+    "text": "Agrega el resto de los ingredientes y amasa hasta que quede lisa.",
     "reviewed": false
   },
   "Divide into {n} pieces and shape each one.": {
-    "text": "Divide en {n} piezas y dale forma a cada una.",
+    "text": "Divide en {n} piezas y forma cada una.",
     "reviewed": false
   },
   "Shape the dough.": {
-    "text": "Dale forma a la masa.",
+    "text": "Forma la masa.",
     "reviewed": false
   },
   "Shape and bake.": {
-    "text": "Dale forma y hornea.",
+    "text": "Forma y hornea.",
     "reviewed": false
   },
   "Download streets": {
@@ -3584,7 +3584,7 @@
     "reviewed": false
   },
   "Streets within": {
-    "text": "Calles dentro de",
+    "text": "Calles en un radio de",
     "reviewed": false
   },
   "OpenStreetMap data from OpenFreeMap": {
@@ -3592,11 +3592,11 @@
     "reviewed": false
   },
   "OpenFreeMap learns which area you asked for, once.": {
-    "text": "OpenFreeMap sabe qué zona pediste, una vez.",
+    "text": "OpenFreeMap se entera de qué área pediste, una sola vez.",
     "reviewed": false
   },
   "Couldn't finish. Try again to pick up where it stopped.": {
-    "text": "No se pudo terminar. Inténtalo de nuevo para seguir donde se detuvo.",
+    "text": "No se pudo terminar. Vuelve a intentarlo para seguir donde se detuvo.",
     "reviewed": false
   },
   "Downloading streets": {
@@ -3608,7 +3608,7 @@
     "reviewed": false
   },
   "Streets are drawn from areas you download. Nothing is sent while you look at a map.": {
-    "text": "Las calles se dibujan a partir de las zonas que descargas. No se envía nada mientras ves un mapa.",
+    "text": "Las calles se dibujan a partir de las áreas que descargas. No se envía nada mientras miras un mapa.",
     "reviewed": false
   },
   "Update": {
@@ -3682,8 +3682,8 @@
     "reviewed": false
   },
   "{count} reps": {
-    "one": "{count} repetición",
-    "other": "{count} repeticiones",
+    "one": "{count} rep",
+    "other": "{count} reps",
     "reviewed": false
   },
   "{count} exercises": {
@@ -3802,7 +3802,7 @@
     "reviewed": false
   },
   "{count} items are hidden because their chart says they contain something you avoid. ": {
-    "one": "{count} artículo está oculto porque su tabla dice que contiene algo que evitas. ",
+    "one": "{count} producto está oculto porque su tabla dice que contiene algo que evitas. ",
     "other": "{count} artículos están ocultos porque su tabla dice que contienen algo que evitas. ",
     "reviewed": false
   },
@@ -3837,8 +3837,8 @@
     "reviewed": false
   },
   " {count} days you already had training on were left as they were.": {
-    "one": " {count} día que ya tenía entrenamiento se dejó como estaba.",
-    "other": " {count} días que ya tenían entrenamiento se dejaron como estaban.",
+    "one": " {count} día en el que ya tenías entrenamiento se dejó como estaba.",
+    "other": " {count} días en los que ya tenías entrenamiento se dejaron como estaban.",
     "reviewed": false
   }
 }
