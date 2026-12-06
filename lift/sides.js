@@ -37,6 +37,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var LEFT = 'left';
   var RIGHT = 'right';
 
@@ -62,7 +71,7 @@
   /** "L", "R", or "" for a set with no side. */
   function label(side) {
     var v = of(side);
-    return v === LEFT ? 'L' : v === RIGHT ? 'R' : '';
+    return v === LEFT ? t('L') : v === RIGHT ? t('R') : '';
   }
 
   /* Names that usually mean one limb at a time, as LIFT for Android's
@@ -148,16 +157,16 @@
    * carry the same numbers.
    */
   function targetsSpoken(prescribed, eachSide, sets) {
-    var t = prescribedTargets(prescribed, eachSide);
-    if (!t.left && !t.right) return '';
+    var asked = prescribedTargets(prescribed, eachSide);
+    if (!asked.left && !asked.right) return '';
     var c = countsIn(sets);
     var parts = [];
     [LEFT, RIGHT].forEach(function (side) {
-      if (t[side]) parts.push(sideWord(side) + ' ' + c[side] + ' of ' + t[side]);
-      else if (c[side]) parts.push(sideWord(side) + ' ' + c[side]);
+      if (asked[side]) parts.push(t('{side} {done} of {asked}', { side: sideWord(side), done: c[side], asked: asked[side] }));
+      else if (c[side]) parts.push(t('{side} {done}', { side: sideWord(side), done: c[side] }));
     });
-    if (t.both) parts.push(c.both + ' of ' + t.both + ' both');
-    else if (c.both) parts.push(c.both + ' both');
+    if (asked.both) parts.push(t('{done} of {asked} both', { done: c.both, asked: asked.both }));
+    else if (c.both) parts.push(t('{n} both', { n: c.both }));
     return parts.join(', ');
   }
 
@@ -165,18 +174,18 @@
   function countsSpoken(sets) {
     if (!anySided(sets)) return '';
     var c = countsIn(sets);
-    var text = 'left ' + c.left + ', right ' + c.right;
-    return c.both ? text + ', ' + c.both + ' both' : text;
+    var text = t('left {left}, right {right}', { left: c.left, right: c.right });
+    return c.both ? text + ', ' + t('{n} both', { n: c.both }) : text;
   }
 
   /** "L 3 · R 2", so a missed side is obvious. Empty when nothing is sided. */
   function countsLabel(sets) {
     if (!anySided(sets)) return '';
     var c = countsIn(sets);
-    var text = 'L ' + c.left + ' · R ' + c.right;
+    var text = t('L {left} · R {right}', { left: c.left, right: c.right });
     // Sets logged before the toggle went on are still in this exercise and
     // still real. Saying so beats quietly leaving them out of the count.
-    return c.both ? text + ' · ' + c.both + ' both' : text;
+    return c.both ? text + ' · ' + t('{n} both', { n: c.both }) : text;
   }
 
   /**
@@ -336,17 +345,17 @@
    * nothing about sides, so the caller keeps its plain "L 3 · R 2".
    */
   function targetsLabel(prescribed, eachSide, sets) {
-    var t = prescribedTargets(prescribed, eachSide);
-    if (!t.left && !t.right) return '';
+    var asked = prescribedTargets(prescribed, eachSide);
+    if (!asked.left && !asked.right) return '';
     var c = countsIn(sets);
     var parts = [];
-    [[LEFT, 'L'], [RIGHT, 'R']].forEach(function (pair) {
+    [[LEFT, t('L')], [RIGHT, t('R')]].forEach(function (pair) {
       var side = pair[0];
-      if (t[side]) parts.push(pair[1] + ' ' + c[side] + '/' + t[side]);
+      if (asked[side]) parts.push(pair[1] + ' ' + c[side] + '/' + asked[side]);
       else if (c[side]) parts.push(pair[1] + ' ' + c[side]);
     });
-    if (t.both) parts.push(c.both + '/' + t.both + ' both');
-    else if (c.both) parts.push(c.both + ' both');
+    if (asked.both) parts.push(t('{done}/{asked} both', { done: c.both, asked: asked.both }));
+    else if (c.both) parts.push(t('{n} both', { n: c.both }));
     return parts.join(' \u00b7 ');
   }
 
@@ -439,7 +448,7 @@
   /** "Left", "Right", "Both" -- the same words Coach web's sides.js uses. */
   function longLabel(side) {
     var v = of(side);
-    return v === LEFT ? 'Left' : v === RIGHT ? 'Right' : 'Both';
+    return v === LEFT ? t('Left') : v === RIGHT ? t('Right') : t('Both');
   }
 
   /**
@@ -458,15 +467,15 @@
     if (!result.enough) {
       return {
         headline: '\u2014',
-        detail: 'Needs ' + MIN_SESSIONS + ' sessions a side \u00b7 '
-          + result.sessions.left + ' left, ' + result.sessions.right + ' right so far',
+        detail: t('Needs {n} sessions a side \u00b7 {left} left, {right} right so far',
+          { n: MIN_SESSIONS, left: result.sessions.left, right: result.sessions.right }),
       };
     }
     var pct = Math.round(result.percent * 1000) / 10;
     return {
-      headline: result.strong ? longLabel(result.strong) + ' ahead by ' + pct + '%' : 'Sides level',
-      detail: 'Mean estimated 1RM of the last ' + MIN_SESSIONS + ' sessions each'
-        + (result.trend ? ' \u00b7 gap ' + result.trend : ''),
+      headline: result.strong ? t('{side} ahead by {pct}%', { side: longLabel(result.strong), pct: pct }) : t('Sides level'),
+      detail: t('Mean estimated 1RM of the last {n} sessions each', { n: MIN_SESSIONS })
+        + ({ closing: t(' \u00b7 gap closing'), widening: t(' \u00b7 gap widening'), steady: t(' \u00b7 gap steady') }[result.trend] || ''),
     };
   }
 

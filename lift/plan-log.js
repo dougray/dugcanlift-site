@@ -90,6 +90,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var Sides = global.LiftSides;
 
   /* ---------------- dates ----------------
@@ -131,10 +140,10 @@
    * toLocaleDateString's own ordering, because "12-18 Oct" has to read as a
    * range and a US locale would put the month in the middle of it. */
   var monthName = function (key) {
-    return parseKey(key).toLocaleDateString(undefined, { month: 'short' });
+    return parseKey(key).toLocaleDateString(loc(), { month: 'short' });
   };
   var weekdayName = function (key) {
-    return parseKey(key).toLocaleDateString(undefined, { weekday: 'short' });
+    return parseKey(key).toLocaleDateString(loc(), { weekday: 'short' });
   };
   var dayOf = function (key) { return parseKey(key).getDate(); };
 
@@ -155,7 +164,8 @@
     return dayMonth(from) + '–' + dayMonth(to);
   }
 
-  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+  // The reader's locale for a month or weekday name (i18n.js); the browser's own without it.
+  var loc = function () { return global.LiftI18n ? global.LiftI18n.dateLocale() : undefined; };
 
   /* ---------------- how a line reads aloud ----------------
    *
@@ -183,10 +193,10 @@
   var said = function (parts) { return parts.filter(Boolean).join(', '); };
 
   var longMonth = function (key) {
-    return parseKey(key).toLocaleDateString(undefined, { month: 'long' });
+    return parseKey(key).toLocaleDateString(loc(), { month: 'long' });
   };
   var longWeekday = function (key) {
-    return parseKey(key).toLocaleDateString(undefined, { weekday: 'long' });
+    return parseKey(key).toLocaleDateString(loc(), { weekday: 'long' });
   };
 
   /** "Monday 28 September" -- `dayLabel` in the words a person says. The
@@ -201,13 +211,13 @@
     if (from === to) return dayOf(from) + ' ' + longMonth(from);
     var a = parseKey(from), b = parseKey(to);
     if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
-      return dayOf(from) + ' to ' + dayOf(to) + ' ' + longMonth(to);
+      return t('{from} to {to} {month}', { from: dayOf(from), to: dayOf(to), month: longMonth(to) });
     }
-    return dayOf(from) + ' ' + longMonth(from) + ' to ' + dayOf(to) + ' ' + longMonth(to);
+    return t('{from} {fromMonth} to {to} {month}', { from: dayOf(from), fromMonth: longMonth(from), to: dayOf(to), month: longMonth(to) });
   }
 
   var sideWord = function (label) {
-    return label === 'L' ? 'left' : label === 'R' ? 'right' : label ? label.toLowerCase() : '';
+    return label === t('L') ? t('left') : label === t('R') ? t('right') : label ? label.toLowerCase() : '';
   };
 
   /* ---------------- the meals a coach booked ----------------
@@ -218,7 +228,7 @@
    * the four words PLAN-FORMAT's `m.s` indexes in the same order, so a booked
    * slot is named here the way Coach names it. */
   var MEAL_SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
-  var SLOT_LABELS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+  var SLOT_LABELS = [t('Breakfast'), t('Lunch'), t('Dinner'), t('Snack')];
 
   /**
    * One booked meal: the slot, the dish and how much of it, which are the
@@ -231,7 +241,7 @@
    * own that could drift from the one the tests read.
    */
   function mealRow(meal) {
-    var detail = [meal.name, plural(meal.servings, 'serving', 'servings')].join(' · ');
+    var detail = [meal.name, tn('{count} serving', '{count} servings', meal.servings)].join(' · ');
     return {
       date: meal.date,
       slot: meal.slot,
@@ -241,7 +251,7 @@
       detail: detail,
       title: [meal.slotLabel, detail].filter(Boolean).join(' · '),
       spokenTitle: said([meal.slotLabel, meal.name,
-        plural(meal.servings, 'serving', 'servings')]),
+        tn('{count} serving', '{count} servings', meal.servings)]),
     };
   }
 
@@ -368,7 +378,7 @@
     var s = set || {};
     var parts = [];
     if (s.weightLb != null && s.reps != null) parts.push(s.weightLb + ' x ' + s.reps);
-    else if (s.reps != null) parts.push(s.reps + ' reps');
+    else if (s.reps != null) parts.push(tn('{count} rep', '{count} reps', s.reps));
     else if (s.weightLb != null) parts.push(s.weightLb + ' lb');
     if (s.distanceMeters != null) parts.push(s.distanceMeters + ' m');
     if (s.durationSec != null) {
@@ -377,7 +387,7 @@
         : s.durationSec + 's');
     }
     if (s.rpe != null) parts.push(effortText(s.rpe));
-    return parts.join(' ') || 'as written';
+    return parts.join(' ') || t('as written');
   }
 
   /** The same set, said. The `x` is the only difference that matters: it is
@@ -385,8 +395,8 @@
   function spokenSetText(set) {
     var s = set || {};
     var parts = [];
-    if (s.weightLb != null && s.reps != null) parts.push(s.weightLb + ' by ' + s.reps);
-    else if (s.reps != null) parts.push(s.reps + ' reps');
+    if (s.weightLb != null && s.reps != null) parts.push(t('{weight} by {reps}', { weight: s.weightLb, reps: s.reps }));
+    else if (s.reps != null) parts.push(tn('{count} rep', '{count} reps', s.reps));
     else if (s.weightLb != null) parts.push(s.weightLb + ' lb');
     if (s.distanceMeters != null) parts.push(s.distanceMeters + ' m');
     if (s.durationSec != null) {
@@ -395,7 +405,7 @@
         : s.durationSec + 's');
     }
     if (s.rpe != null) parts.push(effortText(s.rpe));
-    return parts.join(' ') || 'as written';
+    return parts.join(' ') || t('as written');
   }
 
   var SERIES = [Sides.LEFT, Sides.RIGHT, null];
@@ -421,7 +431,7 @@
       var mine = Sides.onSide(list, side);
       if (!mine.length) return;
       groups.push({
-        label: side ? Sides.label(side) : 'Both',
+        label: side ? Sides.label(side) : t('Both'),
         text: mine.map(setText).join(' · '),
         spoken: mine.map(spokenSetText).join(', '),
       });
@@ -447,7 +457,7 @@
   var title = function (ex) {
     return ex.equipment ? ex.name + ' (' + ex.equipment + ')' : ex.name;
   };
-  var equipmentWord = function (equipment) { return equipment || 'no equipment'; };
+  var equipmentWord = function (equipment) { return equipment || t('no equipment'); };
 
   /**
    * The side counts the session header has shown since per-side prescriptions
@@ -489,15 +499,15 @@
    */
   function askLine(asked) {
     if (!asked.eachSide) return null;
-    var t = Sides.prescribedTargets(asked.sets, true);
-    return 'Each side · L ' + t.left + ' · R ' + t.right;
+    var asks = Sides.prescribedTargets(asked.sets, true);
+    return t('Each side · L {left} · R {right}', { left: asks.left, right: asks.right });
   }
 
   /** [askLine], said. */
   function spokenAskLine(asked) {
     if (!asked.eachSide) return null;
-    var t = Sides.prescribedTargets(asked.sets, true);
-    return 'Each side, left ' + t.left + ', right ' + t.right;
+    var asks = Sides.prescribedTargets(asked.sets, true);
+    return t('Each side, left {left}, right {right}', { left: asks.left, right: asks.right });
   }
 
   /**
@@ -516,41 +526,40 @@
     var spokenSide = spokenSideLine(asked, logged);
     var askedSets = asked.sets || [];
     var loggedSets = logged ? logged.sets : [];
-    var lift = title(asked) + (asked.eachSide ? ' · each side' : '');
+    var lift = title(asked) + (asked.eachSide ? t(' · each side') : '');
     var out = {
       key: asked.key,
       lift: lift,
       title: lift,
       state: logged ? 'logged' : (recite ? 'toDo' : 'notLogged'),
       substitution: substituted && logged
-        ? 'Asked ' + equipmentWord(asked.equipment) + ' · logged ' + equipmentWord(logged.equipment)
+        ? t('Asked {asked} · logged {logged}', { asked: equipmentWord(asked.equipment), logged: equipmentWord(logged.equipment) })
         : null,
       sideLine: side || (recite ? askLine(asked) : null),
       spokenSideLine: spokenSide || (recite ? spokenAskLine(asked) : null),
       countLine: null,
       asked: (logged || recite) && askedSets.length
-        ? { label: 'Asked', groups: setGroups(askedSets) } : null,
-      logged: logged ? { label: 'Logged', groups: setGroups(loggedSets) } : null,
+        ? { label: t('Asked'), groups: setGroups(askedSets) } : null,
+      logged: logged ? { label: t('Logged'), groups: setGroups(loggedSets) } : null,
     };
     // "each side" is a clause on the ask, not a set of its own, so it is its
     // own field rather than glued onto the last group's text -- a view that
     // drew the groups and forgot the clause would print a plan asking for half
     // of what it asks for.
     if (out.asked) {
-      out.asked.suffix = asked.eachSide ? ' each side' : '';
+      out.asked.suffix = asked.eachSide ? t(' each side') : '';
       out.asked.text = groupsText(out.asked.groups) + out.asked.suffix;
-      out.asked.spoken = 'Asked ' + groupsSpoken(out.asked.groups) + out.asked.suffix;
+      out.asked.spoken = t('Asked {sets}', { sets: groupsSpoken(out.asked.groups) }) + out.asked.suffix;
     }
     if (out.logged) {
       out.logged.suffix = '';
       out.logged.text = groupsText(out.logged.groups);
-      out.logged.spoken = 'Logged ' + groupsSpoken(out.logged.groups);
+      out.logged.spoken = t('Logged {sets}', { sets: groupsSpoken(out.logged.groups) });
     }
     // How many were asked for and how many came back, when they differ and
     // there is no side line already saying it per side.
     if (logged && !side && askedSets.length !== loggedSets.length) {
-      out.countLine = 'Asked ' + plural(askedSets.length, 'set', 'sets')
-        + ' · logged ' + loggedSets.length;
+      out.countLine = t('Asked {sets} · logged {logged}', { sets: tn('{count} set', '{count} sets', askedSets.length), logged: loggedSets.length });
     }
     if (!logged && absentWord) out.title += ' · ' + absentWord;
     // **The two rows are a comparison, and read apart they are two lists of
@@ -600,7 +609,7 @@
 
     return {
       exercises: pairs.map(function (p) {
-        return pairLines(p.asked, p.logged, p.substituted, 'not logged', false);
+        return pairLines(p.asked, p.logged, p.substituted, t('not logged'), false);
       }),
       // Working sets are the claim everywhere else here, so a lift nobody
       // asked for that was all warmups is not "0 sets" on screen.
@@ -615,8 +624,8 @@
       key: ex.key,
       title: title(ex),
       state: 'alsoLogged',
-      text: title(ex) + ' · ' + plural(ex.sets.length, 'set', 'sets'),
-      spoken: said([title(ex), plural(ex.sets.length, 'set', 'sets')]),
+      text: title(ex) + ' · ' + tn('{count} set', '{count} sets', ex.sets.length),
+      spoken: said([title(ex), tn('{count} set', '{count} sets', ex.sets.length)]),
     };
   }
 
@@ -642,8 +651,8 @@
    * not log, a day you were ill, or a day you were told to rest, and the only
    * person who can tell those apart is reading this.
    */
-  var FOOTER = 'Your coach’s plan beside your own log. What else the week '
-    + 'held, only you know.';
+  var FOOTER = t('Your coach’s plan beside your own log. What else the week '
+    + 'held, only you know.');
 
   /**
    * The head of the week.
@@ -655,25 +664,25 @@
    * coach reads.
    */
   function headLine(range, counts) {
-    var head = 'Booked ' + plural(counts.booked, 'day', 'days') + ', ' + range;
+    var head = tn('Booked {count} day, {range}', 'Booked {count} days, {range}', counts.booked, { range: range });
     // What a coach booked, which is a count of their own writing. There is no
     // figure beside it for meals eaten, in this line or anywhere else.
-    if (counts.meals) head += ' · ' + plural(counts.meals, 'meal booked', 'meals booked');
+    if (counts.meals) head += ' · ' + tn('{count} meal booked', '{count} meals booked', counts.meals);
     if (counts.logged || counts.notLogged) {
       // `logged 1` under `Booked 5 days` would read as one day of five when
       // three of them booked no session at all, so once meals are in the line
       // the figure says what it counts. Coach's sentence, for the same reason.
       head += counts.meals
-        ? ' · ' + plural(counts.training, 'training day', 'training days')
-          + ', ' + counts.logged + ' logged'
-        : ' · logged ' + counts.logged;
+        ? ' · ' + tn('{count} training day', '{count} training days', counts.training)
+          + ', ' + t('{n} logged', { n: counts.logged })
+        : ' · ' + t('logged {n}', { n: counts.logged });
     }
-    if (counts.toDo) head += ' · ' + counts.toDo + ' to do';
-    if (counts.other) head += ' · ' + plural(counts.other, 'other day logged', 'other days logged');
+    if (counts.toDo) head += ' · ' + t('{n} to do', { n: counts.toDo });
+    if (counts.other) head += ' · ' + tn('{count} other day logged', '{count} other days logged', counts.other);
     return head;
   }
 
-  var WORDS = { logged: 'logged', toDo: 'to do', notLogged: 'not logged', notBooked: 'not booked' };
+  var WORDS = { logged: t('logged'), toDo: t('to do'), notLogged: t('not logged'), notBooked: t('not booked') };
 
   /**
    * One week of a coach's plan against this device's log, or `null` when
@@ -791,7 +800,7 @@
       // its own does -- a booked session with a blank name keeps its blank.
       var name = booking.name || (booksTraining ? '' : loggedName(onDay));
       var mealsClause = dayMeals.length
-        ? plural(dayMeals.length, 'meal booked', 'meals booked') : '';
+        ? tn('{count} meal booked', '{count} meals booked', dayMeals.length) : '';
       // The training word hugs the session it judges; the meal clause follows
       // it. A day that booked no session has no session for it to hug, so what
       // is left -- `to do`, or nothing -- goes last instead. Coach's own rule,
@@ -916,7 +925,7 @@
     // same test that keeps it off the card keeps its owner out of the name.
     (plan || []).forEach(add);
     var list = Object.keys(names);
-    return list.length ? 'From ' + list.join(' · ') : 'From your coach';
+    return list.length ? t('From {coach}', { coach: list.join(' · ') }) : t('From your coach');
   }
 
   /**
@@ -941,13 +950,13 @@
         if (ex.substitution) out.push(ex.substitution);
       });
       if (day.alsoLogged.length) {
-        out.push('Also logged');
+        out.push(t('Also logged'));
         day.alsoLogged.forEach(function (ex) { out.push(ex.text); });
       }
       // Meals last, under the training they sit beside. One line each, and
       // nothing under them: there is no second row about the food log.
       if (day.meals.length) {
-        out.push('Meals');
+        out.push(t('Meals'));
         day.meals.forEach(function (meal) { out.push(meal.title); });
       }
     });
@@ -971,11 +980,11 @@
       out.push(day.spoken);
       day.exercises.forEach(function (ex) { out.push(ex.spoken); });
       if (day.alsoLogged.length) {
-        out.push('Also logged');
+        out.push(t('Also logged'));
         day.alsoLogged.forEach(function (ex) { out.push(ex.spoken); });
       }
       if (day.meals.length) {
-        out.push('Meals');
+        out.push(t('Meals'));
         day.meals.forEach(function (meal) { out.push(meal.spokenTitle); });
       }
     });

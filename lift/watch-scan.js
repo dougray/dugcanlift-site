@@ -13,6 +13,15 @@
 (function (window) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return window.LiftI18n ? window.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return window.LiftI18n ? window.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
 
   function b64urlToBytes(s) {
@@ -26,8 +35,8 @@
   // Thrown by decodePayload, above the try that would otherwise swallow it --
   // see the comment there.
   function browserTooOldError() {
-    return new Error('This browser is too old to read watch codes. Safari 16.4, '
-                    + 'Chrome 103 or anything newer will work.');
+    return new Error(t('This browser is too old to read watch codes. Safari 16.4, '
+                    + 'Chrome 103 or anything newer will work.'));
   }
 
   async function inflate(bytes) {
@@ -43,11 +52,11 @@
     // without the codec character those bytes would be undecodable here.
     const match = String(text || '').trim().match(/^(\d+)([zu])([A-Za-z0-9_-]+)$/);
     if (!match) {
-      throw new Error("That code isn't a LIFT watch export.");
+      throw new Error(t("That code isn't a LIFT watch export."));
     }
     if (Number(match[1]) !== 1) {
-      throw new Error('That code came from a newer version of LIFT on the watch. '
-                    + 'Update this app and try again.');
+      throw new Error(t('That code came from a newer version of LIFT on the watch. '
+                    + 'Update this app and try again.'));
     }
 
     // Checked here, above the try below, rather than inside inflate(): the
@@ -68,19 +77,19 @@
                                     : new TextDecoder().decode(bytes);
       payload = JSON.parse(json);
     } catch (e) {
-      throw new Error("That code isn't a LIFT watch export.");
+      throw new Error(t("That code isn't a LIFT watch export."));
     }
 
     if (!payload || typeof payload !== 'object' || !Array.isArray(payload.e)
         || !Array.isArray(payload.fd)) {
-      throw new Error("That code isn't a LIFT watch export.");
+      throw new Error(t("That code isn't a LIFT watch export."));
     }
     // Checked in the envelope too. Both are checked on purpose: the envelope
     // guards the codec, the payload guards the field shapes below it, and
     // SHARE-FORMAT carries the version in both places for the same reason.
     if (payload.v !== 1) {
-      throw new Error('That code came from a newer version of LIFT on the watch. '
-                    + 'Update this app and try again.');
+      throw new Error(t('That code came from a newer version of LIFT on the watch. '
+                    + 'Update this app and try again.'));
     }
 
     // Every `fd` row is [name, calories, proteinG, fatG, carbsG, fiberG]: a
@@ -117,8 +126,8 @@
       && payload.p[0] >= 1 && payload.p[0] <= payload.p[1]);
 
     if (!payload.fd.every(rowIsValid) || !payload.e.every(entryIsValid) || !pIsValid) {
-      throw new Error("That code is damaged — some of its entries don't line up "
-                    + 'with the foods it lists. Show the code again and rescan it.');
+      throw new Error(t("That code is damaged — some of its entries don't line up "
+                    + 'with the foods it lists. Show the code again and rescan it.'));
     }
     return payload;
   }
@@ -139,8 +148,8 @@
           exportedAt = payload.z;
           total = declared;
         } else if (payload.z !== exportedAt) {
-          throw new Error('That code is from a different export. Start again, or '
-                        + 'scan the rest of the first set.');
+          throw new Error(t('That code is from a different export. Start again, or '
+                        + 'scan the rest of the first set.'));
         } else if (declared !== total) {
           // `z` alone is not a strong enough guard: two unrelated exports
           // sharing the same export timestamp would otherwise pass the
@@ -148,8 +157,8 @@
           // combining two different logs. The declared total has to agree
           // too, matching the same "different export" message -- from the
           // user's side this is exactly that mistake.
-          throw new Error('That code is from a different export. Start again, or '
-                        + 'scan the rest of the first set.');
+          throw new Error(t('That code is from a different export. Start again, or '
+                        + 'scan the rest of the first set.'));
         }
 
         // Two different codes claiming the same slot means one of them was
@@ -158,8 +167,7 @@
         // complete -- so say so instead of quietly picking one.
         const seen = byPosition.get(position);
         if (seen && JSON.stringify(seen) !== JSON.stringify(payload)) {
-          throw new Error(`Two different codes both say they are number ${position}. `
-                        + 'Start again and rescan the set.');
+          throw new Error(t('Two different codes both say they are number {position}. Start again and rescan the set.', { position }));
         }
 
         byPosition.set(position, payload);
@@ -325,7 +333,7 @@
     function onHidden() {
       if (!stream) return;   // no camera running, nothing to pause
       stop();
-      say('Camera paused because the tab was hidden. Tap "Scan from watch" to resume.');
+      say(t('Camera paused because the tab was hidden. Tap "Scan from watch" to resume.'));
     }
 
     window.document.addEventListener('visibilitychange', () => {
@@ -367,10 +375,10 @@
         }
         if (sequence.complete) {
           stop();
-          say(`Ready to import ${sequence.entries.length} item(s).`);
+          say(tn('Ready to import {count} item.', 'Ready to import {count} items.', sequence.entries.length));
           importButton.disabled = false;
         } else {
-          say(`Scanned ${sequence.scanned} of ${sequence.total}. Swipe to the next code.`);
+          say(t('Scanned {scanned} of {total}. Swipe to the next code.', { scanned: sequence.scanned, total: sequence.total }));
         }
       }).catch((e) => say(e.message));
     }
@@ -390,7 +398,7 @@
           script.onerror = () => {
             decoderLoad = null;
             script.remove();
-            reject(new Error('The QR reader did not load. Check your connection and try again.'));
+            reject(new Error(t('The QR reader did not load. Check your connection and try again.')));
           };
           window.document.head.appendChild(script);
         });
@@ -417,11 +425,11 @@
       if (!resuming) sequence = window.WatchScan.createSequence();
       importButton.disabled = !(sequence.complete);
       say(resuming
-        ? `Resuming — ${sequence.scanned} of ${sequence.total} scanned.`
-        : 'Starting the camera…');
+        ? t('Resuming — {scanned} of {total} scanned.', { scanned: sequence.scanned, total: sequence.total })
+        : t('Starting the camera…'));
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        say('This browser cannot use the camera. Safari on iOS or Chrome will work.');
+        say(t('This browser cannot use the camera. Safari on iOS or Chrome will work.'));
         open.disabled = false;
         return;
       }
@@ -446,12 +454,12 @@
         if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
         open.disabled = false;
         say(e && e.name === 'NotAllowedError'
-          ? 'Camera access was refused. Allow it in your browser settings, then try again.'
-          : 'No camera available on this device.');
+          ? t('Camera access was refused. Allow it in your browser settings, then try again.')
+          : t('No camera available on this device.'));
         return;
       }
 
-      say('Point the camera at your watch.');
+      say(t('Point the camera at your watch.'));
       const canvas = window.document.createElement('canvas');
       tick(canvas, canvas.getContext('2d', { willReadFrequently: true }));
     };
@@ -470,10 +478,10 @@
       close();
 
       const skippedNote = skipped > 0
-        ? ` Skipped ${skipped} already on this device.` : '';
+        ? t(' Skipped {skipped} already on this device.', { skipped }) : '';
 
       if (imported.length === 0) {
-        window.alert(`Imported 0 item(s) from your watch.${skippedNote}`);
+        window.alert(t('Imported 0 items from your watch.') + skippedNote);
         return;
       }
 
@@ -486,9 +494,9 @@
       const dates = imported.map((r) => r.date).sort();
       const earliest = dates[0];
       const latest = dates[dates.length - 1];
-      const rangeNote = earliest === latest ? ` on ${earliest}` : ` from ${earliest} to ${latest}`;
+      const rangeNote = earliest === latest ? t(' on {day}', { day: earliest }) : t(' from {from} to {to}', { from: earliest, to: latest });
       window.goToFoodDate(earliest);
-      window.alert(`Imported ${imported.length} item(s) from your watch${rangeNote}.${skippedNote}`);
+      window.alert(tn('Imported {count} item from your watch{range}.', 'Imported {count} items from your watch{range}.', imported.length, { range: rangeNote }) + skippedNote);
     };
 
     $('watch-scan-cancel').onclick = close;

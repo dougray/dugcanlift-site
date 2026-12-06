@@ -25,6 +25,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var N = function () { return global.LiftTrainNumbers; };
   var quarter = function (w) { return Math.sign(w) * Math.round(Math.abs(w) * 4) / 4; };
   var whole = function (v) { return Math.sign(v) * Math.round(Math.abs(v)); };
@@ -44,7 +53,7 @@
   /** `lifts`: [{title, today: [{weight, reps, warmup?}], earlierDays: [[..]]}]
    *  -> [{title, lines}] for the lifts with a record, in the order given. */
   function results(lifts, unit) {
-    var t = N().text;
+    var num = N().text;
     var g = N().grouped;
     var out = [];
     lifts.forEach(function (lift) {
@@ -55,7 +64,7 @@
       var lines = [];
       var top = Math.max.apply(null, today.map(function (s) { return s.weight; }));
       var before = Math.max.apply(null, [-Infinity].concat(earlier.map(function (s) { return s.weight; })));
-      if (before > 0 && top > before) lines.push('Heaviest: ' + t(top) + ' ' + unit + ' (was ' + t(before) + ' ' + unit + ')');
+      if (before > 0 && top > before) lines.push(t('Heaviest: {now} {unit} (was {was} {unit})', { now: num(top), was: num(before), unit: unit }));
       var seen = [];
       today.forEach(function (s) { if (seen.indexOf(s.weight) < 0) seen.push(s.weight); });
       var shared = seen.filter(function (w) { return earlier.some(function (s) { return s.weight === w; }); })
@@ -64,15 +73,15 @@
         var w = shared[i];
         var now = most(today, w), was = most(earlier, w);
         if (now > was) {
-          lines.push(w === 0 ? 'Most reps: ' + now + ' (was ' + was + ')'
-            : 'Most reps at ' + t(w) + ' ' + unit + ': ' + now + ' (was ' + was + ')');
+          lines.push(w === 0 ? t('Most reps: {now} (was {was})', { now: now, was: was })
+            : t('Most reps at {weight} {unit}: {now} (was {was})', { weight: num(w), unit: unit, now: now, was: was }));
           break;
         }
       }
       var v = volume(today);
       var vBefore = Math.max.apply(null, days.map(volume));
       if (vBefore > 0 && v > vBefore) {
-        lines.push('Most volume: ' + g(String(v)) + ' ' + unit + ' (was ' + g(String(vBefore)) + ' ' + unit + ')');
+        lines.push(t('Most volume: {now} {unit} (was {was} {unit})', { now: g(String(v)), was: g(String(vBefore)), unit: unit }));
       }
       if (lines.length) out.push({ title: lift.title, lines: lines });
     });
@@ -96,7 +105,7 @@
     var n = String(e.name || '').trim();
     var eq = String(e.equipment || '').trim();
     var base = eq ? n + ' (' + eq + ')' : n;
-    return base + (side === 'left' ? ' · Left' : side === 'right' ? ' · Right' : '');
+    return base + (side === 'left' ? ' · ' + t('Left') : side === 'right' ? ' · ' + t('Right') : '');
   };
 
   /** The lifts of the day `date` in `workouts`, as `results` reads them: the
@@ -140,7 +149,7 @@
   }
 
   global.LiftPersonalBests = {
-    TITLE: 'New bests',
+    TITLE: t('New bests'),
     results: results,
     liftsOn: liftsOn,
   };

@@ -4,6 +4,11 @@
  * between the two later without a conversion step.
  */
 
+/* index.html's own words, in the reader's language (i18n.js), before anything
+ * below puts a recipe, a note or a name on the page. Everything this file
+ * writes goes through t() and tn() as it is drawn. */
+if (typeof LiftI18n !== 'undefined') LiftI18n.translatePage(document.body);
+
 /* ---------------- storage ---------------- */
 
 const KEY = { goal: 'lift.goal', food: 'lift.food', workouts: 'lift.workouts', settings: 'lift.settings', steps: 'lift.steps',
@@ -31,7 +36,7 @@ function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
-    alert('Could not save — device storage may be full.');
+    alert(t('Could not save — device storage may be full.'));
   }
 }
 
@@ -114,15 +119,15 @@ function shiftDate(key, days) {
 }
 
 function dateLabel(key) {
-  if (key === todayKey()) return 'Today';
-  if (key === shiftDate(todayKey(), -1)) return 'Yesterday';
+  if (key === todayKey()) return t('Today');
+  if (key === shiftDate(todayKey(), -1)) return t('Yesterday');
   const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString((typeof LiftI18n === 'undefined' ? undefined : LiftI18n.dateLocale()), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 function shortLabel(key) {
   const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString((typeof LiftI18n === 'undefined' ? undefined : LiftI18n.dateLocale()), { month: 'short', day: 'numeric' });
 }
 
 const lastNDays = (n) => Array.from({ length: n }, (_, i) => shiftDate(todayKey(), -(n - 1 - i)));
@@ -130,13 +135,13 @@ const lastNDays = (n) => Array.from({ length: n }, (_, i) => shiftDate(todayKey(
 /* ---------------- macro maths (matches dugcanlift.com) ---------------- */
 
 const ACTIVITY = [
-  ['Sedentary', 1.2], ['Light', 1.375], ['Moderate', 1.55], ['Active', 1.725], ['Very Active', 1.9]
+  [t('Sedentary'), 1.2], [tc('Light', 'activity level'), 1.375], [t('Moderate'), 1.55], [t('Active'), 1.725], [t('Very Active'), 1.9]
 ];
-const GOALS = [['Lose Weight', -500], ['Maintain', 0], ['Gain Weight', 300]];
+const GOALS = [[t('Lose Weight'), -500], [t('Maintain'), 0], [t('Gain Weight'), 300]];
 const PROTEIN = [['0.7 g/lb', 0.7], ['0.8 g/lb', 0.8], ['1.0 g/lb', 1.0]];
 const FAT = [['20%', 0.20], ['25%', 0.25], ['30%', 0.30], ['35%', 0.35]];
 const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
-const MEAL_LABEL = { BREAKFAST: 'Breakfast', LUNCH: 'Lunch', DINNER: 'Dinner', SNACK: 'Snack' };
+const MEAL_LABEL = { BREAKFAST: t('Breakfast'), LUNCH: t('Lunch'), DINNER: t('Dinner'), SNACK: t('Snack') };
 
 /* Training focus.
  *
@@ -156,12 +161,12 @@ const MEAL_LABEL = { BREAKFAST: 'Breakfast', LUNCH: 'Lunch', DINNER: 'Dinner', S
  * focus -- never drops data, only stops asking for it. */
 const FOCUS = {
   BODYBUILDING: {
-    label: 'Bodybuilding',
+    label: t('Bodybuilding'),
     weight: 1, reps: 1, rpe: 1, time: 0, dist: 0,
     defaultReps: 10, summary: 'volume', chart: 'volume',
   },
   POWERLIFTING: {
-    label: 'Powerlifting',
+    label: t('Powerlifting'),
     weight: 1, reps: 1, rpe: 1, time: 0, dist: 0,
     defaultReps: 5, summary: 'topSet', chart: 'strength',
   },
@@ -176,12 +181,12 @@ const FOCUS = {
     defaultReps: null, summary: 'distance', chart: 'pace',
   },
   ENDURANCE: {
-    label: 'Endurance',
+    label: t('Endurance'),
     weight: 0, reps: 0, rpe: 1, time: 1, dist: 1,
     defaultReps: null, summary: 'distance', chart: 'pace',
   },
   EVERYTHING: {
-    label: 'Everything',
+    label: t('Everything'),
     weight: 1, reps: 1, rpe: 1, time: 1, dist: 1,
     defaultReps: 8, summary: 'volume', chart: 'strength',
   },
@@ -285,15 +290,15 @@ function distanceLabel(metres) {
  * endurance focus with a stray weighted set never renders "0 m". */
 function focusSummary(session, f) {
   const sets = sessionSets(session);
-  const count = `${sets} ${sets === 1 ? 'set' : 'sets'}`;
+  const count = tn('{count} set', '{count} sets', sets);
 
   if (f.summary === 'topSet') {
     const best = topSet(session);
-    return best ? `${count} - top ${best.weightLb} x ${best.reps}` : count;
+    return best ? t('{count} - top {weight} x {reps}', { count, weight: best.weightLb, reps: best.reps }) : count;
   }
   if (f.summary === 'work') {
     const seconds = sessionSeconds(session);
-    return seconds ? `${count} - ${clock(seconds)} working` : count;
+    return seconds ? t('{count} - {time} working', { count, time: clock(seconds) }) : count;
   }
   if (f.summary === 'distance') {
     const metres = sessionMetres(session);
@@ -304,7 +309,7 @@ function focusSummary(session, f) {
     return parts.join(' - ');
   }
   const volume = sessionVolume(session);
-  return volume ? `${count} - ${Math.round(volume)} lb volume` : count;
+  return volume ? t('{count} - {volume} lb volume', { count, volume: Math.round(volume) }) : count;
 }
 
 function mealOf(entry) {
@@ -467,7 +472,7 @@ function drawChart(canvas, series, labels) {
   if (!max || labels.length < 2) {
     ctx.fillStyle = LiftAppearance.cssColor('var(--muted)');
     ctx.font = '14px -apple-system, sans-serif';
-    ctx.fillText('Not enough logged yet to chart.', 0, 20);
+    ctx.fillText(t('Not enough logged yet to chart.'), 0, 20);
     return;
   }
 
@@ -583,7 +588,7 @@ function switchRow(text, on, onChange) {
 function restStepperRow() {
   const row = el('div', 'stepperrow');
   const seconds = LiftLiveSession.restSeconds(localStorage);
-  const label = el('span', 'stepperlabel', 'Rest between sets');
+  const label = el('span', 'stepperlabel', t('Rest between sets'));
   label.id = 'rest-seconds-label';
   row.appendChild(label);
   const value = el('span', 'steppervalue', LiftLiveSession.clock(seconds || 0));
@@ -603,9 +608,9 @@ function restStepperRow() {
     return b;
   };
   const s = seconds || 0;
-  row.appendChild(step(-LiftLiveSession.REST_STEP, '\u2212', 'Rest between sets, fifteen seconds less',
+  row.appendChild(step(-LiftLiveSession.REST_STEP, '\u2212', t('Rest between sets, fifteen seconds less'),
     s <= LiftLiveSession.REST_MIN));
-  row.appendChild(step(LiftLiveSession.REST_STEP, '+', 'Rest between sets, fifteen seconds more',
+  row.appendChild(step(LiftLiveSession.REST_STEP, '+', t('Rest between sets, fifteen seconds more'),
     s >= LiftLiveSession.REST_MAX));
   return row;
 }
@@ -615,7 +620,7 @@ function restStepperRow() {
  * (gyms.js). iOS's Settings -> Training -> Plates and bars, same words. */
 function platesPanel(gymId) {
   const setup = gymById(gymId).plates;
-  const list = gymPart(gymId, 'plates', 'Plates and bars');
+  const list = gymPart(gymId, 'plates', t('Plates and bars'));
   const store = (change) => {
     const fresh = gymById(gymId).plates;
     change(fresh);
@@ -623,7 +628,7 @@ function platesPanel(gymId) {
     return fresh;
   };
 
-  list.appendChild(el('h3', 'platehead', 'Bars'));
+  list.appendChild(el('h3', 'platehead', t('Bars')));
   LiftPlates.BARS.forEach((bar) => {
     const row = el('label', 'platerow');
     row.appendChild(el('span', null, bar.displayName));
@@ -634,7 +639,7 @@ function platesPanel(gymId) {
     input.min = '0';
     input.step = 'any';
     input.value = LiftPlates.text(LiftPlates.barWeight(setup, bar.id));
-    input.setAttribute('aria-label', `${bar.displayName} weight, lb`);
+    input.setAttribute('aria-label', t('{bar} weight, lb', { bar: bar.displayName }));
     input.onchange = () => {
       const fresh = store((rack) => LiftPlates.setBar(rack, bar.id, parseFloat(input.value) || 0));
       input.value = LiftPlates.text(LiftPlates.barWeight(fresh, bar.id));
@@ -645,16 +650,16 @@ function platesPanel(gymId) {
     row.appendChild(box);
     list.appendChild(row);
   });
-  list.appendChild(el('p', 'muted', 'What the bar weighs on its own. Smith machine bars vary; check yours.'));
+  list.appendChild(el('p', 'muted', t('What the bar weighs on its own. Smith machine bars vary; check yours.')));
 
-  list.appendChild(el('h3', 'platehead', 'Plates'));
+  list.appendChild(el('h3', 'platehead', t('Plates')));
   setup.plates.forEach((plate) => {
     const row = el('div', 'stepperrow');
     const name = `${LiftPlates.text(plate.weight)} lb`;
     row.appendChild(el('span', 'stepperlabel', name));
     row.appendChild(el('span', 'steppervalue',
-      plate.pairs === 0 ? 'None' : `${plate.pairs} pair${plate.pairs === 1 ? '' : 's'}`));
-    [[-1, '−', 'one pair fewer'], [1, '+', 'one pair more']].forEach(([by, text, words]) => {
+      plate.pairs === 0 ? t('None') : tn('{count} pair', '{count} pairs', plate.pairs)));
+    [[-1, '−', t('one pair fewer')], [1, '+', t('one pair more')]].forEach(([by, text, words]) => {
       const b = el('button', 'ghost stepbtn', text);
       b.type = 'button';
       const label = `${name}, ${words}`;
@@ -670,9 +675,9 @@ function platesPanel(gymId) {
     });
     list.appendChild(row);
   });
-  list.appendChild(el('p', 'muted', "Pairs, because a plate goes on each end. When your plates can't make "
-    + "a set's weight exactly, LIFT shows the closest load under it."));
-  const reset = el('button', 'ghost wide', 'Reset to a standard gym');
+  list.appendChild(el('p', 'muted', t("Pairs, because a plate goes on each end. When your plates can't make "
+    + "a set's weight exactly, LIFT shows the closest load under it.")));
+  const reset = el('button', 'ghost wide', t('Reset to a standard gym'));
   reset.onclick = () => {
     LiftGyms.setPlates(localStorage, gymId, LiftPlates.standard('lb'));
     renderTrainingSettings();
@@ -684,7 +689,7 @@ function platesPanel(gymId) {
 /* A gym's equipment: My equipment's switches, for this gym. */
 function equipmentPanel(gymId) {
   const notOwned = new Set(gymById(gymId).notOwned);
-  const list = gymPart(gymId, 'equipment', 'Equipment');
+  const list = gymPart(gymId, 'equipment', t('Equipment'));
   LiftEquipment.KINDS.forEach((kind) => {
     list.appendChild(switchRow(kind.displayName, !notOwned.has(kind.id), (owned) => {
       if (owned) notOwned.delete(kind.id); else notOwned.add(kind.id);
@@ -693,10 +698,10 @@ function equipmentPanel(gymId) {
     }));
   });
   list.appendChild(el('p', 'muted',
-    "Exercise search shows what you can do with what's switched on, and says how many it left out. "
-    + 'An exercise with no equipment listed always shows.'));
+    t("Exercise search shows what you can do with what's switched on, and says how many it left out. "
+    + 'An exercise with no equipment listed always shows.')));
   if (notOwned.size) {
-    const all = el('button', 'ghost wide', 'I have all of it');
+    const all = el('button', 'ghost wide', t('I have all of it'));
     all.onclick = () => { LiftGyms.setNotOwned(localStorage, gymId, new Set()); renderTrainingSettings(); };
     list.appendChild(all);
   }
@@ -706,8 +711,8 @@ function equipmentPanel(gymId) {
 /* A gym's dumbbells: the weights owned, in pounds. A dumbbell lift's next
  * weight goes up to the next one here, and warm-ups round down to them. */
 function dumbbellsPanel(gymId) {
-  const list = gymPart(gymId, 'dumbbells', 'Dumbbells');
-  const label = el('label', null, 'Dumbbells you have (lb)');
+  const list = gymPart(gymId, 'dumbbells', t('Dumbbells'));
+  const label = el('label', null, t('Dumbbells you have (lb)'));
   const input = el('input');
   input.type = 'text';
   input.inputMode = 'decimal';
@@ -722,9 +727,9 @@ function dumbbellsPanel(gymId) {
   };
   list.appendChild(label);
   list.appendChild(input);
-  list.appendChild(el('p', 'muted', 'Separated by commas, one weight per pair. A dumbbell lift goes up to '
-    + 'the next one you have.'));
-  const reset = el('button', 'ghost wide', 'Reset to 5 to 100 lb');
+  list.appendChild(el('p', 'muted', t('Separated by commas, one weight per pair. A dumbbell lift goes up to '
+    + 'the next one you have.')));
+  const reset = el('button', 'ghost wide', t('Reset to 5 to 100 lb'));
   reset.onclick = () => { LiftGyms.setDumbbells(localStorage, gymId, LiftGyms.defaultDumbbells()); renderTrainingSettings(); };
   list.appendChild(reset);
   return list;
@@ -734,11 +739,11 @@ function dumbbellsPanel(gymId) {
  * The first one is built from the settings this browser already had. */
 function gymsPanel() {
   const state = LiftGyms.load(localStorage, uid);
-  const list = gymPart('all', 'gyms', 'Gyms');
+  const list = gymPart('all', 'gyms', t('Gyms'));
   state.gyms.forEach((g) => {
-    const gym = gymPart(g.id, 'gym', g.name + (state.gyms.length > 1 && g.id === state.current ? ' (current)' : ''));
+    const gym = gymPart(g.id, 'gym', g.name + (state.gyms.length > 1 && g.id === state.current ? t(' (current)') : ''));
     gym.classList.add('gym');
-    const nameLabel = el('label', null, 'Name');
+    const nameLabel = el('label', null, t('Name'));
     const name = el('input');
     name.type = 'text';
     name.id = `gym-name-${g.id}`;
@@ -751,7 +756,7 @@ function gymsPanel() {
     gym.appendChild(platesPanel(g.id));
     gym.appendChild(dumbbellsPanel(g.id));
     if (state.gyms.length > 1) {
-      const del = el('button', 'ghost wide', 'Delete gym');
+      const del = el('button', 'ghost wide', t('Delete gym'));
       del.onclick = () => {
         if (!confirm(LiftGyms.deleteQuestion(g.name))) return;
         LiftGyms.remove(localStorage, g.id);
@@ -762,17 +767,17 @@ function gymsPanel() {
     }
     list.appendChild(gym);
   });
-  const add = el('button', 'ghost wide', 'Add a gym');
+  const add = el('button', 'ghost wide', t('Add a gym'));
   add.onclick = () => {
-    const name = prompt('Name this gym', '');
+    const name = prompt(t('Name this gym'), '');
     if (name === null) return;
     const gym = LiftGyms.add(localStorage, name, uid);
     openGymParts.add(`${gym.id}:gym`);
     renderTrainingSettings();
   };
   list.appendChild(add);
-  list.appendChild(el('p', 'muted', 'Train shows which gym you are in once you have two. Plates, equipment '
-    + "and dumbbells follow it. Your training log doesn't record a gym."));
+  list.appendChild(el('p', 'muted', t('Train shows which gym you are in once you have two. Plates, equipment '
+    + "and dumbbells follow it. Your training log doesn't record a gym.")));
   return list;
 }
 
@@ -780,27 +785,27 @@ function renderTrainingSettings() {
   const card = $('#training-settings');
   card.innerHTML = '';
   card.appendChild(restStepperRow());
-  card.appendChild(switchRow('Keep the screen on', LiftLiveSession.screenEnabled(localStorage),
+  card.appendChild(switchRow(t('Keep the screen on'), LiftLiveSession.screenEnabled(localStorage),
     (on) => { LiftLiveSession.setScreenEnabled(on, localStorage); syncScreenHold(); }));
-  card.appendChild(switchRow('Suggest the next weight', LiftProgression.enabled(localStorage),
+  card.appendChild(switchRow(t('Suggest the next weight'), LiftProgression.enabled(localStorage),
     (on) => LiftProgression.setEnabled(on, localStorage)));
-  card.appendChild(switchRow('Suggest a lighter week', LiftDeload.enabled(localStorage),
+  card.appendChild(switchRow(t('Suggest a lighter week'), LiftDeload.enabled(localStorage),
     (on) => LiftDeload.setEnabled(on, localStorage)));
-  card.appendChild(switchRow('Suggest warmups', LiftWarmup.enabled(localStorage),
+  card.appendChild(switchRow(t('Suggest warmups'), LiftWarmup.enabled(localStorage),
     (on) => LiftWarmup.setEnabled(on, localStorage)));
   card.appendChild(el('p', 'muted',
-    'In a live session, tick a set done to start your rest. While a live session is running, the '
+    t('In a live session, tick a set done to start your rest. While a live session is running, the '
     + "screen doesn't lock. A gym's plates and bars work out what to load for a set on a bar, and its "
     + 'equipment narrows exercise search to what you have. For an exercise from one of your own '
     + 'routines, LIFT suggests the next weight from your last session: up a step when every set '
     + "reached its reps, the same again when one didn't, and a little lighter after two short "
     + 'sessions in a row. LIFT works out warmups from your working weight and the plates you have, '
-    + 'and adds them when you tap Add.'));
-  card.appendChild(switchRow('Show effort as RIR', effortScale() === 'rir',
+    + 'and adds them when you tap Add.')));
+  card.appendChild(switchRow(t('Show effort as RIR'), effortScale() === 'rir',
     (on) => { LiftEffort.setScale(on ? 'rir' : 'rpe', localStorage); }));
   card.appendChild(el('p', 'muted',
-    'RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and '
-    + 'still saves RPE, so your log and your coach read the same.'));
+    t('RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and '
+    + 'still saves RPE, so your log and your coach read the same.')));
   card.appendChild(gymsPanel());
 }
 
@@ -819,7 +824,11 @@ function renderTrainingSettings() {
  * area and deletes the old one only once the new one has finished, so a
  * failed update leaves the streets the person had. Cancel removes an area the
  * sheet began; one from the list that did not finish stays, to try again. */
-const mapCopy = LiftMap.copy;
+// map.js is the kit's bytes (map-files.sha256), so its English is the key and
+// the words are translated here; the attribution is credits and stays as is.
+// i18n.test.mjs checks every one has an entry.
+const mapCopy = Object.freeze(Object.fromEntries(Object.entries(LiftMap.copy)
+  .map(([k, v]) => [k, k === 'attribution' ? v : t(v)])));
 let mapSheet = null;
 let mapLocating = false;
 let mapNote = '';
@@ -844,7 +853,7 @@ function mapAreaRow(area, unfinished) {
     act(mapCopy.update, () => openMapSheet({ mode: 'update', name: area.name, plan: LiftMap.replan(area), replacing: area.id }));
   }
   act(mapCopy.delete, () => {
-    if (!confirm(`${LiftMap.deleteTitle(area.name)}\n${mapCopy.deleteMessage}`)) return;
+    if (!confirm(`${t('Delete {name}?', { name: area.name })}\n${mapCopy.deleteMessage}`)) return;
     LiftMap.deleteArea(area.id).then(renderMaps, renderMaps);
   });
   return row;
@@ -874,8 +883,8 @@ function aroundHere() {
     (error) => {
       mapLocating = false;
       mapNote = error.code === 1
-        ? 'Location is turned off for this site. Allow it in your browser settings to download streets around here.'
-        : "Couldn't find where you are.";
+        ? t('Location is turned off for this site. Allow it in your browser settings to download streets around here.')
+        : t("Couldn't find where you are.");
       renderMaps();
     },
     { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 });
@@ -951,7 +960,7 @@ function mapSheetCard(card) {
     // Fixed once the area is begun: a retry fills the area it was.
     if (busy || s.areaId) radius.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   }
-  box.appendChild(el('p', null, LiftMap.sizeText(s.plan.estimatedBytes)));
+  box.appendChild(el('p', null, t('About {size}', { size: LiftMap.bytesText(s.plan.estimatedBytes) })));
   box.appendChild(el('p', 'muted small', mapCopy.source));
   box.appendChild(el('p', 'muted small', mapCopy.serverLearns));
 
@@ -999,7 +1008,7 @@ function renderMaps() {
   if (!finished.length && !unfinished.length) card.appendChild(el('p', 'muted', mapCopy.noStreets));
 
   if (navigator.geolocation) {
-    const here = el('button', 'wide ghost', mapLocating ? 'Finding where you are…' : mapCopy.aroundHere);
+    const here = el('button', 'wide ghost', mapLocating ? t('Finding where you are…') : mapCopy.aroundHere);
     here.type = 'button';
     here.disabled = mapLocating;
     here.onclick = aroundHere;
@@ -1033,19 +1042,19 @@ function renderHome() {
   summary.innerHTML = '';
   const card = el('div', 'card');
   if (!goal) {
-    card.appendChild(el('p', null, 'No goal set yet.'));
-    card.appendChild(el('p', 'muted', 'Work out your daily calories and macros to start tracking against them.'));
-    const b = el('button', null, 'Set my goal');
+    card.appendChild(el('p', null, t('No goal set yet.')));
+    card.appendChild(el('p', 'muted', t('Work out your daily calories and macros to start tracking against them.')));
+    const b = el('button', null, t('Set my goal'));
     b.onclick = () => showTab('calc');
     card.appendChild(b);
   } else {
     const remaining = remainingFor(today).calories;
-    card.appendChild(el('div', 'big', remaining >= 0 ? `${remaining} kcal left` : `${-remaining} kcal over`));
-    card.appendChild(el('p', 'muted', `${eaten.calories} of ${goal.calories}`));
-    bar(card, 'Protein', eaten.proteinG, goal.proteinG);
-    bar(card, 'Fat', eaten.fatG, goal.fatG);
-    bar(card, 'Carbs', eaten.carbsG, goal.carbsG);
-    bar(card, 'Fiber', eaten.fiberG, goal.fiberG);
+    card.appendChild(el('div', 'big', remaining >= 0 ? t('{kcal} kcal left', { kcal: remaining }) : t('{kcal} kcal over', { kcal: -remaining })));
+    card.appendChild(el('p', 'muted', t('{eaten} of {goal}', { eaten: eaten.calories, goal: goal.calories })));
+    bar(card, t('Protein'), eaten.proteinG, goal.proteinG);
+    bar(card, t('Fat'), eaten.fatG, goal.fatG);
+    bar(card, t('Carbs'), eaten.carbsG, goal.carbsG);
+    bar(card, t('Fiber'), eaten.fiberG, goal.fiberG);
   }
   summary.appendChild(card);
 
@@ -1054,26 +1063,26 @@ function renderHome() {
   const todays = sessionsFor(today);
   const todaysOutdoor = outdoorOn(today);
   if (!todays.length && !todaysOutdoor.length) {
-    training.appendChild(el('p', 'muted', 'Nothing logged today.'));
+    training.appendChild(el('p', 'muted', t('Nothing logged today.')));
   } else {
     todaysOutdoor.forEach((a) => {
       training.appendChild(el('div', null, outdoorLabel(a.activityType)));
       training.appendChild(el('p', 'muted', outdoorSummary(a)));
     });
     todays.forEach((s) => {
-      training.appendChild(el('div', null, s.name || 'Workout'));
+      training.appendChild(el('div', null, s.name || t('Workout')));
       training.appendChild(el('p', 'muted',
-        `${(s.exercises || []).length} exercises - ${sessionSets(s)} sets - ${Math.round(sessionVolume(s))} lb`));
+        t('{exercises} exercises - {sets} sets - {volume} lb', { exercises: (s.exercises || []).length, sets: sessionSets(s), volume: Math.round(sessionVolume(s)) })));
     });
   }
 
   const fuel = $('#today-fuel');
   fuel.innerHTML = '';
-  statline(fuel, 'Calories', `${eaten.calories} kcal`);
-  statline(fuel, 'Protein', `${eaten.proteinG} g`);
-  statline(fuel, 'Carbs', `${eaten.carbsG} g`);
-  statline(fuel, 'Fat', `${eaten.fatG} g`);
-  statline(fuel, 'Fiber', `${eaten.fiberG} g`);
+  statline(fuel, t('Calories'), `${eaten.calories} kcal`);
+  statline(fuel, t('Protein'), `${eaten.proteinG} g`);
+  statline(fuel, t('Carbs'), `${eaten.carbsG} g`);
+  statline(fuel, t('Fat'), `${eaten.fatG} g`);
+  statline(fuel, t('Fiber'), `${eaten.fiberG} g`);
   nutrientRows(fuel, entriesFor(today));
 
   const week = lastNDays(7);
@@ -1081,9 +1090,9 @@ function renderHome() {
 
   const wt = $('#week-training');
   wt.innerHTML = '';
-  statline(wt, 'Workouts', String(weekSessions.length));
-  statline(wt, 'Total volume', `${Math.round(weekSessions.reduce((t, s) => t + sessionVolume(s), 0))} lb`);
-  statline(wt, 'Total sets', String(weekSessions.reduce((t, s) => t + sessionSets(s), 0)));
+  statline(wt, t('Workouts'), String(weekSessions.length));
+  statline(wt, t('Total volume'), `${Math.round(weekSessions.reduce((t, s) => t + sessionVolume(s), 0))} lb`);
+  statline(wt, t('Total sets'), String(weekSessions.reduce((t, s) => t + sessionSets(s), 0)));
 
   renderSteps();
   renderBodyWeight();
@@ -1100,12 +1109,12 @@ function renderSteps() {
   const card = $('#today-steps');
   card.innerHTML = '';
 
-  bar(card, 'Today', steps[today] || 0, goalSteps, 'steps');
+  bar(card, t('Today'), steps[today] || 0, goalSteps, 'steps');
 
   const input = el('input');
   input.type = 'number';
   input.inputMode = 'numeric';
-  input.placeholder = 'Steps today';
+  input.placeholder = t('Steps today');
   input.style.marginTop = '12px';
   input.value = steps[today] || '';
   input.onchange = () => {
@@ -1117,9 +1126,9 @@ function renderSteps() {
   card.appendChild(input);
 
   const row = el('div', 'row');
-  const editGoal = el('button', 'ghost', 'Edit goal');
+  const editGoal = el('button', 'ghost', t('Edit goal'));
   editGoal.onclick = () => {
-    const v = prompt('Daily step goal', String(goalSteps));
+    const v = prompt(t('Daily step goal'), String(goalSteps));
     if (v === null) return;
     const n = parseInt(v, 10);
     if (!isNaN(n) && n > 0) {
@@ -1132,8 +1141,8 @@ function renderSteps() {
   card.appendChild(row);
 
   card.appendChild(el('p', 'muted',
-    'Entered by hand — browsers can’t read Health Connect or HealthKit. ' +
-    'The Android and iOS apps track this automatically.'));
+    t('Entered by hand — browsers can’t read Health Connect or HealthKit. ' +
+    'The Android and iOS apps track this automatically.')));
 }
 
 let selectedExercise = null;
@@ -1156,7 +1165,7 @@ function renderProgress() {
 
   if (!options.length) {
     chipBox.innerHTML = '';
-    card.appendChild(el('p', 'muted', 'Log a workout and your lifts will chart here.'));
+    card.appendChild(el('p', 'muted', t('Log a workout and your lifts will chart here.')));
     return;
   }
 
@@ -1229,7 +1238,7 @@ function renderProgress() {
   const rms = history.map((h) => e1rm(h.ex)).filter((v) => v != null);
   const best = (values) => (values.length ? Math.max(...values) : null);
 
-  statline(card, 'Sessions', String(history.length));
+  statline(card, t('Sessions'), String(history.length));
 
   /* Which two numbers matter depends on what you train for, and the old chart
    * answered "top weight and estimated 1RM" for everyone -- so an endurance or
@@ -1245,42 +1254,42 @@ function renderProgress() {
 
   if (f.chart === 'volume') {
     const volumes = history.map((h) => exVolume(h.ex)).filter((v) => v > 0);
-    statline(card, 'Best volume', volumes.length ? `${Math.round(best(volumes))} lb` : '-');
-    statline(card, 'Most recent', volumes.length ? `${Math.round(volumes[volumes.length - 1])} lb` : '-');
-    statline(card, 'Best weight', weights.length ? `${Math.round(best(weights))} lb` : '-');
-    series = sided ? bySide('Volume', volumeIn) : [
-      { label: 'Volume', color: CHART.volume, values: history.map((h) => exVolume(h.ex) || null) },
+    statline(card, t('Best volume'), volumes.length ? `${Math.round(best(volumes))} lb` : '-');
+    statline(card, t('Most recent'), volumes.length ? `${Math.round(volumes[volumes.length - 1])} lb` : '-');
+    statline(card, t('Best weight'), weights.length ? `${Math.round(best(weights))} lb` : '-');
+    series = sided ? bySide(t('Volume'), volumeIn) : [
+      { label: t('Volume'), color: CHART.volume, values: history.map((h) => exVolume(h.ex) || null) },
     ];
   } else if (f.chart === 'work') {
     const times = history.map((h) => sumOf(h.ex, 'durationSec')).filter((v) => v > 0);
-    statline(card, 'Longest', times.length ? clock(best(times)) : '-');
-    statline(card, 'Most recent', times.length ? clock(times[times.length - 1]) : '-');
-    statline(card, 'Total reps', String(history.reduce((t, h) => t + sumOf(h.ex, 'reps'), 0) || '-'));
-    series = sided ? bySide('Time (min)', (sets) => sumIn(sets, 'durationSec') / 60) : [
-      { label: 'Working time (min)', color: CHART.time,
+    statline(card, t('Longest'), times.length ? clock(best(times)) : '-');
+    statline(card, t('Most recent'), times.length ? clock(times[times.length - 1]) : '-');
+    statline(card, t('Total reps'), String(history.reduce((t, h) => t + sumOf(h.ex, 'reps'), 0) || '-'));
+    series = sided ? bySide(t('Time (min)'), (sets) => sumIn(sets, 'durationSec') / 60) : [
+      { label: t('Working time (min)'), color: CHART.time,
         values: history.map((h) => scaled(h.ex, 'durationSec', 60)) },
     ];
   } else if (f.chart === 'pace') {
     const metres = history.map((h) => sumOf(h.ex, 'distanceMeters')).filter((v) => v > 0);
     const times = history.map((h) => sumOf(h.ex, 'durationSec')).filter((v) => v > 0);
-    statline(card, 'Furthest', metres.length ? distanceLabel(best(metres)) : '-');
-    statline(card, 'Most recent', metres.length ? distanceLabel(metres[metres.length - 1]) : '-');
-    statline(card, 'Longest', times.length ? clock(best(times)) : '-');
+    statline(card, t('Furthest'), metres.length ? distanceLabel(best(metres)) : '-');
+    statline(card, t('Most recent'), metres.length ? distanceLabel(metres[metres.length - 1]) : '-');
+    statline(card, t('Longest'), times.length ? clock(best(times)) : '-');
     // Distance alone. km and minutes are both small numbers and would share an
     // axis legibly here, but Android's LineChart prints its shared maximum as
     // the axis label, where one number over two units is simply wrong -- and
     // the two apps charting endurance differently is worse than one fewer line.
-    series = sided ? bySide('Distance (km)', (sets) => sumIn(sets, 'distanceMeters') / 1000) : [
-      { label: 'Distance (km)', color: CHART.distance,
+    series = sided ? bySide(t('Distance (km)'), (sets) => sumIn(sets, 'distanceMeters') / 1000) : [
+      { label: t('Distance (km)'), color: CHART.distance,
         values: history.map((h) => scaled(h.ex, 'distanceMeters', 1000)) },
     ];
   } else {
-    statline(card, 'Best weight', weights.length ? `${Math.round(best(weights))} lb` : '-');
-    statline(card, 'Most recent', weights.length ? `${Math.round(weights[weights.length - 1])} lb` : '-');
-    statline(card, 'Best est. 1RM', rms.length ? `${Math.round(best(rms))} lb` : '-');
-    series = sided ? bySide('Est. 1RM', LiftSides.e1rm) : [
-      { label: 'Top weight', color: CHART.weight, values: history.map((h) => topWeight(h.ex)) },
-      { label: 'Est. 1RM', color: CHART.e1rm, values: history.map((h) => e1rm(h.ex)) },
+    statline(card, t('Best weight'), weights.length ? `${Math.round(best(weights))} lb` : '-');
+    statline(card, t('Most recent'), weights.length ? `${Math.round(weights[weights.length - 1])} lb` : '-');
+    statline(card, t('Best est. 1RM'), rms.length ? `${Math.round(best(rms))} lb` : '-');
+    series = sided ? bySide(t('Est. 1RM'), LiftSides.e1rm) : [
+      { label: t('Top weight'), color: CHART.weight, values: history.map((h) => topWeight(h.ex)) },
+      { label: t('Est. 1RM'), color: CHART.e1rm, values: history.map((h) => e1rm(h.ex)) },
     ];
   }
 
@@ -1313,7 +1322,7 @@ function renderImbalance(card, history) {
   // The words are sides.js's, shared with Coach web, Coach iOS and Coach
   // Android, so a lifter and their trainer read the same sentence.
   const lines = LiftSides.imbalanceLines(gap);
-  statline(card, 'Imbalance', lines.headline);
+  statline(card, t('Imbalance'), lines.headline);
   card.appendChild(el('p', 'muted', lines.detail));
 }
 
@@ -1323,19 +1332,19 @@ function renderWeekFuel(week) {
 
   const stats = $('#week-fuel-stats');
   stats.innerHTML = '';
-  statline(stats, 'Days logged', `${logged.length} of 7`);
+  statline(stats, t('Days logged'), t('{n} of 7', { n: logged.length }));
   // Averaged over days actually logged — skipping a day shouldn't look like
   // eating less.
-  statline(stats, 'Average calories', logged.length ? `${Math.round(weekCals / logged.length)} kcal` : '-');
+  statline(stats, t('Average calories'), logged.length ? `${Math.round(weekCals / logged.length)} kcal` : '-');
 
   const val = (d, field) => entriesFor(d).length ? totals(entriesFor(d))[field] : null;
 
-  const calSeries = [{ label: 'Calories', color: CHART.calories, values: week.map((d) => val(d, 'calories')) }];
+  const calSeries = [{ label: t('Calories'), color: CHART.calories, values: week.map((d) => val(d, 'calories')) }];
   const macroSeries = [
-    { label: 'Protein', color: CHART.protein, values: week.map((d) => val(d, 'proteinG')) },
-    { label: 'Carbs', color: CHART.carbs, values: week.map((d) => val(d, 'carbsG')) },
-    { label: 'Fat', color: CHART.fat, values: week.map((d) => val(d, 'fatG')) },
-    { label: 'Fiber', color: CHART.fiber, values: week.map((d) => val(d, 'fiberG')) },
+    { label: t('Protein'), color: CHART.protein, values: week.map((d) => val(d, 'proteinG')) },
+    { label: t('Carbs'), color: CHART.carbs, values: week.map((d) => val(d, 'carbsG')) },
+    { label: t('Fat'), color: CHART.fat, values: week.map((d) => val(d, 'fatG')) },
+    { label: t('Fiber'), color: CHART.fiber, values: week.map((d) => val(d, 'fiberG')) },
   ];
   const labels = week.map(shortLabel);
 
@@ -1378,7 +1387,7 @@ function renderBodyWeight() {
   const goalLb = bodyWeightGoal();
   const line = LiftProgress.bodyWeight.summary(pts, goalLb);
   const summary = $('#bw-summary');
-  summary.textContent = line || 'No weigh-ins in the last 90 days.';
+  summary.textContent = line || t('No weigh-ins in the last 90 days.');
   summary.className = line ? '' : 'muted';
   const canvas = $('#bw-chart');
   canvas.classList.toggle('hidden', pts.length < 2);
@@ -1454,7 +1463,7 @@ function drawWeightChart(canvas, pts, goalLb) {
     ctx.restore();
     ctx.fillStyle = muted;
     ctx.font = '11px -apple-system, sans-serif';
-    ctx.fillText('Goal', left + 2, y(goalLb) - 4);
+    ctx.fillText(t('Goal'), left + 2, y(goalLb) - 4);
   }
 
   const accent = LiftAppearance.cssColor('var(--accent)');
@@ -1533,13 +1542,13 @@ async function refreshPhotos() {
 }
 
 function renderPhotos() {
-  $('#photos-status').textContent = photoStore ? '' : "This browser can't keep photos.";
+  $('#photos-status').textContent = photoStore ? '' : t("This browser can't keep photos.");
   $('#photos-add').disabled = !photoStore;
   const compare = $('#photos-compare');
   if (photoList.length >= 2) {
     const first = photoList[0];
     const last = photoList[photoList.length - 1];
-    compare.textContent = `Compare ${photoDay(first)} with ${photoDay(last)}`;
+    compare.textContent = t('Compare {first} with {last}', { first: photoDay(first), last: photoDay(last) });
     compare.onclick = () => openCompare(first.id, last.id);
     compare.classList.remove('hidden');
   } else {
@@ -1551,15 +1560,15 @@ function renderPhotos() {
     const cell = el('figure', 'photo');
     const img = el('img');
     img.src = photoUrls.get(p.id);
-    img.alt = `Photo from ${photoDay(p)}`;
+    img.alt = t('Photo from {day}', { day: photoDay(p) });
     cell.appendChild(img);
     cell.appendChild(el('figcaption', 'muted small', photoDay(p)));
     // A button rather than iOS's long-press menu: a browser has no menu of
     // its own to put it in, and a long press there means "save image".
-    const del = el('button', 'ghost small', 'Delete');
-    del.setAttribute('aria-label', `Delete the photo from ${photoDay(p)}`);
+    const del = el('button', 'ghost small', t('Delete'));
+    del.setAttribute('aria-label', t('Delete the photo from {day}', { day: photoDay(p) }));
     del.onclick = async () => {
-      if (!confirm("Delete this photo?\n\nIt is only in this browser, so this can't be undone.")) return;
+      if (!confirm(t("Delete this photo?\n\nIt is only in this browser, so this can't be undone."))) return;
       try { await photoStore.remove(p.id); } catch (e) { /* listed again below */ }
       await refreshPhotos();
     };
@@ -1629,7 +1638,7 @@ function renderTape() {
   body.innerHTML = '';
   const today = tape[todayKey()] || {};
 
-  body.appendChild(el('p', 'muted', 'Today, in inches. Leave a site blank if you didn\'t measure it.'));
+  body.appendChild(el('p', 'muted', t('Today, in inches. Leave a site blank if you didn\'t measure it.')));
   const grid = el('div', 'tapegrid');
   LiftTape.SITES.forEach((site) => {
     const label = el('label', 'tapefield');
@@ -1645,7 +1654,7 @@ function renderTape() {
     grid.appendChild(label);
   });
   body.appendChild(grid);
-  const saveTape = el('button', 'wide', 'Save');
+  const saveTape = el('button', 'wide', t('Save'));
   saveTape.onclick = () => {
     const values = {};
     grid.querySelectorAll('input').forEach((i) => { values[i.dataset.site] = LiftTape.typed(i.value); });
@@ -1653,7 +1662,7 @@ function renderTape() {
     LiftTape.setDay(fresh, todayKey(), values);
     LiftTape.save(fresh, localStorage);
     renderTape();
-    $('#tape-say').textContent = 'Saved.';
+    $('#tape-say').textContent = t('Saved.');
   };
   body.appendChild(saveTape);
   const say = el('p', 'muted small');
@@ -1663,7 +1672,7 @@ function renderTape() {
 
   const latest = LiftTape.latest(tape);
   if (latest.length) {
-    body.appendChild(el('h3', 'platehead', 'Latest'));
+    body.appendChild(el('h3', 'platehead', t('Latest')));
     latest.forEach((l) => {
       const open = tapeSite === l.site.backup;
       const row = el('button', 'tapelatest' + (open ? ' on' : ''));
@@ -1676,13 +1685,13 @@ function renderTape() {
       if (!open) return;
       const pts = LiftTape.points(tape, l.site.backup, shiftDate(todayKey(), -90));
       if (pts.length < 2) {
-        body.appendChild(el('p', 'muted small', 'One reading in the last 90 days. A line needs two.'));
+        body.appendChild(el('p', 'muted small', t('One reading in the last 90 days. A line needs two.')));
         return;
       }
       const canvas = el('canvas', 'tapechart');
       canvas.setAttribute('height', '150');
       canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', `${l.site.label} over the last 90 days, in inches`);
+      canvas.setAttribute('aria-label', t('{site} over the last 90 days, in inches', { site: l.site.label }));
       body.appendChild(canvas);
       requestAnimationFrame(() => drawWeightChart(canvas, pts.map((p) => ({ key: p.key, lb: p.value })), 0));
     });
@@ -1701,7 +1710,7 @@ $('#photos-file').onchange = async (e) => {
   try {
     await photoStore.add(await reencodePhoto(file), todayKey(), uid());
   } catch (err) {
-    alert("That photo couldn't be added.");
+    alert(t("That photo couldn't be added."));
   }
   await refreshPhotos();
 };
@@ -1728,7 +1737,7 @@ function renderCompare() {
     const photo = photoList.find((p) => p.id === comparing[side]);
     const img = $(`#compare-${side}`);
     img.src = photo ? photoUrls.get(photo.id) : '';
-    img.alt = photo ? `${side === 'before' ? 'Before' : 'After'}: ${photoDay(photo)}` : '';
+    img.alt = photo ? `${side === 'before' ? t('Before') : t('After')}: ${photoDay(photo)}` : '';
   });
   showSplit();
 }
@@ -1738,7 +1747,7 @@ function showSplit() {
   // The before photo covers the left `split` percent; the after shows beside it.
   $('#compare-before').style.clipPath = `inset(0 ${100 - split}% 0 0)`;
   $('#compare-line').style.left = `calc(${split}% - 1px)`;
-  $('#compare-split').setAttribute('aria-valuetext', `${split} percent before`);
+  $('#compare-split').setAttribute('aria-valuetext', t('{n} percent before', { n: split }));
 }
 
 $('#compare-split').addEventListener('input', showSplit);
@@ -1777,7 +1786,7 @@ function renderMusclesWeek() {
     // The library is the fallback that places a routine's exercises; counting
     // before it arrives would call them unplaced for a moment.
     card.innerHTML = '';
-    card.appendChild(el('p', 'muted', 'Loading the exercise library...'));
+    card.appendChild(el('p', 'muted', t('Loading the exercise library...')));
     loadExerciseLibrary().then(() => { if (currentTab === 'train') renderMusclesWeek(); });
     return;
   }
@@ -1791,7 +1800,7 @@ function renderMusclesWeek() {
 
   card.innerHTML = '';
   if (!result.trained.length) {
-    card.appendChild(el('p', 'muted', 'No working sets yet this week.'));
+    card.appendChild(el('p', 'muted', t('No working sets yet this week.')));
   } else {
     const most = result.trained[0].sets || 1;
     result.trained.forEach((row) => {
@@ -1804,13 +1813,13 @@ function renderMusclesWeek() {
       track.appendChild(fill);
       line.appendChild(track);
       const count = el('span', 'musclecount muted', String(row.sets));
-      count.setAttribute('aria-label', row.sets === 1 ? '1 set' : `${row.sets} sets`);
+      count.setAttribute('aria-label', tn('{count} set', '{count} sets', row.sets));
       line.appendChild(count);
       card.appendChild(line);
     });
   }
   if (result.untrained.length && result.trained.length) {
-    card.appendChild(el('p', 'muted', 'No sets yet: ' + result.untrained.map(titleCase).join(', ')));
+    card.appendChild(el('p', 'muted', t('No sets yet: {muscles}', { muscles: result.untrained.map(titleCase).join(', ') })));
   }
   if (result.unplacedSets > 0) {
     card.appendChild(el('p', 'muted', LiftProgress.muscles.unplacedText(result.unplacedSets)));
@@ -1831,7 +1840,7 @@ function renderYear() {
   const scroller = el('div', 'yearscroll');
   const grid = el('div', 'yeargrid');
   grid.setAttribute('role', 'img');
-  grid.setAttribute('aria-label', `Training days over the last year: ${total} ${total === 1 ? 'day' : 'days'}`);
+  grid.setAttribute('aria-label', tn('Training days over the last year: {count} day', 'Training days over the last year: {count} days', total));
   weeks.forEach((week) => week.forEach((d) => {
     grid.appendChild(el('i', d.isFuture ? 'sq future' : `sq l${d.level}`));
   }));
@@ -1840,9 +1849,9 @@ function renderYear() {
 
   const key = el('div', 'yearkey muted small');
   key.setAttribute('aria-hidden', 'true');
-  key.appendChild(el('span', null, 'Fewer sets'));
+  key.appendChild(el('span', null, t('Fewer sets')));
   [0, 1, 2, 3].forEach((l) => key.appendChild(el('i', `sq l${l}`)));
-  key.appendChild(el('span', null, 'More'));
+  key.appendChild(el('span', null, t('More')));
   card.appendChild(key);
   // Today is at the right-hand end; start there.
   requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
@@ -1855,7 +1864,7 @@ const calc = { sex: 'male', activity: 1.55, goal: 0, protein: 0.8, fat: 0.25 };
 
 function renderCalc() {
   chips($('#calc-sex'),
-    [{ label: 'Male', v: 'male' }, { label: 'Female', v: 'female' }],
+    [{ label: t('Male'), v: 'male' }, { label: t('Female'), v: 'female' }],
     (i) => calc.sex === i.v, (i) => { calc.sex = i.v; renderCalc(); });
   chips($('#calc-activity'), ACTIVITY.map(([label, v]) => ({ label, v })),
     (i) => calc.activity === i.v, (i) => { calc.activity = i.v; renderCalc(); });
@@ -1882,16 +1891,16 @@ function updateCalcResult() {
   out.innerHTML = '';
   const r = currentCalc();
   if (!r) {
-    out.appendChild(el('p', 'muted', 'Enter age, weight and height to see your numbers.'));
+    out.appendChild(el('p', 'muted', t('Enter age, weight and height to see your numbers.')));
     $('#calc-save').disabled = true;
     return;
   }
   $('#calc-save').disabled = false;
   const box = el('div');
   box.style.marginTop = '16px';
-  const head = el('div', 'big', `${r.calories} kcal / day`);
+  const head = el('div', 'big', t('{kcal} kcal / day', { kcal: r.calories }));
   box.appendChild(head);
-  [['Protein', r.proteinG], ['Fat', r.fatG], ['Carbs', r.carbsG], ['Fiber', r.fiberG]].forEach(([k, v]) => {
+  [[t('Protein'), r.proteinG], [t('Fat'), r.fatG], [t('Carbs'), r.carbsG], [t('Fiber'), r.fiberG]].forEach(([k, v]) => {
     const row = el('div', 'result');
     row.appendChild(el('span', null, k));
     row.appendChild(el('span', null, `${v} g`));
@@ -1938,20 +1947,20 @@ function renderFood() {
   $('#food-next').disabled = foodDate === todayKey();
 
   const list = entriesFor(foodDate);
-  const t = totals(list);
+  const tot = totals(list);
 
   const sum = $('#food-summary');
   sum.innerHTML = '';
   if (goal) {
     const remaining = remainingFor(foodDate).calories;
-    sum.appendChild(el('div', 'big', remaining >= 0 ? `${remaining} kcal left` : `${-remaining} kcal over`));
-    sum.appendChild(el('p', 'muted', `${t.calories} of ${goal.calories}`));
-    bar(sum, 'Protein', t.proteinG, goal.proteinG);
-    bar(sum, 'Fat', t.fatG, goal.fatG);
-    bar(sum, 'Carbs', t.carbsG, goal.carbsG);
-    bar(sum, 'Fiber', t.fiberG, goal.fiberG);
+    sum.appendChild(el('div', 'big', remaining >= 0 ? t('{kcal} kcal left', { kcal: remaining }) : t('{kcal} kcal over', { kcal: -remaining })));
+    sum.appendChild(el('p', 'muted', t('{eaten} of {goal}', { eaten: tot.calories, goal: goal.calories })));
+    bar(sum, t('Protein'), tot.proteinG, goal.proteinG);
+    bar(sum, t('Fat'), tot.fatG, goal.fatG);
+    bar(sum, t('Carbs'), tot.carbsG, goal.carbsG);
+    bar(sum, t('Fiber'), tot.fiberG, goal.fiberG);
   } else {
-    sum.appendChild(el('p', 'muted', 'Set a goal on the Home tab and it will show up here.'));
+    sum.appendChild(el('p', 'muted', t('Set a goal on the Home tab and it will show up here.')));
   }
   nutrientRows(sum, list);
 
@@ -1970,7 +1979,7 @@ function renderFood() {
   const out = $('#food-list');
   out.innerHTML = '';
   if (!list.length) {
-    out.appendChild(el('p', 'muted', 'Nothing logged on this day.'));
+    out.appendChild(el('p', 'muted', t('Nothing logged on this day.')));
     return;
   }
   MEALS.forEach((meal) => {
@@ -1985,7 +1994,7 @@ function renderFood() {
       // The row opens the entry for editing; the x still deletes.
       row.tabIndex = 0;
       row.setAttribute('role', 'button');
-      row.setAttribute('aria-label', `Edit ${e.name}`);
+      row.setAttribute('aria-label', t('Edit {name}', { name: e.name }));
       row.onclick = () => openFoodEdit(e.id);
       row.onkeydown = (ev) => {
         if (ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) {
@@ -1997,7 +2006,7 @@ function renderFood() {
       const amount = FoodAmount.amountText(e, servingUnitKey());
       info.appendChild(el('div', null, amount ? `${e.name} - ${amount}` : e.name));
       info.appendChild(el('div', 'muted',
-        `${mul(e, 'calories')} kcal - P ${mul(e, 'proteinG')} - F ${mul(e, 'fatG')} - C ${mul(e, 'carbsG')} - Fib ${mul(e, 'fiberG')}`));
+        t('{kcal} kcal - P {p} - F {f} - C {c} - Fib {fib}', { kcal: mul(e, 'calories'), p: mul(e, 'proteinG'), f: mul(e, 'fatG'), c: mul(e, 'carbsG'), fib: mul(e, 'fiberG') })));
       const extras = LiftNutrients.entryLine(e);
       if (extras) info.appendChild(el('div', 'muted small', extras));
       row.appendChild(info);
@@ -2009,7 +2018,7 @@ function renderFood() {
       // any delete wrote a stale array over storage, losing every entry
       // logged since. Nothing is published by value now, and in-place
       // mutation keeps it that way.
-      x.setAttribute('aria-label', `Delete ${e.name}`);
+      x.setAttribute('aria-label', t('Delete {name}', { name: e.name }));
       x.onclick = (ev) => {
         ev.stopPropagation();
         const i = food.findIndex((f) => f.id === e.id);
@@ -2061,7 +2070,7 @@ function recipeWeightGrams() {
  * 42.3 oz and never 1200 oz. */
 function renderRecipeWeightUnit() {
   chips($('#r-weight-mode'),
-    [{ label: 'Grams', u: 'grams' }, { label: 'Ounces', u: 'ounces' }],
+    [{ label: t('Grams'), u: 'grams' }, { label: t('Ounces'), u: 'ounces' }],
     (i) => i.u === (settings.servingUnit || 'grams'),
     (i) => {
       const before = recipeWeightGrams();
@@ -2073,7 +2082,7 @@ function renderRecipeWeightUnit() {
       renderRecipeWeightUnit();
       render();
     });
-  $('#r-weight-label').textContent = `Total weight (${FoodAmount.UNITS[servingUnitKey()].abbreviation})`;
+  $('#r-weight-label').textContent = t('Total weight ({unit})', { unit: FoodAmount.UNITS[servingUnitKey()].abbreviation });
   renderRecipeWeightEach();
 }
 
@@ -2085,8 +2094,8 @@ function renderRecipeWeightEach() {
   const out = $('#r-weight-each');
   if (!grams || !(count > 0)) { out.textContent = ''; return; }
   const unit = FoodAmount.UNITS[servingUnitKey()];
-  out.textContent = `${count} serving${count === 1 ? '' : 's'} \u00B7 `
-    + `${FoodAmount.trim(unit.fromGrams(grams / count))} ${unit.abbreviation} each`;
+  out.textContent = tn('{count} serving', '{count} servings', count) + ' \u00B7 '
+    + t('{amount} {unit} each', { amount: FoodAmount.trim(unit.fromGrams(grams / count)), unit: unit.abbreviation });
 }
 
 /* The entry being edited, or null when the form is adding one. An edit
@@ -2111,8 +2120,8 @@ function closeFoodForm() {
 
 function openFoodForm(prefill) {
   editingFoodId = null;
-  $('#f-title').textContent = 'Add food';
-  $('#f-save').textContent = 'Save';
+  $('#f-title').textContent = t('Add food');
+  $('#f-save').textContent = t('Save');
   $('#food-form').classList.remove('hidden');
   $('#food-search').classList.add('hidden');
   formMeal = guessMeal();
@@ -2147,8 +2156,8 @@ function openFoodEdit(id) {
   if (!e) return;
   openFoodForm(null);
   editingFoodId = id;
-  $('#f-title').textContent = 'Edit entry';
-  $('#f-save').textContent = 'Save changes';
+  $('#f-title').textContent = t('Edit entry');
+  $('#f-save').textContent = t('Save changes');
   formMeal = mealOf(e);
 
   $('#f-name').value = e.name;
@@ -2213,7 +2222,7 @@ function typedDetails() {
  * sodium figure is not hidden behind a plain "More nutrients". */
 function renderMoreSummary() {
   const filled = Object.values(typedDetails()).filter((v) => v != null).length;
-  $('#f-more-summary').textContent = filled ? `More nutrients \u00b7 ${filled} filled` : 'More nutrients';
+  $('#f-more-summary').textContent = filled ? t('More nutrients \u00b7 {n} filled', { n: filled }) : t('More nutrients');
 }
 
 /** What saving the edit form would write, or null if it cannot be saved. */
@@ -2235,21 +2244,21 @@ function renderFoodUnit(prefill) {
   $('#f-mode').classList.toggle('hidden', byServings);
   $('#f-mode-label').classList.toggle('hidden', byServings);
   if (byServings) {
-    $('#f-amount-label').textContent = 'Servings';
-    $('#f-cal-label').textContent = 'Calories (per serving)';
-    $('#f-p-label').textContent = 'Protein (g/serving)';
-    $('#f-f-label').textContent = 'Fat (g/serving)';
-    $('#f-c-label').textContent = 'Carbs (g/serving)';
-    $('#f-fib-label').textContent = 'Fiber (g/serving)';
-    $('#f-sat-label').textContent = 'Sat fat (g/serving)';
-    $('#f-sugar-label').textContent = 'Sugar (g/serving)';
-    $('#f-sodium-label').textContent = 'Sodium (mg/serving)';
-    $('#f-basis-note').textContent = 'This entry was logged by the serving, '
-      + 'so it stays that way: macros for one serving, then how many you had.';
+    $('#f-amount-label').textContent = t('Servings');
+    $('#f-cal-label').textContent = t('Calories (per serving)');
+    $('#f-p-label').textContent = t('Protein (g/serving)');
+    $('#f-f-label').textContent = t('Fat (g/serving)');
+    $('#f-c-label').textContent = t('Carbs (g/serving)');
+    $('#f-fib-label').textContent = t('Fiber (g/serving)');
+    $('#f-sat-label').textContent = t('Sat fat (g/serving)');
+    $('#f-sugar-label').textContent = t('Sugar (g/serving)');
+    $('#f-sodium-label').textContent = t('Sodium (mg/serving)');
+    $('#f-basis-note').textContent = t('This entry was logged by the serving, '
+      + 'so it stays that way: macros for one serving, then how many you had.');
     return;
   }
   chips($('#f-mode'),
-    [{ label: 'Grams', u: 'grams' }, { label: 'Ounces', u: 'ounces' }],
+    [{ label: t('Grams'), u: 'grams' }, { label: t('Ounces'), u: 'ounces' }],
     (i) => i.u === (settings.servingUnit || 'grams'),
     (i) => {
       const editing = editingFood();
@@ -2274,22 +2283,22 @@ function renderFoodUnit(prefill) {
     });
 
   const unit = FoodAmount.UNITS[servingUnitKey()];
-  $('#f-amount-label').textContent = `Amount (${unit.abbreviation})`;
-  $('#f-cal-label').textContent = 'Calories (per 100 g)';
+  $('#f-amount-label').textContent = t('Amount ({unit})', { unit: unit.abbreviation });
+  $('#f-cal-label').textContent = t('Calories (per 100 g)');
   // Short enough not to wrap onto two lines at phone width, which knocked
   // the paired fields out of alignment. The note above carries the long form.
-  $('#f-p-label').textContent = 'Protein (g/100g)';
-  $('#f-f-label').textContent = 'Fat (g/100g)';
-  $('#f-c-label').textContent = 'Carbs (g/100g)';
-  $('#f-fib-label').textContent = 'Fiber (g/100g)';
-  $('#f-sat-label').textContent = 'Sat fat (g/100g)';
-  $('#f-sugar-label').textContent = 'Sugar (g/100g)';
-  $('#f-sodium-label').textContent = 'Sodium (mg/100g)';
+  $('#f-p-label').textContent = t('Protein (g/100g)');
+  $('#f-f-label').textContent = t('Fat (g/100g)');
+  $('#f-c-label').textContent = t('Carbs (g/100g)');
+  $('#f-fib-label').textContent = t('Fiber (g/100g)');
+  $('#f-sat-label').textContent = t('Sat fat (g/100g)');
+  $('#f-sugar-label').textContent = t('Sugar (g/100g)');
+  $('#f-sodium-label').textContent = t('Sodium (mg/100g)');
 
   $('#f-basis-note').textContent = prefill && !foodPer100
-    ? 'This product only lists a serving size, so its macros could not be '
-      + 'filled in here. Enter them as they read per 100 g.'
-    : 'Macros as they read per 100 g, then the amount you actually ate.';
+    ? t('This product only lists a serving size, so its macros could not be '
+      + 'filled in here. Enter them as they read per 100 g.')
+    : t('Macros as they read per 100 g, then the amount you actually ate.');
 }
 
 /* What the entry will actually count as, shown before it is committed.
@@ -2309,9 +2318,9 @@ function renderFoodPreview() {
     const total = (field) => mul(f, field);
     const amount = FoodAmount.amountText(f, servingUnitKey());
     const extras = LiftNutrients.entryLine(f);
-    box.textContent = `${amount || '1 serving'} = ${total('calories')} kcal`
-      + ` - P ${total('proteinG')} - F ${total('fatG')}`
-      + ` - C ${total('carbsG')} - Fib ${total('fiberG')}`
+    box.textContent = t('{amount} = {kcal} kcal - P {p} - F {f} - C {c} - Fib {fib}', { amount: amount || t('1 serving'), kcal: total('calories'), p: total('proteinG'), f: total('fatG'), c: total('carbsG'), fib: total('fiberG') })
+      
+      
       + (extras ? ` \u00b7 ${extras}` : '');
     return;
   }
@@ -2323,7 +2332,7 @@ function renderFoodPreview() {
     return;
   }
 
-  const t = FoodAmount.scaleFrom100g({
+  const scaled = FoodAmount.scaleFrom100g({
     calories,
     proteinG: parseInt($('#f-p').value, 10) || 0,
     fatG: parseInt($('#f-f').value, 10) || 0,
@@ -2331,13 +2340,13 @@ function renderFoodPreview() {
     fiberG: parseInt($('#f-fib').value, 10) || 0,
     ...typedDetails(),
   }, grams);
-  if (!t) { box.textContent = ''; return; }
-  const extras = LiftNutrients.entryLine(t);
+  if (!scaled) { box.textContent = ''; return; }
+  const extras = LiftNutrients.entryLine(scaled);
 
   const unit = FoodAmount.UNITS[servingUnitKey()];
   const shown = FoodAmount.trim(unit.fromGrams(grams)) + ' ' + unit.abbreviation;
-  box.textContent = `${shown} = ${t.calories} kcal - P ${t.proteinG} - F ${t.fatG}`
-    + ` - C ${t.carbsG} - Fib ${t.fiberG}`
+  box.textContent = t('{amount} = {kcal} kcal - P {p} - F {f} - C {c} - Fib {fib}', { amount: shown, kcal: scaled.calories, p: scaled.proteinG, f: scaled.fatG, c: scaled.carbsG, fib: scaled.fiberG })
+    
     + (extras ? ` \u00b7 ${extras}` : '');
 }
 
@@ -2441,7 +2450,7 @@ function showResults(items) {
   const box = $('#fs-results');
   box.innerHTML = '';
   if (!items.length) {
-    box.appendChild(el('p', 'muted', 'Nothing found for that.'));
+    box.appendChild(el('p', 'muted', t('Nothing found for that.')));
     return;
   }
   items.forEach((h) => {
@@ -2449,7 +2458,7 @@ function showResults(items) {
     const info = el('div');
     info.appendChild(el('div', null, h.name));
     info.appendChild(el('div', 'muted',
-      `${h.calories} kcal, ${h.basis} - P ${h.proteinG} - F ${h.fatG} - C ${h.carbsG}`));
+      t('{kcal} kcal, {basis} - P {p} - F {f} - C {c}', { kcal: h.calories, basis: h.basis, p: h.proteinG, f: h.fatG, c: h.carbsG })));
     row.appendChild(info);
     row.onclick = () => { $('#food-search').classList.add('hidden'); openFoodForm(h); };
     box.appendChild(row);
@@ -2459,7 +2468,7 @@ function showResults(items) {
 async function runSearch(query) {
   const box = $('#fs-results');
   box.innerHTML = '';
-  box.appendChild(el('p', 'muted', 'Searching...'));
+  box.appendChild(el('p', 'muted', t('Searching...')));
 
   // A string of digits is almost certainly a barcode, so look it up directly
   // rather than searching for the number as text.
@@ -2472,7 +2481,7 @@ async function runSearch(query) {
       if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
       if (data.status !== 1 || !data.product) {
         box.innerHTML = '';
-        box.appendChild(el('p', 'muted', 'No product found for that barcode.'));
+        box.appendChild(el('p', 'muted', t('No product found for that barcode.')));
         return;
       }
       const one = parseProduct(data.product);
@@ -2487,7 +2496,7 @@ async function runSearch(query) {
     showResults((data.hits || []).map(parseProduct).filter(Boolean));
   } catch (e) {
     box.innerHTML = '';
-    box.appendChild(el('p', 'muted', `Could not reach Open Food Facts (${e.message}).`));
+    box.appendChild(el('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
   }
 }
 
@@ -2533,7 +2542,7 @@ function parseProduct(p) {
 
   // Say which basis the numbers are on, so nobody logs a bowl of rice
   // thinking it was a portion when it was 100 grams.
-  const basis = perServing ? (serving || 'per serving') : 'per 100 g';
+  const basis = perServing ? (serving || t('per serving')) : t('per 100 g');
 
   return {
     name: `${display}, ${basis}`,
@@ -2585,7 +2594,7 @@ const roadPickWho = () => (roadPicks && typeof roadPicks.from === 'string' && ro
 /* "Doug's picks" when the coach named themselves, "Your coach's picks"
  * otherwise. One place, so the label and the heading cannot drift. */
 const roadPicksLabel = (suffix) => (roadPickWho()
-  ? `${roadPickWho()}’s ${suffix}` : `Your coach’s ${suffix}`);
+  ? t('{coach}’s {what}', { coach: roadPickWho(), what: suffix }) : t('Your coach’s {what}', { what: suffix }));
 
 let roadView = { kind: 'picker' };
 let roadMeal = 'LUNCH';
@@ -2649,7 +2658,7 @@ $('#road-back').onclick = () => {
 
 const roadDate = (key) => {
   const [y, m, d] = String(key).split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString((typeof LiftI18n === 'undefined' ? undefined : LiftI18n.dateLocale()), { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
 // A document's own date, as precise as the document was: "Mar 29, 2021" for a
@@ -2658,7 +2667,7 @@ const roadDate = (key) => {
 const roadDocDate = (key) => {
   const p = String(key).split('-').map(Number);
   if (p.length > 2) return roadDate(key);
-  return new Date(p[0], p[1] - 1, 1).toLocaleDateString(undefined, { year: 'numeric', month: 'short' });
+  return new Date(p[0], p[1] - 1, 1).toLocaleDateString((typeof LiftI18n === 'undefined' ? undefined : LiftI18n.dateLocale()), { year: 'numeric', month: 'short' });
 };
 
 const roadRecent = () => {
@@ -2678,21 +2687,21 @@ function openRoadChain(id) {
 function renderRoad() {
   const body = $('#road-body');
   body.innerHTML = '';
-  $('#road-back').textContent = roadView.kind === 'picker' ? 'Back to Food' : 'All chains';
+  $('#road-back').textContent = roadView.kind === 'picker' ? t('Back to Food') : t('All chains');
 
   if (!roadData) {
     const card = el('div', 'card');
     if (roadError) {
-      card.appendChild(el('p', null, 'Road Food could not load its list.'));
+      card.appendChild(el('p', null, t('Road Food could not load its list.')));
       card.appendChild(el('p', 'muted', roadError.message === 'HTTP 404'
-        ? 'The list is not on the site yet.'
-        : 'It needs a connection the first time it opens, then it works offline. '
+        ? t('The list is not on the site yet.')
+        : t('It needs a connection the first time it opens, then it works offline. ')
           + `(${roadError.message})`));
-      const retry = el('button', 'wide ghost', 'Try again');
+      const retry = el('button', 'wide ghost', t('Try again'));
       retry.onclick = () => { roadError = null; render(); loadRoadFood().then(render, render); };
       card.appendChild(retry);
     } else {
-      card.appendChild(el('p', 'muted', 'Loading the menus...'));
+      card.appendChild(el('p', 'muted', t('Loading the menus...')));
     }
     body.appendChild(card);
     return;
@@ -2713,18 +2722,18 @@ function roadChainCard(chain) {
   const count = chain.items.length;
   const picked = LiftRoadFood.pickCount(chain.items, roadPickIds());
   b.appendChild(el('p', 'muted small',
-    `${count} ${count === 1 ? 'item' : 'items'}`
-    + (picked ? ` · ${picked} picked for you` : '')
-    + (chain.publishedOn ? ` · published ${roadDocDate(chain.publishedOn)}` : '')
-    + (chain.checkedOn ? ` · checked ${roadDate(chain.checkedOn)}` : '')));
+    tn('{count} item', '{count} items', count)
+    + (picked ? t(' · {n} picked for you', { n: picked }) : '')
+    + (chain.publishedOn ? t(' · published {date}', { date: roadDocDate(chain.publishedOn) }) : '')
+    + (chain.checkedOn ? t(' · checked {date}', { date: roadDate(chain.checkedOn) }) : '')));
   b.onclick = () => openRoadChain(chain.id);
   return b;
 }
 
 function renderRoadPicker(body) {
-  body.appendChild(el('div', 'big', 'Road Food'));
-  body.appendChild(el('p', 'muted', 'Pick where you are stopping. The list is ranked against what is '
-    + 'left of today, and works with no signal once it has loaded.'));
+  body.appendChild(el('div', 'big', t('Road Food')));
+  body.appendChild(el('p', 'muted', t('Pick where you are stopping. The list is ranked against what is '
+    + 'left of today, and works with no signal once it has loaded.')));
 
   // What a coach marked, if a plan brought any. Only what this copy of the
   // file still has is counted -- an id it does not know is skipped, so the
@@ -2739,10 +2748,10 @@ function renderRoadPicker(body) {
     const places = roadData.chains.filter((c) => LiftRoadFood.pickCount(c.items, picks)).length
       + (LiftRoadFood.pickCount(roadData.snacks, picks) ? 1 : 0);
     card.appendChild(el('p', 'muted',
-      `${pickedTotal} ${pickedTotal === 1 ? 'item' : 'items'} at `
-      + `${places} ${places === 1 ? 'place' : 'places'}, at the top of those lists. `
-      + 'The ranking underneath them is unchanged.'));
-    const clear = el('button', 'ghost wide', 'Clear these picks');
+      t('{items} at {places}, at the top of those lists. ', { items: tn('{count} item', '{count} items', pickedTotal), places: tn('{count} place', '{count} places', places) })
+      
+      + t('The ranking underneath them is unchanged.')));
+    const clear = el('button', 'ghost wide', t('Clear these picks'));
     clear.onclick = () => {
       roadPicks = null;
       save(KEY.roadPicks, roadPicks);
@@ -2755,11 +2764,11 @@ function renderRoadPicker(body) {
   const grid = el('div', 'roadgrid');
   if (roadData.snacks.length) {
     const gas = el('button', 'linkcard roadchain');
-    gas.appendChild(el('div', 'roadname', 'Gas station'));
+    gas.appendChild(el('div', 'roadname', t('Gas station')));
     const cats = [...new Set(roadData.snacks.map((s) => s.category).filter(Boolean))];
     const gasPicked = LiftRoadFood.pickCount(roadData.snacks, roadPickIds());
-    gas.appendChild(el('p', 'muted small', (cats.length ? titleCase(cats.join(', ')) : 'Snacks')
-      + (gasPicked ? ` · ${gasPicked} picked for you` : '')));
+    gas.appendChild(el('p', 'muted small', (cats.length ? titleCase(cats.join(', ')) : t('Snacks'))
+      + (gasPicked ? t(' · {n} picked for you', { n: gasPicked }) : '')));
     gas.onclick = () => {
       roadView = { kind: 'snacks', category: '' };
       roadNote = '';
@@ -2773,39 +2782,39 @@ function renderRoadPicker(body) {
 
   const { recent, rest } = LiftRoadFood.orderChains(roadData.chains, roadRecent());
   if (recent.length) {
-    body.appendChild(el('h2', null, 'Recent'));
+    body.appendChild(el('h2', null, t('Recent')));
     const g = el('div', 'roadgrid');
     recent.forEach((c) => g.appendChild(roadChainCard(c)));
     body.appendChild(g);
   }
   if (rest.length) {
-    body.appendChild(el('h2', null, recent.length ? 'All chains' : 'Chains'));
+    body.appendChild(el('h2', null, recent.length ? t('All chains') : t('Chains')));
     const g = el('div', 'roadgrid');
     rest.forEach((c) => g.appendChild(roadChainCard(c)));
     body.appendChild(g);
   }
-  body.appendChild(el('p', 'muted small', 'Numbers come from each chain’s own published nutrition, checked by '
+  body.appendChild(el('p', 'muted small', t('Numbers come from each chain’s own published nutrition, checked by '
     + 'hand, and each place shows when the chain published them and when they were checked. '
-    + 'LIFT never asks where you are.'));
+    + 'LIFT never asks where you are.')));
 }
 
 /* The line at the top of a chain: what the list is ranked against, in words. */
 function roadFitLine(card, remaining, ranked) {
   if (!remaining) {
-    card.appendChild(el('div', 'roadfit', 'No goal set'));
-    card.appendChild(el('p', 'muted', 'So this is ranked by protein per 100 kcal alone, with nothing '
-      + 'left out. Set a goal on Home and it will rank against what is left of your day.'));
+    card.appendChild(el('div', 'roadfit', t('No goal set')));
+    card.appendChild(el('p', 'muted', t('So this is ranked by protein per 100 kcal alone, with nothing '
+      + 'left out. Set a goal on Home and it will rank against what is left of your day.')));
     return;
   }
   const kcal = Math.max(0, remaining.calories);
-  const protein = remaining.proteinG > 0 ? ` · ${remaining.proteinG} g protein` : ' · protein goal met';
-  card.appendChild(el('div', 'roadfit', `Fits your remaining ${kcal} kcal${protein}`));
-  card.appendChild(el('p', 'muted', 'Most protein per 100 kcal first; lower sodium breaks a tie. '
-    + 'Anything more than 10% over what is left is not shown.'));
+  const protein = remaining.proteinG > 0 ? t(' · {n} g protein', { n: remaining.proteinG }) : t(' · protein goal met');
+  card.appendChild(el('div', 'roadfit', t('Fits your remaining {kcal} kcal', { kcal }) + protein));
+  card.appendChild(el('p', 'muted', t('Most protein per 100 kcal first; lower sodium breaks a tie. '
+    + 'Anything more than 10% over what is left is not shown.')));
   if (!ranked.fits.length && !ranked.over.length) {
     card.appendChild(el('p', null, remaining.calories <= 0
-      ? 'Today’s calories are used, so nothing here fits what is left.'
-      : 'Nothing here fits what is left today.'));
+      ? t('Today’s calories are used, so nothing here fits what is left.')
+      : t('Nothing here fits what is left today.')));
   }
 }
 
@@ -2818,7 +2827,7 @@ const roadEntry = (item, placeName, loggedAt) => LiftRoadFood.entryFor(item, pla
 /* " 380 kcal left today." after a log, or nothing with no goal. */
 function roadLeftToday() {
   const left = remainingFor(todayKey());
-  return left ? ` ${left.calories >= 0 ? `${left.calories} kcal left` : `${-left.calories} kcal over`} today.` : '';
+  return left ? ' ' + (left.calories >= 0 ? t('{kcal} kcal left today.', { kcal: left.calories }) : t('{kcal} kcal over today.', { kcal: -left.calories })) : '';
 }
 
 /* Re-render, then put focus back on the row's button that was pressed: the
@@ -2827,7 +2836,7 @@ function roadRefocus(item, less) {
   render();
   const find = (label) => [...document.querySelectorAll('#road-body .roadplus')]
     .find((b) => b.getAttribute('aria-label') === label);
-  const target = (less && find(`One less ${item.name} in the meal`)) || find(`Add ${item.name} to the meal`);
+  const target = (less && find(t('One less {name} in the meal', { name: item.name }))) || find(t('Add {name} to the meal', { name: item.name }));
   if (target) target.focus({ preventScroll: true });
 }
 
@@ -2840,14 +2849,14 @@ function roadRow(item, placeName, isPick, allergens) {
   if (isPick) info.appendChild(el('div', 'roadpick', roadPicksLabel('pick')));
   const macro = (label, v) => (v == null ? null : `${label} ${Math.round(v)} g`);
   const parts = [
-    item.kcal == null ? 'kcal not listed' : `${Math.round(item.kcal)} kcal`,
-    item.proteinG == null ? 'protein not listed' : macro('P', item.proteinG),
-    macro('C', item.carbsG), macro('F', item.fatG), macro('Fib', item.fiberG),
+    item.kcal == null ? t('kcal not listed') : `${Math.round(item.kcal)} kcal`,
+    item.proteinG == null ? t('protein not listed') : macro('P', item.proteinG),
+    macro('C', item.carbsG), macro(t('F'), item.fatG), macro('Fib', item.fiberG),
   ].filter(Boolean);
   info.appendChild(el('div', 'muted', parts.join(' · ')));
   const density = LiftRoadFood.proteinPer100(item);
   const about = [];
-  if (density != null && isFinite(density) && item.kcal > 0) about.push(`${Math.round(density * 10) / 10} g protein per 100 kcal`);
+  if (density != null && isFinite(density) && item.kcal > 0) about.push(t('{n} g protein per 100 kcal', { n: Math.round(density * 10) / 10 }));
   if (item.serving) about.push(item.serving);
   if (about.length) info.appendChild(el('div', 'muted small', about.join(' · ')));
   // Shown, never targeted: plain text, no colour, no threshold.
@@ -2862,7 +2871,7 @@ function roadRow(item, placeName, isPick, allergens) {
   const unknown = LiftRoadFood.allergens.notStatedLine(
     LiftRoadFood.allergens.verdict(item, allergens.covered, roadAvoid));
   if (unknown) info.appendChild(el('div', 'small roadunstated', unknown));
-  if (item.barcode) info.appendChild(el('div', 'muted small', `Barcode ${item.barcode}`));
+  if (item.barcode) info.appendChild(el('div', 'muted small', t('Barcode {code}', { code: item.barcode })));
   row.appendChild(info);
 
   // "+" adds one to the meal being put together; once there is one, the count
@@ -2873,27 +2882,27 @@ function roadRow(item, placeName, isPick, allergens) {
     if (count > 0) {
       const less = el('button', 'roadplus', '\u2212');
       less.type = 'button';
-      less.setAttribute('aria-label', `One less ${item.name} in the meal`);
+      less.setAttribute('aria-label', t('One less {name} in the meal', { name: item.name }));
       less.onclick = () => { roadPlate = LiftRoadFood.meal.remove(roadPlate, item); roadRefocus(item, true); };
       plate.appendChild(less);
       plate.appendChild(el('span', 'roadcount', String(count)));
     }
     const more = el('button', 'roadplus', '+');
     more.type = 'button';
-    more.setAttribute('aria-label', `Add ${item.name} to the meal`);
+    more.setAttribute('aria-label', t('Add {name} to the meal', { name: item.name }));
     more.onclick = () => { roadPlate = LiftRoadFood.meal.add(roadPlate, item); roadRefocus(item, false); };
     plate.appendChild(more);
     row.appendChild(plate);
   }
 
-  const log = el('button', 'chip', 'Log');
-  log.setAttribute('aria-label', `Log ${item.name}`);
+  const log = el('button', 'chip', t('Log'));
+  log.setAttribute('aria-label', t('Log {name}', { name: item.name }));
   // Nothing to log without a calorie figure; every entry in LIFT has one.
   log.disabled = item.kcal == null;
   log.onclick = () => {
     food.push(roadEntry(item, placeName, Date.now()));
     save(KEY.food, food);
-    roadNote = `Logged ${item.name} to ${MEAL_LABEL[roadMeal]}.` + roadLeftToday();
+    roadNote = t('Logged {what} to {meal}.', { what: item.name, meal: MEAL_LABEL[roadMeal] }) + roadLeftToday();
     render();
   };
   row.appendChild(log);
@@ -2905,7 +2914,7 @@ function renderRoadPlace(body, chain, isSnacks) {
     ? roadData.snacks.filter((s) => !roadView.category || s.category === roadView.category)
     : chain.items;
 
-  body.appendChild(el('div', 'big roadname', isSnacks ? 'Gas station' : chain.name));
+  body.appendChild(el('div', 'big roadname', isSnacks ? t('Gas station') : chain.name));
 
   // What the chain published, and when a person last read it: two different
   // facts, both on screen. A gas-station view mixes products, so it shows the
@@ -2915,14 +2924,14 @@ function renderRoadPlace(body, chain, isSnacks) {
   const publishedOn = isSnacks ? null : chain.publishedOn;
   const when = el('p', 'muted');
   when.textContent = publishedOn && checkedOn
-    ? `Published ${roadDocDate(publishedOn)} · checked ${roadDate(checkedOn)}`
-    : publishedOn ? `Published ${roadDocDate(publishedOn)}`
-      : checkedOn ? `Checked on ${roadDate(checkedOn)}`
-        : 'No check date on file for these numbers.';
+    ? t('Published {published} · checked {checked}', { published: roadDocDate(publishedOn), checked: roadDate(checkedOn) })
+    : publishedOn ? t('Published {date}', { date: roadDocDate(publishedOn) })
+      : checkedOn ? t('Checked on {date}', { date: roadDate(checkedOn) })
+        : t('No check date on file for these numbers.');
   const source = isSnacks ? null : chain.source;
   if (source && /^https:\/\//.test(source)) {
     when.appendChild(document.createTextNode(' · '));
-    const a = el('a', null, 'source');
+    const a = el('a', null, t('source'));
     a.href = source;
     a.target = '_blank';
     a.rel = 'noopener';
@@ -2935,16 +2944,16 @@ function renderRoadPlace(body, chain, isSnacks) {
   const aged = LiftRoadFood.ageDate({ publishedOn: publishedOn, checkedOn: checkedOn });
   if (aged && LiftRoadFood.isStale(aged, todayKey())) {
     body.appendChild(el('p', null, publishedOn
-      ? `These numbers are from the chain's chart dated ${roadDocDate(publishedOn)}. Menus change, so `
-        + 'check them against the board before you count on them.'
-      : 'These numbers are more than six months old. Menus change, so '
-        + 'check them against the board before you count on them.'));
+      ? t("These numbers are from the chain's chart dated {date}. Menus change, so check them against the board before you count on them.", { date: roadDocDate(publishedOn) })
+        
+      : t('These numbers are more than six months old. Menus change, so '
+        + 'check them against the board before you count on them.')));
   }
 
   if (isSnacks) {
     const cats = [...new Set(roadData.snacks.map((s) => s.category).filter(Boolean))];
     const row = el('div', 'chips roadwrap');
-    chips(row, [{ label: 'All', c: '' }, ...cats.map((c) => ({ label: titleCase(c), c }))],
+    chips(row, [{ label: t('All'), c: '' }, ...cats.map((c) => ({ label: titleCase(c), c }))],
       (i) => i.c === (roadView.category || ''),
       (i) => { roadView = { kind: 'snacks', category: i.c }; render(); });
     body.appendChild(row);
@@ -2964,8 +2973,8 @@ function renderRoadPlace(body, chain, isSnacks) {
   const fit = el('div', 'card');
   roadFitLine(fit, remaining, ranked);
   if (ranked.count) {
-    fit.appendChild(el('p', 'muted', `${roadPicksLabel('picks')} are first, marked. `
-      + 'Nothing else is moved, and nothing that fits is hidden.'));
+    fit.appendChild(el('p', 'muted', t('{picks} are first, marked. ', { picks: roadPicksLabel(t('picks')) })
+      + t('Nothing else is moved, and nothing that fits is hidden.')));
   }
   body.appendChild(fit);
 
@@ -2982,7 +2991,7 @@ function renderRoadPlace(body, chain, isSnacks) {
   cols.appendChild(side);
   body.appendChild(cols);
 
-  main.appendChild(el('label', null, 'Log to'));
+  main.appendChild(el('label', null, t('Log to')));
   const meals = el('div', 'chips roadwrap');
   chips(meals, MEALS.map((m) => ({ label: MEAL_LABEL[m], m })), (i) => i.m === roadMeal,
     (i) => { roadMeal = i.m; render(); });
@@ -2995,8 +3004,8 @@ function renderRoadPlace(body, chain, isSnacks) {
     main.appendChild(list);
   }
   if (ranked.over.length) {
-    main.appendChild(el('h2', null, 'A little over'));
-    main.appendChild(el('p', 'muted small', 'Within 10% of what is left.'));
+    main.appendChild(el('h2', null, t('A little over')));
+    main.appendChild(el('p', 'muted small', t('Within 10% of what is left.')));
     const list = el('div', 'card');
     // A pick that is over stays over: the pick is about the food, and what is
     // left of the day is the client's own arithmetic.
@@ -3011,7 +3020,7 @@ function renderRoadPlace(body, chain, isSnacks) {
     ? LiftRoadFood.rulesFor(roadData.rules.filter((r) => r && Array.isArray(r.kinds)), 'snacks')
     : LiftRoadFood.rulesFor(roadData.rules, chain.kind);
   if (rules.length) {
-    side.appendChild(el('h2', null, 'Ordering'));
+    side.appendChild(el('h2', null, t('Ordering')));
     const card = el('div', 'card');
     const ul = el('ul', 'roadrules');
     rules.forEach((r) => ul.appendChild(el('li', null, r)));
@@ -3030,11 +3039,11 @@ function renderRoadPlace(body, chain, isSnacks) {
 /* "Avoid": one chip per allergen, any number on, and while any is on, what was
  * hidden and whose chart said so. Nothing on this screen ever says "safe". */
 function roadAvoidRow(body, hiddenCount, chain) {
-  body.appendChild(el('label', null, 'Avoid'));
+  body.appendChild(el('label', null, t('Avoid')));
   const row = el('div', 'chips roadwrap');
   row.id = 'road-avoid';
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', 'Avoid');
+  row.setAttribute('aria-label', t('Avoid'));
   LiftRoadFood.allergens.all.forEach((a) => {
     const on = roadAvoid.indexOf(a) !== -1;
     const b = el('button', 'chip' + (on ? ' on' : ''), LiftRoadFood.allergens.label(a));
@@ -3062,18 +3071,18 @@ function roadAvoidRow(body, hiddenCount, chain) {
 function roadTray(body, menu, placeName, remaining) {
   const tray = el('div', 'card roadtray');
   tray.setAttribute('role', 'region');
-  tray.setAttribute('aria-label', 'Your meal');
+  tray.setAttribute('aria-label', t('Your meal'));
   const words = el('div', 'roadtraytext');
-  words.appendChild(el('div', 'muted small', 'Your meal'));
+  words.appendChild(el('div', 'muted small', t('Your meal')));
   const line = el('div', null, LiftRoadFood.meal.line(roadPlate, menu, remaining));
   line.setAttribute('aria-live', 'polite');
   words.appendChild(line);
   tray.appendChild(words);
-  const clear = el('button', 'ghost', 'Clear');
+  const clear = el('button', 'ghost', t('Clear'));
   clear.type = 'button';
   clear.onclick = () => { roadPlate = LiftRoadFood.meal.empty(); render(); };
   tray.appendChild(clear);
-  const logMeal = el('button', null, 'Log meal');
+  const logMeal = el('button', null, t('Log meal'));
   logMeal.type = 'button';
   logMeal.onclick = () => {
     const chosen = LiftRoadFood.meal.items(roadPlate, menu);
@@ -3081,7 +3090,7 @@ function roadTray(body, menu, placeName, remaining) {
     const now = Date.now();
     chosen.forEach((item) => food.push(roadEntry(item, placeName, now)));
     save(KEY.food, food);
-    roadNote = `Logged ${chosen.length === 1 ? '1 item' : `${chosen.length} items`} to ${MEAL_LABEL[roadMeal]}.`
+    roadNote = t('Logged {what} to {meal}.', { what: tn('{count} item', '{count} items', chosen.length), meal: MEAL_LABEL[roadMeal] })
       + roadLeftToday();
     roadPlate = LiftRoadFood.meal.empty();
     render();
@@ -3157,7 +3166,7 @@ async function openExercisePicker(session, onPick) {
   panel.classList.remove('hidden');
   $('#ex-query').value = '';
   $('#ex-results').innerHTML = '';
-  $('#ex-results').appendChild(el('p', 'muted', 'Loading the exercise library...'));
+  $('#ex-results').appendChild(el('p', 'muted', t('Loading the exercise library...')));
   panel.scrollIntoView({ block: 'nearest' });
 
   await loadExerciseLibrary();
@@ -3190,9 +3199,9 @@ function renderExercisePicker() {
 
   if (libraryError) {
     results.appendChild(el('p', 'muted',
-      `Could not load the exercise library (${libraryError}).`));
+      t('Could not load the exercise library ({error}).', { error: libraryError })));
     if (query) {
-      const own = el('button', 'wide', `Add "${query}" anyway`);
+      const own = el('button', 'wide', t('Add "{name}" anyway', { name: query }));
       own.onclick = () => addByHand(query, '');
       results.appendChild(own);
     }
@@ -3200,7 +3209,7 @@ function renderExercisePicker() {
   }
 
   chips($('#ex-filters'),
-    [{ label: 'All', v: '' }, ...EQUIPMENT_FILTERS.map((e) => ({ label: titleCase(e), v: e }))],
+    [{ label: t('All'), v: '' }, ...EQUIPMENT_FILTERS.map((e) => ({ label: titleCase(e), v: e }))],
     (i) => i.v === exerciseFilter,
     (i) => { exerciseFilter = i.v; renderExercisePicker(); });
 
@@ -3210,10 +3219,10 @@ function renderExercisePicker() {
   const sortMode = LiftExerciseSort.load(localStorage);
   const sortRow = $('#ex-sort');
   sortRow.innerHTML = '';
-  sortRow.appendChild(el('span', 'muted small', 'Sort'));
+  sortRow.appendChild(el('span', 'muted small', t('Sort')));
   const sortChips = el('div', 'chips');
   sortChips.setAttribute('role', 'group');
-  sortChips.setAttribute('aria-label', 'Sort');
+  sortChips.setAttribute('aria-label', t('Sort'));
   chips(sortChips, LiftExerciseSort.SORTS.map((x) => ({ label: x.label, v: x.id })),
     (i) => i.v === sortMode,
     (i) => { LiftExerciseSort.save(i.v, localStorage); renderExercisePicker(); });
@@ -3234,18 +3243,18 @@ function renderExercisePicker() {
   const hits = narrowed.shown.slice(0, 40);
 
   if (!hits.length && narrowed.leftOut > 0) {
-    results.appendChild(el('strong', null, 'Nothing with your equipment'));
+    results.appendChild(el('strong', null, t('Nothing with your equipment')));
     results.appendChild(el('p', 'muted', LiftEquipment.leftOutText(narrowed.leftOut)));
-    const all = el('button', 'ghost wide', 'Show all');
+    const all = el('button', 'ghost wide', t('Show all'));
     all.onclick = () => { showsAllEquipment = true; renderExercisePicker(); };
     results.appendChild(all);
   } else if (!hits.length) {
-    results.appendChild(el('p', 'muted', 'Nothing matches that.'));
+    results.appendChild(el('p', 'muted', t('Nothing matches that.')));
   } else if (equipmentNotOwned.size) {
     // Says the list is narrowed, and by how much, with the way out.
     const row = el('div', 'entry equipmentrow');
     row.appendChild(el('div', 'muted small', LiftEquipment.rowText(filtering, narrowed.leftOut)));
-    const flip = el('button', 'ghost', filtering ? 'Show all' : 'Only mine');
+    const flip = el('button', 'ghost', filtering ? t('Show all') : t('Only mine'));
     flip.onclick = () => { showsAllEquipment = !showsAllEquipment; renderExercisePicker(); };
     row.appendChild(flip);
     results.appendChild(row);
@@ -3259,7 +3268,7 @@ function renderExercisePicker() {
   });
 
   if (query) {
-    const own = el('button', 'ghost wide', `Add "${query}" as typed`);
+    const own = el('button', 'ghost wide', t('Add "{name}" as typed', { name: query }));
     own.onclick = () => addByHand(query, '');
     results.appendChild(own);
   }
@@ -3315,7 +3324,7 @@ function renderPrescribed() {
   prescribedFor(trainDate).forEach((prescription) => {
     const card = el('div', 'card');
     const from = typeof prescription.fromCoach === 'string'
-      ? `From ${prescription.fromCoach}` : 'From your coach';
+      ? t('From {coach}', { coach: prescription.fromCoach }) : t('From your coach');
     card.appendChild(el('p', 'muted', from));
     card.appendChild(el('p', 'big', prescription.name));
 
@@ -3330,8 +3339,8 @@ function renderPrescribed() {
       // say what that comes to -- "Each side · L 4 · R 3" for the seven-set
       // case, where the extra left set is listed with its L.
       if (exercise.eachSide) {
-        const t = LiftSides.prescribedTargets(exercise.sets, true);
-        block.appendChild(el('p', 'muted', `Each side \u00b7 L ${t.left} \u00b7 R ${t.right}`));
+        const targets = LiftSides.prescribedTargets(exercise.sets, true);
+        block.appendChild(el('p', 'muted', t('Each side \u00b7 L {left} \u00b7 R {right}', { left: targets.left, right: targets.right })));
       }
       exercise.sets.forEach((set, i) => {
         block.appendChild(el('div', 'muted',
@@ -3345,9 +3354,9 @@ function renderPrescribed() {
       && workouts.some((w) => w.id === prescription.startedSessionId);
 
     if (started) {
-      card.appendChild(el('p', 'muted', 'Started - log what you actually did below.'));
+      card.appendChild(el('p', 'muted', t('Started - log what you actually did below.')));
     } else {
-      const go = el('button', 'wide', 'Start this session');
+      const go = el('button', 'wide', t('Start this session'));
       go.onclick = () => startPrescribed(prescription);
       card.appendChild(go);
     }
@@ -3439,7 +3448,7 @@ function planDayDetail(day) {
   });
   if (day.alsoLogged.length) {
     const block = el('div', 'exercise');
-    block.appendChild(el('h3', null, 'Also logged'));
+    block.appendChild(el('h3', null, t('Also logged')));
     day.alsoLogged.forEach((ex) => saidLine(block, 'muted', ex.text, ex.spoken));
     detail.appendChild(block);
   }
@@ -3448,7 +3457,7 @@ function planDayDetail(day) {
   // all about what was logged. plan-log.js says at length why.
   if (day.meals.length) {
     const block = el('div', 'exercise');
-    block.appendChild(el('h3', null, 'Meals'));
+    block.appendChild(el('h3', null, t('Meals')));
     day.meals.forEach((meal) => {
       const row = el('div', 'bookedmeal');
       // Two columns on screen, one sentence aloud: a slot read on its own is
@@ -3496,11 +3505,11 @@ function renderPlanWeek() {
     b.onclick = () => { planWeekAnchor = target; planWeekOpen = null; render(); };
     return b;
   };
-  nav.appendChild(step('\u2039', 'Previous booked week', -1));
+  nav.appendChild(step('\u2039', t('Previous booked week'), -1));
   const head = el('div', null, week.head);
   head.setAttribute('aria-label', week.spokenHead);
   nav.appendChild(head);
-  nav.appendChild(step('\u203a', 'Next booked week', 1));
+  nav.appendChild(step('\u203a', t('Next booked week'), 1));
   card.appendChild(nav);
 
   // Exactly one day is open, and by default it is the day the rest of Train is
@@ -3517,7 +3526,7 @@ function renderPlanWeek() {
     // Train can show also moves Train there, which nothing on screen said.
     const detailId = `plan-week-day-${index}`;
     row.setAttribute('aria-label', day.openable
-      ? `${day.spoken}. Opens this day on Train`
+      ? t('{day}. Opens this day on Train', { day: day.spoken })
       : day.spoken);
     row.setAttribute('aria-expanded', String(day.key === open));
     row.setAttribute('aria-controls', detailId);
@@ -3552,7 +3561,7 @@ function renderTemplates(wrap) {
   if (!templates.length) return;
 
   const card = el('div', 'card');
-  card.appendChild(el('p', 'muted', 'From your coach, to do when you like'));
+  card.appendChild(el('p', 'muted', t('From your coach, to do when you like')));
 
   templates.forEach((template) => {
     const row = el('div', 'entry');
@@ -3560,16 +3569,16 @@ function renderTemplates(wrap) {
     info.appendChild(el('div', null, template.name));
     const sets = template.exercises.reduce((t, e) => t + e.sets.length, 0);
     info.appendChild(el('div', 'muted',
-      `${template.exercises.length} exercises - ${sets} sets`));
+      t('{exercises} exercises - {sets} sets', { exercises: template.exercises.length, sets })));
     row.appendChild(info);
 
-    const go = el('button', 'ghost', 'Start');
+    const go = el('button', 'ghost', t('Start'));
     go.onclick = () => startPrescribed({ ...template, date: trainDate });
     row.appendChild(go);
 
     const drop = el('button', 'x', '\u00d7');
     drop.onclick = () => {
-      if (!confirm(`Remove "${template.name}" from your templates?`)) return;
+      if (!confirm(t('Remove "{name}" from your templates?', { name: template.name }))) return;
       templates = templates.filter((t) => t.id !== template.id);
       save(KEY.templates, templates);
       render();
@@ -3616,7 +3625,7 @@ function renderTrain() {
 
     const nameInput = el('input');
     nameInput.type = 'text';
-    nameInput.placeholder = 'Workout name';
+    nameInput.placeholder = t('Workout name');
     nameInput.value = session.name || '';
     nameInput.onchange = () => { session.name = nameInput.value; save(KEY.workouts, workouts); };
     card.appendChild(nameInput);
@@ -3646,7 +3655,7 @@ function renderTrain() {
       if (counts) block.appendChild(el('p', 'muted', counts));
 
       const prev = lastPerformed(ex, session);
-      if (prev) block.appendChild(el('p', 'muted', 'Last time: ' + prev.sets.map(formatSet).join('   ')));
+      if (prev) block.appendChild(el('p', 'muted', t('Last time: {sets}', { sets: prev.sets.map(formatSet).join('   ') })));
 
       (ex.sets || []).forEach((st, i) => {
         const row = el('div', 'entry' + (st.warmup ? ' warmup' : ''));
@@ -3656,7 +3665,7 @@ function renderTrain() {
         // A warm-up reads in the secondary color with "warmup" beside it, as
         // on LIFT iPhone, and is left out of the next weight, lighter weeks,
         // records, the estimated max and the counts on Home.
-        if (st.warmup) text.appendChild(el('span', 'warmupword', ' warmup'));
+        if (st.warmup) text.appendChild(el('span', 'warmupword', ' ' + t('warmup')));
         // What to load, for a lift on a bar: plates.js, LIFT iOS's PlateLine.
         const plates = f.weight ? LiftPlates.setLine(ex.name, ex.equipment, st.weightLb, rack) : null;
         if (plates) {
@@ -3666,10 +3675,10 @@ function renderTrain() {
         }
         row.appendChild(text);
         // "Warmup" makes a working set a warm-up; "Working" undoes it.
-        const flag = el('button', 'ghost setflag', st.warmup ? 'Working' : 'Warmup');
+        const flag = el('button', 'ghost setflag', st.warmup ? t('Working') : t('Warmup'));
         flag.type = 'button';
         flag.setAttribute('aria-label', st.warmup
-          ? `Set ${i + 1}: make it a working set` : `Set ${i + 1}: make it a warmup`);
+          ? t('Set {n}: make it a working set', { n: i + 1 }) : t('Set {n}: make it a warmup', { n: i + 1 }));
         flag.onclick = () => {
           if (st.warmup) delete st.warmup; else st.warmup = true;
           save(KEY.workouts, workouts);
@@ -3697,8 +3706,8 @@ function renderTrain() {
        * -- whichever has fewer sets so far -- and Add set logs it there. */
       if (sided) {
         const picker = el('div', 'chips');
-        const options = [{ label: 'L', v: LiftSides.LEFT }, { label: 'R', v: LiftSides.RIGHT }];
-        if (!perSide) options.unshift({ label: 'Both', v: 'both' });
+        const options = [{ label: t('L'), v: LiftSides.LEFT }, { label: t('R'), v: LiftSides.RIGHT }];
+        if (!perSide) options.unshift({ label: t('Both'), v: 'both' });
         chips(picker, options,
           (i) => i.v === chosenSide(ex),
           (i) => { sideChoice[ex.id] = i.v; render(); });
@@ -3706,7 +3715,7 @@ function renderTrain() {
       }
 
       const actions = el('div', 'exercise-actions');
-      const add = el('button', 'ghost', 'Add set');
+      const add = el('button', 'ghost', t('Add set'));
       add.onclick = () => addSetPrompt(ex, f, sided ? LiftSides.of(chosenSide(ex)) : null);
       actions.appendChild(add);
 
@@ -3718,8 +3727,8 @@ function renderTrain() {
        * read as a third side to log on, which is the one thing it is not. */
       // The preference itself, not whether L / R happens to be showing: a
       // named set from the coach shows them without switching this on.
-      const toggle = el('button', 'chip' + (perSide ? ' on' : ''), 'Per side');
-      toggle.title = perSide ? 'Log both sides as one set' : 'Log left and right separately';
+      const toggle = el('button', 'chip' + (perSide ? ' on' : ''), t('Per side'));
+      toggle.title = perSide ? t('Log both sides as one set') : t('Log left and right separately');
       toggle.setAttribute('aria-pressed', perSide ? 'true' : 'false');
       toggle.onclick = () => {
         setPerSide(ex, !perSide);
@@ -3732,7 +3741,7 @@ function renderTrain() {
       card.appendChild(block);
     });
 
-    const addEx = el('button', 'ghost wide', 'Add exercise');
+    const addEx = el('button', 'ghost wide', t('Add exercise'));
     addEx.onclick = () => openExercisePicker(session);
     card.appendChild(addEx);
 
@@ -3740,14 +3749,14 @@ function renderTrain() {
     if (control) card.appendChild(control);
 
     if ((session.exercises || []).length) {
-      const keep = el('button', 'ghost wide', 'Save as routine');
+      const keep = el('button', 'ghost wide', t('Save as routine'));
       keep.onclick = () => saveAsRoutine(session);
       card.appendChild(keep);
     }
 
-    const del = el('button', 'ghost wide', 'Delete workout');
+    const del = el('button', 'ghost wide', t('Delete workout'));
     del.onclick = () => {
-      if (!confirm('Delete this workout?')) return;
+      if (!confirm(t('Delete this workout?'))) return;
       workouts = workouts.filter((w) => w.id !== session.id);
       save(KEY.workouts, workouts);
       if (isLive(session)) endLiveSession();
@@ -3784,7 +3793,7 @@ function renderGymMenu() {
   const state = LiftGyms.load(localStorage, uid);
   if (state.gyms.length < 2) return;
   const label = el('label', 'gymmenu');
-  label.appendChild(el('span', null, 'Gym: '));
+  label.appendChild(el('span', null, t('Gym: ')));
   const pick = el('select');
   state.gyms.forEach((g) => {
     const option = el('option', null, g.name);
@@ -3810,7 +3819,7 @@ function renderLighterWeek() {
   if (now) {
     const card = el('div', 'card lighter');
     card.appendChild(el('strong', null, LiftDeload.untilText(now)));
-    const end = el('button', 'ghost', 'End it now');
+    const end = el('button', 'ghost', t('End it now'));
     end.onclick = () => { LiftDeload.endNow(localStorage, today); render(); };
     card.appendChild(end);
     wrap.appendChild(card);
@@ -3824,9 +3833,9 @@ function renderLighterWeek() {
   card.appendChild(el('strong', null, LiftDeload.TITLE));
   offer.lines.forEach((line) => card.appendChild(el('p', null, line)));
   const row = el('div', 'row');
-  const go = el('button', null, 'Start a lighter week');
+  const go = el('button', null, t('Start a lighter week'));
   go.onclick = () => { LiftDeload.start(localStorage, today); render(); };
-  const later = el('button', 'ghost', 'Not now');
+  const later = el('button', 'ghost', t('Not now'));
   later.onclick = () => { LiftDeload.snooze(localStorage, today); render(); };
   row.appendChild(go);
   row.appendChild(later);
@@ -3885,9 +3894,9 @@ function doneTick(session, ex, st, index) {
   const done = LiftLiveSession.isDone(liveSession, st.id);
   const b = el('button', 'tick' + (done ? ' on' : ''));
   b.type = 'button';
-  b.setAttribute('aria-label', `Set ${index + 1} done`);
+  b.setAttribute('aria-label', t('Set {n} done', { n: index + 1 }));
   b.setAttribute('aria-pressed', String(done));
-  if (!done) b.title = 'Starts your rest';
+  if (!done) b.title = t('Starts your rest');
   b.onclick = () => {
     if (!liveSession) return;
     liveSession = LiftLiveSession.withTick(liveSession, st.id, !done);
@@ -3912,15 +3921,15 @@ function doneTick(session, ex, st, index) {
 function liveSessionControl(session, live) {
   if (live) {
     const row = el('div', 'liverow');
-    row.appendChild(el('span', 'livelabel', 'Live session'));
-    const end = el('button', 'ghost', 'End');
+    row.appendChild(el('span', 'livelabel', t('Live session')));
+    const end = el('button', 'ghost', t('End'));
     end.type = 'button';
     end.onclick = () => { endLiveSession(); render(); };
     row.appendChild(end);
     return row;
   }
   if (session.date !== todayKey()) return null;
-  const start = el('button', 'ghost wide', 'Start live session');
+  const start = el('button', 'ghost wide', t('Start live session'));
   start.onclick = () => { startLiveSession(session); render(); };
   return start;
 }
@@ -3994,35 +4003,35 @@ function renderRestBanner() {
   const words = el('div', 'restwords');
   let announce;
   if (rest) {
-    words.appendChild(el('div', 'resthead', over ? 'Rest over' : 'Rest'));
+    words.appendChild(el('div', 'resthead', over ? t('Rest over') : t('Rest')));
     if (over) {
-      const next = rest.exerciseName ? `Back to ${rest.exerciseName}` : 'Next set';
+      const next = rest.exerciseName ? t('Back to {name}', { name: rest.exerciseName }) : t('Next set');
       words.appendChild(el('div', 'restnext', next));
-      announce = `Rest over. ${next}`;
+      announce = t('Rest over. {next}', { next });
     } else {
       words.appendChild(el('div', 'restclock', LiftLiveSession.clock(LiftLiveSession.remaining(rest, now))));
     }
   } else {
-    words.appendChild(el('div', 'resthead', 'No rest'));
+    words.appendChild(el('div', 'resthead', t('No rest')));
     words.appendChild(el('div', 'restnext', cue.text));
-    announce = `No rest. ${cue.text}`;
+    announce = t('No rest. {cue}', { cue: cue.text });
   }
   banner.appendChild(words);
 
   const buttons = el('div', 'restbuttons');
   if (rest && !over) {
-    buttons.appendChild(restButton('\u221215', 'Fifteen seconds less', () => {
+    buttons.appendChild(restButton('\u221215', t('Fifteen seconds less'), () => {
       restTimer.adjust(-LiftLiveSession.STEP_SECONDS, Date.now());
       restBannerKey = '';
       renderRestBanner();
     }));
-    buttons.appendChild(restButton('+15', 'Fifteen seconds more', () => {
+    buttons.appendChild(restButton('+15', t('Fifteen seconds more'), () => {
       restTimer.adjust(LiftLiveSession.STEP_SECONDS, Date.now());
       restBannerKey = '';
       renderRestBanner();
     }));
   }
-  const last = rest && !over ? ['Skip', 'Skip rest'] : ['Done', 'Done'];
+  const last = rest && !over ? [t('Skip'), t('Skip rest')] : [t('Done'), t('Done')];
   buttons.appendChild(restButton(last[0], last[1], () => { restTimer.skip(); renderRestBanner(); }));
   banner.appendChild(buttons);
 
@@ -4069,7 +4078,7 @@ function addSetPrompt(ex, f, side) {
   const askedKind = asked ? LiftSetTypes.kindOf(asked) : null;
   if (askedKind) set.kind = askedKind;
   if (f.weight) {
-    const v = prompt('Weight (lb)', last.weightLb != null ? last.weightLb : '');
+    const v = prompt(t('Weight (lb)'), last.weightLb != null ? last.weightLb : '');
     if (v === null) return;
     if (v !== '') set.weightLb = parseFloat(v);
   }
@@ -4077,7 +4086,7 @@ function addSetPrompt(ex, f, side) {
     // The set before is the best guess there is; the focus only has to answer
     // for the first one, where 5 and 10 are different training decisions.
     const seed = last.reps != null ? last.reps : (f.defaultReps != null ? f.defaultReps : '');
-    const v = prompt('Reps', seed);
+    const v = prompt(t('Reps'), seed);
     if (v === null) return;
     if (v !== '') set.reps = parseInt(v, 10);
   }
@@ -4085,7 +4094,7 @@ function addSetPrompt(ex, f, side) {
     // Asked and typed in the scale the lifter reads, stored as RPE: a typed
     // RIR 2 is RPE 8, and outside 0 to 10 is not kept (effort.js).
     const scale = effortScale();
-    const v = prompt(`${LiftEffort.label(scale)} (optional)`,
+    const v = prompt(t('{label} (optional)', { label: LiftEffort.label(scale) }),
       asked && asked.rpe != null ? LiftEffort.text(asked.rpe, scale) : '');
     if (v) {
       const rpe = LiftEffort.rpe(parseFloat(v), scale);
@@ -4093,11 +4102,11 @@ function addSetPrompt(ex, f, side) {
     }
   }
   if (f.time) {
-    const v = prompt('Time (mm:ss or seconds)', asked && asked.durationSec != null ? asked.durationSec : '');
+    const v = prompt(t('Time (mm:ss or seconds)'), asked && asked.durationSec != null ? asked.durationSec : '');
     if (v) set.durationSec = parseDuration(v);
   }
   if (f.dist) {
-    const v = prompt('Distance (m)', asked && asked.distanceMeters != null ? asked.distanceMeters : '');
+    const v = prompt(t('Distance (m)'), asked && asked.distanceMeters != null ? asked.distanceMeters : '');
     if (v) set.distanceMeters = parseFloat(v);
   }
   const empty = ['weightLb', 'reps', 'rpe', 'durationSec', 'distanceMeters']
@@ -4112,12 +4121,12 @@ function addSetPrompt(ex, f, side) {
 }
 
 function parseDuration(text) {
-  const t = String(text).trim();
-  if (t.includes(':')) {
-    const [m, s] = t.split(':');
+  const txt = String(text).trim();
+  if (txt.includes(':')) {
+    const [m, s] = txt.split(':');
     return (parseInt(m, 10) || 0) * 60 + (parseInt(s, 10) || 0);
   }
-  return parseInt(t, 10) || null;
+  return parseInt(txt, 10) || null;
 }
 
 function formatSet(s) {
@@ -4125,7 +4134,7 @@ function formatSet(s) {
   if (s.weightLb != null && s.reps != null) parts.push(`${s.weightLb} x ${s.reps}`);
   else {
     if (s.weightLb != null) parts.push(`${s.weightLb} lb`);
-    if (s.reps != null) parts.push(`${s.reps} reps`);
+    if (s.reps != null) parts.push(tn('{count} rep', '{count} reps', s.reps));
   }
   // "@8", or "RIR 2" with Show effort as RIR on (effort.js). RPE is stored.
   if (s.rpe != null) parts.push(LiftEffort.inline(s.rpe, effortScale()));
@@ -4202,7 +4211,7 @@ function startRoutine(routine) {
 }
 
 function saveAsRoutine(session) {
-  const name = prompt('Name this routine', session.name || '');
+  const name = prompt(t('Name this routine'), session.name || '');
   if (name === null) return;
   const routine = LiftRoutines.fromSession(session, name, '', uid, Date.now());
   // Stored as it would be read back: a group of one is not kept.
@@ -4217,7 +4226,7 @@ function routineRow(routine, button) {
   const info = el('div');
   info.appendChild(el('div', null, routine.name));
   info.appendChild(el('div', 'muted',
-    `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'} - ${LiftRoutines.setCount(routine)} sets`));
+    t('{exercises} - {sets} sets', { exercises: tn('{count} exercise', '{count} exercises', routine.exercises.length), sets: LiftRoutines.setCount(routine) })));
   row.appendChild(info);
   row.appendChild(button);
   return row;
@@ -4229,7 +4238,7 @@ function routineRow(routine, button) {
  * words). */
 function routineTargets(e) {
   const count = Math.max(e.targetSets || 0, 1);
-  const parts = [e.targetReps != null ? `${count} x ${e.targetReps}` : `${count} ${count === 1 ? 'set' : 'sets'}`];
+  const parts = [e.targetReps != null ? `${count} x ${e.targetReps}` : tn('{count} set', '{count} sets', count)];
   if (e.targetWeightLb != null) parts.push(`${e.targetWeightLb} lb`);
   if (e.targetDurationSec != null) parts.push(formatSet({ durationSec: e.targetDurationSec }));
   const kinds = LiftSetTypes.routineSetKindsLine(e);
@@ -4256,13 +4265,13 @@ function routineTargets(e) {
 function routineSetKindsPanel(e) {
   const panel = el('div', 'setkinds');
   const count = LiftSetTypes.routineSetCount(e);
-  const choices = [[null, 'Straight'], [LiftSetTypes.DROP, 'Drop'], [LiftSetTypes.REST_PAUSE, 'Rest-pause']];
+  const choices = [[null, t('Straight')], [LiftSetTypes.DROP, t('Drop')], [LiftSetTypes.REST_PAUSE, t('Rest-pause')]];
   for (let n = 1; n < count; n++) {
     const row = el('div', 'setkind');
-    row.appendChild(el('span', 'muted', `Set ${n + 1}`));
+    row.appendChild(el('span', 'muted', t('Set {n}', { n: n + 1 })));
     const group = el('div', 'chips');
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', `Set ${n + 1} of ${e.name}`);
+    group.setAttribute('aria-label', t('Set {n} of {name}', { n: n + 1, name: e.name }));
     const current = LiftSetTypes.routineSetKindAt(e, n);
     choices.forEach(([kind, label]) => {
       const on = current === kind;
@@ -4298,12 +4307,12 @@ function routineExercises(routine, editing) {
     const actions = el('div', 'exercise-actions');
     if (i + 1 < routine.exercises.length) {
       const joined = LiftSetTypes.groupedWithNext(routine.exercises, i);
-      const chip = el('button', 'chip' + (joined ? ' on' : ''), 'Superset with next');
+      const chip = el('button', 'chip' + (joined ? ' on' : ''), t('Superset with next'));
       chip.type = 'button';
       chip.setAttribute('aria-pressed', String(joined));
       chip.title = joined
-        ? 'Done round by round with the next exercise, then the rest'
-        : 'Do this and the next exercise back to back, then rest';
+        ? t('Done round by round with the next exercise, then the rest')
+        : t('Do this and the next exercise back to back, then rest');
       chip.onclick = () => {
         LiftSetTypes.setGroupedWithNext(routine.exercises, i, !joined);
         save(KEY.routines, routines);
@@ -4317,10 +4326,10 @@ function routineExercises(routine, editing) {
     const hasKinds = !!LiftSetTypes.routineSetKinds(e);
     const kindsOpen = kindable && (hasKinds || openSetKinds.has(e.id));
     if (kindable && !hasKinds) {
-      const chip = el('button', 'chip' + (kindsOpen ? ' on' : ''), 'Drop / rest-pause');
+      const chip = el('button', 'chip' + (kindsOpen ? ' on' : ''), t('Drop / rest-pause'));
       chip.type = 'button';
       chip.setAttribute('aria-expanded', String(kindsOpen));
-      chip.title = kindsOpen ? 'Hide the choice for each set' : 'Make a set after the first a drop set or rest-pause';
+      chip.title = kindsOpen ? t('Hide the choice for each set') : t('Make a set after the first a drop set or rest-pause');
       chip.onclick = () => {
         if (kindsOpen) openSetKinds.delete(e.id);
         else openSetKinds.add(e.id);
@@ -4329,8 +4338,8 @@ function routineExercises(routine, editing) {
       actions.appendChild(chip);
     }
     if (editing) {
-      const remove = el('button', 'ghost', 'Remove');
-      remove.setAttribute('aria-label', `Remove ${e.name}`);
+      const remove = el('button', 'ghost', t('Remove'));
+      remove.setAttribute('aria-label', t('Remove {name}', { name: e.name }));
       remove.onclick = () => {
         LiftRoutines.removeExercise(routine, i);
         save(KEY.routines, routines);
@@ -4372,14 +4381,14 @@ function routineTargetFields(routine, e, i) {
   };
   const whole = (t) => { const v = parseInt(t, 10); return v > 0 ? v : null; };
   const positive = (t) => { const v = parseFloat(t); return isFinite(v) && v > 0 ? v : null; };
-  field('Sets', 'targetSets', whole, String);
-  field('Reps', 'targetReps', whole, String);
-  field('Weight (lb)', 'targetWeightLb', positive, String);
+  field(t('Sets'), 'targetSets', whole, String);
+  field(t('Reps'), 'targetReps', whole, String);
+  field(t('Weight (lb)'), 'targetWeightLb', positive, String);
   field(LiftEffort.label(scale), 'targetRpe', (t) => LiftEffort.rpe(parseFloat(t), scale),
     (v) => LiftEffort.text(v, scale));
-  field('Time (mm:ss)', 'targetDurationSec', (t) => parseDuration(t) || null,
+  field(t('Time (mm:ss)'), 'targetDurationSec', (t) => parseDuration(t) || null,
     (v) => formatSet({ durationSec: v }));
-  field('Distance (m)', 'targetDistanceMeters', positive, String);
+  field(t('Distance (m)'), 'targetDistanceMeters', positive, String);
   return grid;
 }
 
@@ -4389,7 +4398,7 @@ function routineTargetFields(routine, e, i) {
  * closes it. LIFT superproject spec 2026-12-02 item 28. */
 function routineEditor(routine) {
   const panel = el('div', 'routine-editor');
-  const label = el('label', null, 'Name');
+  const label = el('label', null, t('Name'));
   const name = el('input');
   name.type = 'text';
   name.id = `routine-name-${routine.id}`;
@@ -4399,14 +4408,14 @@ function routineEditor(routine) {
   panel.appendChild(label);
   panel.appendChild(name);
   panel.appendChild(routineExercises(routine, true));
-  const add = el('button', 'ghost wide', 'Add exercise');
+  const add = el('button', 'ghost wide', t('Add exercise'));
   add.onclick = () => openExercisePicker(null, (exName, equipment) => {
     routine.exercises.push(LiftRoutines.newExercise(exName, equipment, uid));
     save(KEY.routines, routines);
     render();
   });
   panel.appendChild(add);
-  const done = el('button', 'wide', 'Done');
+  const done = el('button', 'wide', t('Done'));
   done.onclick = () => { editingRoutineId = null; render(); };
   panel.appendChild(done);
   return panel;
@@ -4438,7 +4447,7 @@ function arrangePanel(folderLabel, listed) {
       if (from) moveTo(from, dragging.index, routine, routine.exercises.length);
       dragging = null;
     });
-    if (!routine.exercises.length) section.appendChild(el('p', 'muted small', 'No exercises. Drag one here.'));
+    if (!routine.exercises.length) section.appendChild(el('p', 'muted small', t('No exercises. Drag one here.')));
     routine.exercises.forEach((e, i) => {
       const item = el('div', 'arrange-item');
       item.draggable = true;
@@ -4461,11 +4470,11 @@ function arrangePanel(folderLabel, listed) {
       const text = el('span', null, e.equipment ? `${e.name} (${e.equipment})` : e.name);
       item.appendChild(text);
       const menu = el('select');
-      menu.setAttribute('aria-label', `Move ${e.name}`);
-      const options = [['', 'Move\u2026']];
-      if (i > 0) options.push(['up', 'Move up']);
-      if (i + 1 < routine.exercises.length) options.push(['down', 'Move down']);
-      listed.filter((r) => r !== routine).forEach((r) => options.push([`to:${r.id}`, `Move to ${r.name}`]));
+      menu.setAttribute('aria-label', t('Move {name}', { name: e.name }));
+      const options = [['', t('Move\u2026')]];
+      if (i > 0) options.push(['up', t('Move up')]);
+      if (i + 1 < routine.exercises.length) options.push(['down', t('Move down')]);
+      listed.filter((r) => r !== routine).forEach((r) => options.push([`to:${r.id}`, t('Move to {name}', { name: r.name })]));
       options.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; menu.appendChild(o); });
       menu.onchange = () => {
         const v = menu.value;
@@ -4484,7 +4493,7 @@ function arrangePanel(folderLabel, listed) {
 
   const others = routines.filter((r) => (r.folder || '').trim().toLowerCase() !== folderValue.toLowerCase());
   if (others.length) {
-    const copy = el('button', 'ghost wide', 'Copy a routine in');
+    const copy = el('button', 'ghost wide', t('Copy a routine in'));
     copy.setAttribute('aria-expanded', String(copyInOpen));
     copy.onclick = () => { copyInOpen = !copyInOpen; render(); };
     panel.appendChild(copy);
@@ -4493,7 +4502,7 @@ function arrangePanel(folderLabel, listed) {
         panel.appendChild(el('div', 'muted small', group.folder));
         group.routines.forEach((r) => {
           const b = el('button', 'chip wide', r.name);
-          b.setAttribute('aria-label', `Copy ${r.name} from ${group.folder} into ${folderLabel}`);
+          b.setAttribute('aria-label', t('Copy {name} from {from} into {to}', { name: r.name, from: group.folder, to: folderLabel }));
           b.onclick = () => {
             routines.push(LiftRoutines.copyInto(r, folderValue, routines, uid, Date.now()));
             save(KEY.routines, routines);
@@ -4505,7 +4514,7 @@ function arrangePanel(folderLabel, listed) {
       });
     }
   }
-  const done = el('button', 'wide', 'Done');
+  const done = el('button', 'wide', t('Done'));
   done.onclick = () => { arrangingFolder = null; copyInOpen = false; render(); };
   panel.appendChild(done);
   return panel;
@@ -4529,7 +4538,7 @@ function renderUpNext() {
   const current = LiftRotation.current(routines, ownSessions());
   const routine = current && routines.find((r) => r.id === current.upNext.routineId);
   if (!routine) return;
-  const go = el('button', 'wide ghost', `Up next: ${routine.name} \u00b7 ${current.folder}`);
+  const go = el('button', 'wide ghost', t('Up next: {name} \u00b7 {folder}', { name: routine.name, folder: current.folder }));
   go.onclick = () => startRoutine(routine);
   wrap.appendChild(go);
 }
@@ -4557,7 +4566,7 @@ function progressionHint(session, ex, sided) {
     box.appendChild(el('p', 'muted', LiftDeload.line(light.weight, light.from, light.sets, light.reps, 'lb')));
     const open = LiftProgression.openSets(ex, LiftProgression.routineExercise(session, ex, ctx), light.weight);
     if (open.length) {
-      const use = el('button', 'ghost', `Use ${LiftProgression.text(light.weight)} lb`);
+      const use = el('button', 'ghost', t('Use {weight} lb', { weight: LiftProgression.text(light.weight) }));
       use.onclick = () => {
         open.forEach((st) => { st.weightLb = light.weight; });
         save(KEY.workouts, workouts);
@@ -4594,8 +4603,8 @@ function warmupHint(ex, gym, sided) {
   if (!s) return null;
   const box = el('div', 'progression');
   box.appendChild(el('p', 'muted', s.line));
-  const add = el('button', 'ghost', 'Add');
-  add.setAttribute('aria-label', `Add warmups for ${ex.name}`);
+  const add = el('button', 'ghost', t('Add'));
+  add.setAttribute('aria-label', t('Add warmups for {name}', { name: ex.name }));
   add.onclick = () => {
     ex.sets = LiftWarmup.withRamp(ex, s.steps, uid);
     save(KEY.workouts, workouts);
@@ -4616,7 +4625,7 @@ function duplicateRoutinePanel(routine) {
   const title = el('strong', null, LiftDuplicate.ROUTINE_TITLE);
   title.id = 'dup-routine-title';
   panel.appendChild(title);
-  const label = el('label', null, 'Name');
+  const label = el('label', null, t('Name'));
   label.htmlFor = 'dup-routine-name';
   panel.appendChild(label);
   const field = el('input');
@@ -4627,7 +4636,7 @@ function duplicateRoutinePanel(routine) {
   panel.appendChild(field);
   const sentence = LiftDuplicate.folderSentence(routine);
   if (sentence) panel.appendChild(el('p', 'muted', sentence));
-  const go = el('button', 'wide', 'Duplicate');
+  const go = el('button', 'wide', t('Duplicate'));
   go.type = 'button';
   const sync = () => { go.disabled = !LiftDuplicate.routineNameOk(field.value); };
   field.addEventListener('input', sync);
@@ -4652,7 +4661,7 @@ function duplicateRoutinePanel(routine) {
     e.preventDefault();
     finish();
   });
-  const cancel = el('button', 'wide ghost', 'Cancel');
+  const cancel = el('button', 'wide ghost', t('Cancel'));
   cancel.type = 'button';
   cancel.onclick = () => { duplicatingRoutineId = null; render(); };
   panel.appendChild(go);
@@ -4667,7 +4676,7 @@ function renderRoutines() {
 
   if (routines.length) {
     const card = el('div', 'card');
-    card.appendChild(el('strong', null, 'Your routines'));
+    card.appendChild(el('strong', null, t('Your routines')));
     // A named folder is a rotation (rotation.js): listed in its order, with
     // the routine after the last one started from it marked Up next.
     const upNext = LiftRotation.upNextIds(routines, ownSessions());
@@ -4676,8 +4685,8 @@ function renderRoutines() {
       const head = el('div', 'mealhead');
       head.appendChild(el('span', null, group.folder));
       const arranging = arrangingFolder === group.folder;
-      const arrange = el('button', 'ghost small', arranging ? 'Done' : 'Arrange');
-      arrange.setAttribute('aria-label', arranging ? `Done arranging ${group.folder}` : `Arrange ${group.folder}`);
+      const arrange = el('button', 'ghost small', arranging ? t('Done') : t('Arrange'));
+      arrange.setAttribute('aria-label', arranging ? t('Done arranging {folder}', { folder: group.folder }) : t('Arrange {folder}', { folder: group.folder }));
       arrange.onclick = () => {
         arrangingFolder = arranging ? null : group.folder;
         editingRoutineId = null;
@@ -4696,7 +4705,7 @@ function renderRoutines() {
         return;
       }
       listed.forEach((routine) => {
-        const go = el('button', 'ghost', 'Start');
+        const go = el('button', 'ghost', t('Start'));
         go.onclick = () => startRoutine(routine);
         const row = routineRow(routine, go);
         // The name opens the routine's exercises, where a superset is made.
@@ -4707,17 +4716,17 @@ function renderRoutines() {
         const name = el('div', null, routine.name);
         if (upNext.has(routine.id)) {
           name.appendChild(document.createTextNode(' '));
-          name.appendChild(el('span', 'upnext', 'Up next'));
+          name.appendChild(el('span', 'upnext', t('Up next')));
         }
         head.appendChild(name);
         const count = el('div', 'muted', row.firstChild.lastChild.textContent);
-        count.appendChild(el('span', 'routinehead-hint', open ? ' \u00b7 Hide exercises' : ' \u00b7 Exercises'));
+        count.appendChild(el('span', 'routinehead-hint', open ? t(' \u00b7 Hide exercises') : t(' \u00b7 Exercises')));
         head.appendChild(count);
         head.onclick = () => { openRoutineId = open ? null : routine.id; render(); };
         row.replaceChild(head, row.firstChild);
         // Duplicate asks for the copy's name first (duplicate.js, spec
         // section 31); Edit renames it later, like any routine.
-        const dup = el('button', 'ghost', 'Duplicate');
+        const dup = el('button', 'ghost', t('Duplicate'));
         dup.type = 'button';
         dup.setAttribute('aria-label', LiftDuplicate.actionName(routine.name));
         dup.setAttribute('aria-expanded', String(duplicatingRoutineId === routine.id));
@@ -4728,17 +4737,17 @@ function renderRoutines() {
           if (field) { field.focus(); field.select(); }
         };
         const drop = el('button', 'x', '×');
-        drop.setAttribute('aria-label', `Delete ${routine.name}`);
+        drop.setAttribute('aria-label', t('Delete {name}', { name: routine.name }));
         drop.onclick = () => {
-          if (!confirm(`Delete the routine "${routine.name}"? Workouts you already logged from it stay.`)) return;
+          if (!confirm(t('Delete the routine "{name}"? Workouts you already logged from it stay.', { name: routine.name }))) return;
           routines = routines.filter((r) => r.id !== routine.id);
           save(KEY.routines, routines);
           render();
         };
         // Edit, Start, Duplicate and Delete as one group, which wraps under
         // the name on a phone rather than squeezing it.
-        const edit = el('button', 'ghost', 'Edit');
-        edit.setAttribute('aria-label', `Edit ${routine.name}`);
+        const edit = el('button', 'ghost', t('Edit'));
+        edit.setAttribute('aria-label', t('Edit {name}', { name: routine.name }));
         edit.onclick = () => { editingRoutineId = editingRoutineId === routine.id ? null : routine.id; render(); };
         const buttons = el('div', 'routineactions');
         buttons.appendChild(edit);
@@ -4756,7 +4765,7 @@ function renderRoutines() {
       if (!rotationSaid && listed.some((r) => upNext.has(r.id))) {
         rotationSaid = true;
         card.appendChild(el('p', 'muted small',
-          'A folder is a rotation: Up next is the routine after the last one you started from it.'));
+          t('A folder is a rotation: Up next is the routine after the last one you started from it.')));
       }
     });
     wrap.appendChild(card);
@@ -4776,21 +4785,21 @@ function startersCard(unclaimed) {
   const card = el('details', 'card starters');
   card.open = startersOpen;
   card.ontoggle = () => { startersOpen = card.open; };
-  card.appendChild(el('summary', null, `Starter routines (${unclaimed.length})`));
+  card.appendChild(el('summary', null, t('Starter routines ({n})', { n: unclaimed.length })));
 
   const days = LiftSplitPicks.days(localStorage);
   const gym = LiftGyms.now(localStorage, uid);
-  card.appendChild(el('div', 'muted small', 'Days a week'));
+  card.appendChild(el('div', 'muted small', t('Days a week')));
   const dayChips = el('div', 'chips');
   dayChips.setAttribute('role', 'group');
-  dayChips.setAttribute('aria-label', 'Days a week');
+  dayChips.setAttribute('aria-label', t('Days a week'));
   chips(dayChips, LiftSplitPicks.DAY_CHOICES.map((d) => ({ label: String(d), d })),
     (i) => i.d === days,
     (i) => { LiftSplitPicks.setDays(i.d, localStorage); showAllSplits = false; render(); });
   card.appendChild(dayChips);
   const where = el('p', 'muted small');
-  where.appendChild(document.createTextNode(`With your equipment at ${gym.name} \u00b7 `));
-  const change = el('button', 'linkbutton', 'Change');
+  where.appendChild(document.createTextNode(t('With your equipment at {gym} \u00b7 ', { gym: gym.name })));
+  const change = el('button', 'linkbutton', t('Change'));
   change.onclick = () => {
     openGymParts.add('all:gyms');
     openGymParts.add(`${gym.id}:gym`);
@@ -4830,7 +4839,7 @@ function startersCard(unclaimed) {
     const missing = members.filter((r) => !LiftRoutines.alreadySaved(r, routines));
     if (missing.length) {
       const add = el('button', 'ghost wide', LiftSplitPicks.addText(missing.length));
-      add.setAttribute('aria-label', `${LiftSplitPicks.addText(missing.length)} from ${split.folder}`);
+      add.setAttribute('aria-label', t('{add} from {folder}', { add: LiftSplitPicks.addText(missing.length), folder: split.folder }));
       add.onclick = () => {
         // It skips any already saved.
         missing.forEach((r) => routines.push(LiftRoutines.copyOf(r, uid, Date.now())));
@@ -4839,7 +4848,7 @@ function startersCard(unclaimed) {
       };
       card.appendChild(add);
     } else {
-      card.appendChild(el('p', 'muted small', 'Added to your routines.'));
+      card.appendChild(el('p', 'muted small', t('Added to your routines.')));
     }
   });
 
@@ -4852,8 +4861,8 @@ function startersCard(unclaimed) {
       head.appendChild(el('span', null, group.folder));
       card.appendChild(head);
       group.routines.forEach((starter) => {
-        const add = el('button', 'ghost', 'Add');
-        add.setAttribute('aria-label', `Add ${starter.name} from ${group.folder}`);
+        const add = el('button', 'ghost', t('Add'));
+        add.setAttribute('aria-label', t('Add {name} from {folder}', { name: starter.name, folder: group.folder }));
         add.onclick = () => {
           routines.push(LiftRoutines.copyOf(starter, uid, Date.now()));
           save(KEY.routines, routines);
@@ -4963,12 +4972,12 @@ function refreshRoutes() {
   }, () => { /* no engine: the plain line stays */ });
 }
 
-const outdoorLabel = (type) => (LiftOutdoor.TYPES.find((t) => t.key === type) || { label: 'Outdoor' }).label;
+const outdoorLabel = (type) => (LiftOutdoor.TYPES.find((t) => t.key === type) || { label: t('Outdoor') }).label;
 const outdoorOn = (day) => outdoor
   .filter((a) => dateKey(new Date(a.startedAtEpochMs)) === day)
   .sort((a, b) => a.startedAtEpochMs - b.startedAtEpochMs);
 const distanceUnit = () => (settings.distanceUnit === 'kilometers' ? 'kilometers' : 'miles');
-const activityDate = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const activityDate = (ms) => new Date(ms).toLocaleDateString((typeof LiftI18n === 'undefined' ? undefined : LiftI18n.dateLocale()), { weekday: 'short', month: 'short', day: 'numeric' });
 
 function outdoorPace(a) {
   const pace = LiftOutdoor.paceSecondsPerMeter(a);
@@ -5010,7 +5019,7 @@ function drawRoute(canvas, route, aspect, emptyText) {
     ctx.fillStyle = LiftAppearance.cssColor('var(--muted)');
     ctx.font = '15px -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(emptyText || 'No route recorded', w / 2, h / 2);
+    ctx.fillText(emptyText || t('No route recorded'), w / 2, h / 2);
     return;
   }
 
@@ -5053,7 +5062,7 @@ function renderOutdoor() {
   // Start, and the day's activities.
   const card = el('div', 'card');
   const head = el('div', 'cardhead');
-  head.appendChild(el('span', 'muted', 'Record a route'));
+  head.appendChild(el('span', 'muted', t('Record a route')));
   const units = el('div', 'chips');
   chips(units, [{ label: 'mi', v: 'miles' }, { label: 'km', v: 'kilometers' }],
     (i) => i.v === unit,
@@ -5072,7 +5081,7 @@ function renderOutdoor() {
   card.appendChild(buttons);
 
   if (!navigator.geolocation) {
-    card.appendChild(el('p', 'muted', "This browser can't read your location, so it can't record a route."));
+    card.appendChild(el('p', 'muted', t("This browser can't read your location, so it can't record a route.")));
     buttons.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   }
 
@@ -5092,7 +5101,7 @@ function renderOutdoor() {
     wrap.appendChild(buildLiveCard());
   } else if (last) {
     const lastCard = el('button', 'card linkcard');
-    lastCard.appendChild(el('strong', 'cardtitle', 'Last route'));
+    lastCard.appendChild(el('strong', 'cardtitle', t('Last route')));
     const canvas = keep || el('div', 'routebox');
     lastRouteBox = canvas;
     lastRouteKey = routeKey(last.route);
@@ -5102,9 +5111,9 @@ function renderOutdoor() {
     line.appendChild(el('span', 'muted', activityDate(last.startedAtEpochMs)));
     lastCard.appendChild(line);
     statGrid(lastCard, [
-      ['Distance', LiftOutdoor.distanceText(last.distanceMeters, unit)],
-      ['Time', LiftOutdoor.durationText(LiftOutdoor.durationMs(last))],
-      ['Pace', outdoorPace(last)],
+      [t('Distance'), LiftOutdoor.distanceText(last.distanceMeters, unit)],
+      [t('Time'), LiftOutdoor.durationText(LiftOutdoor.durationMs(last))],
+      [t('Pace'), outdoorPace(last)],
     ]);
     lastCard.onclick = () => openReview(last.id);
     wrap.appendChild(lastCard);
@@ -5115,18 +5124,18 @@ function renderOutdoor() {
   }
 
   const bestsCard = el('div', 'card');
-  bestsCard.appendChild(el('strong', 'cardtitle', 'Personal bests'));
+  bestsCard.appendChild(el('strong', 'cardtitle', t('Personal bests')));
   const bests = LiftOutdoor.bests(outdoor);
   if (!bests.length) {
     bestsCard.appendChild(el('p', 'muted',
-      'Your last route and your best distance, time and pace show up here after your first run, walk or hike.'));
+      t('Your last route and your best distance, time and pace show up here after your first run, walk or hike.')));
   }
   bests.forEach((b) => {
     bestsCard.appendChild(el('div', 'besthead', `${b.label} - ${b.count} ${b.count === 1 ? 'activity' : 'activities'}`));
     statGrid(bestsCard, [
-      ['Farthest', b.longestDistanceMeters != null ? LiftOutdoor.distanceText(b.longestDistanceMeters, unit) : '—'],
-      ['Longest', b.longestDurationMs != null ? LiftOutdoor.durationText(b.longestDurationMs) : '—'],
-      ['Fastest pace', b.fastestPaceSecondsPerMeter != null ? LiftOutdoor.paceText(b.fastestPaceSecondsPerMeter, unit) : '—'],
+      [t('Farthest'), b.longestDistanceMeters != null ? LiftOutdoor.distanceText(b.longestDistanceMeters, unit) : '—'],
+      [t('Longest'), b.longestDurationMs != null ? LiftOutdoor.durationText(b.longestDurationMs) : '—'],
+      [t('Fastest pace'), b.fastestPaceSecondsPerMeter != null ? LiftOutdoor.paceText(b.fastestPaceSecondsPerMeter, unit) : '—'],
     ]);
   });
   wrap.appendChild(bestsCard);
@@ -5143,12 +5152,12 @@ let liveCard = null;
 
 function buildLiveCard() {
   const card = el('div', 'card');
-  card.appendChild(el('strong', 'cardtitle', `Recording \u00b7 ${outdoorLabel(recording.activityType)}`));
+  card.appendChild(el('strong', 'cardtitle', t('Recording \u00b7 {activity}', { activity: outdoorLabel(recording.activityType) })));
   const canvas = el('div', 'routebox');
   card.appendChild(canvas);
 
   const grid = el('div', 'stats');
-  const cells = ['Time', 'Distance', 'Pace'].map((label) => {
+  const cells = [t('Time'), t('Distance'), t('Pace')].map((label) => {
     const cell = el('div');
     cell.appendChild(el('div', 'muted small', label));
     const value = el('div', 'stat');
@@ -5169,14 +5178,14 @@ function buildLiveCard() {
   card.appendChild(status);
 
   const row = el('div', 'row');
-  const open = el('button', 'ghost', 'Open');
+  const open = el('button', 'ghost', t('Open'));
   open.onclick = openRecording;
-  const finish = el('button', null, 'Finish');
+  const finish = el('button', null, t('Finish'));
   finish.onclick = finishRecording;
   row.appendChild(open);
   row.appendChild(finish);
   card.appendChild(row);
-  card.appendChild(el('p', 'muted small', 'LIFT records only while this page is on screen.'));
+  card.appendChild(el('p', 'muted small', t('LIFT records only while this page is on screen.')));
 
   liveCard = { canvas, time: cells[0], distance: cells[1], pace: cells[2], status, extras, open };
   return card;
@@ -5216,8 +5225,8 @@ const heartRateOff = () => LiftHeartRate.setting(localStorage) === 'off';
 const heartRateOffered = () => !!recording && LiftHeartRate.available() && !heartRateOff();
 
 function heartRateStatus() {
-  if (hr && hr.state === 'reconnecting') return 'Reconnecting heart rate\u2026';
-  if (hr && hr.state === 'lost') return 'Heart rate disconnected.';
+  if (hr && hr.state === 'reconnecting') return t('Reconnecting heart rate\u2026');
+  if (hr && hr.state === 'lost') return t('Heart rate disconnected.');
   return hr ? '' : hrMessage;
 }
 
@@ -5229,7 +5238,7 @@ function drawHeartRate(slot) {
   const bpm = hr && hr.last ? LiftHeartRate.shown(hr.last, Date.now()) : null;
   if (bpm == null) return;
   slot.appendChild(el('div', 'stat', `${bpm} bpm`));
-  slot.appendChild(el('div', 'muted small hrsource', `from ${hr.name || LiftHeartRate.UNNAMED}`));
+  slot.appendChild(el('div', 'muted small hrsource', t('from {device}', { device: hr.name || LiftHeartRate.UNNAMED })));
 }
 
 /* Called every second with the rest of the live numbers, so a stale number
@@ -5281,7 +5290,7 @@ function connectHeartRate() {
     LiftHeartRate.refusal(error).then((why) => {
       if (hrAsked !== mine || hr) return;   // another tap, Finish or Discard meanwhile
       if (why === 'off') hrMessage = LiftHeartRate.BLUETOOTH_OFF;
-      else if (why === 'failed') hrMessage = "Couldn't connect to that device.";
+      else if (why === 'failed') hrMessage = t("Couldn't connect to that device.");
       refreshHeartRate();
     });
   });
@@ -5310,7 +5319,7 @@ function heartRateOfRun() {
  * is connected and keeps nothing of the run's readings. */
 function renderHeartRateSettings() {
   chips($('#heart-rate-mode'),
-    [{ label: 'Automatic', v: 'automatic' }, { label: 'Off', v: 'off' }],
+    [{ label: t('Automatic'), v: 'automatic' }, { label: t('Off'), v: 'off' }],
     (i) => i.v === LiftHeartRate.setting(localStorage),
     (i) => {
       LiftHeartRate.setSetting(i.v, localStorage);
@@ -5441,7 +5450,7 @@ document.addEventListener('keydown', (ev) => {
 function showRecording() {
   $('#rec-title').textContent = outdoorLabel(recording.activityType);
   openModal($('#recording'), $('#rec-title'));
-  $('#rec-finish').textContent = `Finish ${outdoorLabel(recording.activityType).toLowerCase()}`;
+  $('#rec-finish').textContent = t('Finish {activity}', { activity: outdoorLabel(recording.activityType).toLowerCase() });
   $('#rec-canvas').liveLen = null;
   updateRecording();
 }
@@ -5465,7 +5474,7 @@ function onFix(position) {
   if (!recording) return;
   lastFixAt = Date.now();
   gpsProblem = position.coords.accuracy > LiftOutdoor.MAX_ACCURACY_METERS
-    ? `Weak GPS signal (${Math.round(position.coords.accuracy)} m). Waiting for a better fix.` : '';
+    ? t('Weak GPS signal ({n} m). Waiting for a better fix.', { n: Math.round(position.coords.accuracy) }) : '';
   const route = recording.route;
   const point = LiftOutdoor.acceptFix(route[route.length - 1] || null, position.coords,
     position.timestamp || Date.now(), recording.startedAtEpochMs);
@@ -5478,15 +5487,15 @@ function onFix(position) {
 
 function onFixError(error) {
   gpsProblem = error.code === 1
-    ? 'Location is turned off for this site. Allow it in your browser settings to record a route.'
-    : 'Looking for GPS\u2026';
+    ? t('Location is turned off for this site. Allow it in your browser settings to record a route.')
+    : t('Looking for GPS\u2026');
   updateRecording();
 }
 
 /* What the status line says, apart from the route view's own "waiting" text. */
 function recordingProblem() {
   if (gpsProblem) return gpsProblem;
-  if (lastFixAt && Date.now() - lastFixAt > 20000) return 'No GPS update for a while. Keep LIFT open on screen.';
+  if (lastFixAt && Date.now() - lastFixAt > 20000) return t('No GPS update for a while. Keep LIFT open on screen.');
   return '';
 }
 
@@ -5556,7 +5565,7 @@ function saveChecked(key, value) {
 function finishRecording() {
   if (!recording) return null;
   const route = recording.route;
-  if (route.length < 2 && !confirm('No route was recorded. Save the time anyway?')) return null;
+  if (route.length < 2 && !confirm(t('No route was recorded. Save the time anyway?'))) return null;
   const activity = {
     id: recording.id,
     activityType: recording.activityType,
@@ -5568,7 +5577,7 @@ function finishRecording() {
     ...heartRateOfRun(),
   };
   if (!saveChecked(KEY.outdoor, outdoor.concat([activity]))) {
-    alert(`Could not save this ${outdoorLabel(recording.activityType).toLowerCase()}. It is still recording and the route so far is kept. Try Finish again.`);
+    alert(t('Could not save this {activity}. It is still recording and the route so far is kept. Try Finish again.', { activity: outdoorLabel(recording.activityType).toLowerCase() }));
     return null;
   }
   outdoor.push(activity);
@@ -5583,7 +5592,7 @@ function finishRecording() {
 $('#rec-finish').onclick = finishRecording;
 
 $('#rec-discard').onclick = () => {
-  if (!recording || !confirm('Discard this recording? The route so far is lost.')) return;
+  if (!recording || !confirm(t('Discard this recording? The route so far is lost.'))) return;
   recording = null;
   localStorage.removeItem(KEY.recording);
   stopWatching();
@@ -5601,23 +5610,23 @@ function openReview(id) {
   const unit = distanceUnit();
   $('#review-title').textContent = outdoorLabel(a.activityType);
   openModal($('#review'), $('#review-title'));
-  $('#review-date').textContent = new Date(a.startedAtEpochMs).toLocaleString(undefined,
+  $('#review-date').textContent = new Date(a.startedAtEpochMs).toLocaleString((typeof LiftI18n === 'undefined' ? undefined : LiftI18n.dateLocale()),
     { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const stats = $('#review-stats');
   stats.innerHTML = '';
   const climb = unit === 'kilometers'
     ? `${Math.round(a.elevationGainMeters || 0)} m` : `${Math.round((a.elevationGainMeters || 0) * 3.28084)} ft`;
   statGrid(stats, [
-    ['Distance', LiftOutdoor.distanceText(a.distanceMeters, unit)],
-    ['Time', LiftOutdoor.durationText(LiftOutdoor.durationMs(a))],
-    ['Pace', outdoorPace(a)],
+    [t('Distance'), LiftOutdoor.distanceText(a.distanceMeters, unit)],
+    [t('Time'), LiftOutdoor.durationText(LiftOutdoor.durationMs(a))],
+    [t('Pace'), outdoorPace(a)],
   ]);
-  statGrid(stats, [['Climb', climb], ['GPS points', String((a.route || []).length)], ['', '']]);
+  statGrid(stats, [[t('Climb'), climb], [t('GPS points'), String((a.route || []).length)], ['', '']]);
   const rateLine = LiftHeartRate.line(a.averageBpm, a.maxBpm);
   if (rateLine) {
     const rate = el('div');
     rate.appendChild(el('div', 'stat', rateLine));
-    if (a.heartRateSource) rate.appendChild(el('div', 'muted small hrsource', `from ${a.heartRateSource}`));
+    if (a.heartRateSource) rate.appendChild(el('div', 'muted small hrsource', t('from {device}', { device: a.heartRateSource })));
     stats.appendChild(rate);
   }
   window.scrollTo(0, 0);
@@ -5627,7 +5636,7 @@ function openReview(id) {
 $('#review-close').onclick = () => { reviewingId = null; dropRoute($('#review-canvas')); closeModal($('#review')); };
 $('#review-delete').onclick = () => {
   const a = outdoor.find((x) => x.id === reviewingId);
-  if (!a || !confirm(`Delete this ${outdoorLabel(a.activityType).toLowerCase()}? It can't be undone.`)) return;
+  if (!a || !confirm(t("Delete this {activity}? It can't be undone.", { activity: outdoorLabel(a.activityType).toLowerCase() }))) return;
   outdoor = outdoor.filter((x) => x.id !== reviewingId);
   save(KEY.outdoor, outdoor);
   reviewingId = null;
@@ -5667,10 +5676,10 @@ LiftAppearance.onChange(() => {
 const COACH_URL = 'https://www.dugcanlift.com/coach/';
 
 const WINDOWS = [
-  { label: '4 weeks', weeks: 4 },
-  { label: '8 weeks', weeks: 8 },
-  { label: '12 weeks', weeks: 12 },
-  { label: '6 months', weeks: 26 },
+  { label: t('4 weeks'), weeks: 4 },
+  { label: t('8 weeks'), weeks: 8 },
+  { label: t('12 weeks'), weeks: 12 },
+  { label: t('6 months'), weeks: 26 },
 ];
 
 function clientId() {
@@ -5749,8 +5758,8 @@ function buildPayload(weeks, itemised) {
         const fe = LiftNutrients.itemRows(entries);
         if (fe) day.fe = fe;
       } else {
-        const t = totals(entries);
-        day.ft = [t.calories, t.proteinG, t.fatG, t.carbsG, t.fiberG];
+        const tot = totals(entries);
+        day.ft = [tot.calories, tot.proteinG, tot.fatG, tot.carbsG, tot.fiberG];
       }
       // Saturated fat, sugar and sodium totals with their coverage counts, sent
       // with itemised days too so a coach never has to add them up.
@@ -5826,32 +5835,32 @@ function weekSummary() {
     daySessions.forEach((s) => { sets += sessionSets(s); volume += sessionVolume(s); });
     const entries = entriesFor(key);
     if (entries.length) {
-      const t = totals(entries);
-      kcal += t.calories;
-      protein += t.proteinG;
+      const tot = totals(entries);
+      kcal += tot.calories;
+      protein += tot.proteinG;
       logged++;
     }
   });
 
   const lines = [
-    'Last 7 days',
-    `Training   ${sessions} session${sessions === 1 ? '' : 's'} · ${sets} sets`
+    t('Last 7 days'),
+    t('Training   {sessions} · {sets} sets', { sessions: tn('{count} session', '{count} sessions', sessions), sets })
       + (volume ? ` · ${Math.round(volume).toLocaleString()} lb` : ''),
   ];
   if (logged) {
     const avgKcal = Math.round(kcal / logged);
     const avgProtein = Math.round(protein / logged);
-    lines.push(`Fuel       ${avgKcal.toLocaleString()} kcal · ${avgProtein} g protein`
-      + (goal ? `  (goal ${goal.calories.toLocaleString()} · ${goal.proteinG})` : '')
-      + `  over ${logged} logged day${logged === 1 ? '' : 's'}`);
+    lines.push(t('Fuel       {kcal} kcal · {protein} g protein', { kcal: avgKcal.toLocaleString(), protein: avgProtein })
+      + (goal ? t('  (goal {kcal} · {protein})', { kcal: goal.calories.toLocaleString(), protein: goal.proteinG }) : '')
+      + tn('  over {count} logged day', '  over {count} logged days', logged));
   } else {
-    lines.push('Fuel       nothing logged this week');
+    lines.push(t('Fuel       nothing logged this week'));
   }
 
   const dates = Object.keys(weights).sort();
   if (dates.length) {
     const latest = dates[dates.length - 1];
-    lines.push(`Weight     ${weights[latest]} lb on ${shortLabel(latest)}`);
+    lines.push(t('Weight     {weight} lb on {day}', { weight: weights[latest], day: shortLabel(latest) }));
   }
   return lines.join('\n');
 }
@@ -5859,18 +5868,18 @@ function weekSummary() {
 async function sendToCoach() {
   const button = $('#coach-send');
   button.disabled = true;
-  button.textContent = 'Preparing…';
+  button.textContent = t('Preparing…');
   try {
     const link = await buildLink(coach.weeks, coach.itemised);
-    const name = coach.you || 'your client';
-    const subject = `LIFT log from ${name} — ${shortLabel(todayKey())}`;
+    const name = coach.you || t('your client');
+    const subject = t('LIFT log from {name} — {day}', { name, day: shortLabel(todayKey()) });
     const body = [
-      `Open the log:`,
+      t('Open the log:'),
       link,
       ``,
       weekSummary(),
       ``,
-      `Covers the last ${coach.weeks} weeks. Sent from LIFT.`,
+      t('Covers the last {n} weeks. Sent from LIFT.', { n: coach.weeks }),
     ].join('\n');
 
     // mailto is plain text by definition, so the link stands on its own line
@@ -5878,10 +5887,10 @@ async function sendToCoach() {
     location.href = `mailto:${encodeURIComponent(coach.email)}`
       + `?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   } catch (e) {
-    alert('Could not build the link: ' + e.message);
+    alert(t('Could not build the link: {error}', { error: e.message }));
   } finally {
     button.disabled = false;
-    button.textContent = 'Send to Coach';
+    button.textContent = t('Send to Coach');
   }
 }
 
@@ -5895,8 +5904,8 @@ function updateLinkSize() {
     try {
       const link = await buildLink(coach.weeks, coach.itemised);
       const kb = link.length / 1024;
-      note.textContent = `About ${kb.toFixed(1)} KB of email.`
-        + (kb > 16 ? ' That is long enough that some mail apps will break it — send a shorter window.' : '');
+      note.textContent = t('About {kb} KB of email.', { kb: kb.toFixed(1) })
+        + (kb > 16 ? t(' That is long enough that some mail apps will break it — send a shorter window.') : '');
       note.style.color = kb > 16 ? 'var(--accent-text)' : '';
     } catch (e) {
       note.textContent = '';
@@ -5920,20 +5929,20 @@ function renderCoach() {
   const to = $('#coach-to');
   to.innerHTML = '';
   to.appendChild(el('p', 'muted',
-    `Goes to ${coach.email}${coach.you ? `, from ${coach.you}` : ''}. `
-    + 'Your email app opens with it all written — you just hit send.'));
+    (coach.you ? t('Goes to {email}, from {name}. ', { email: coach.email, name: coach.you }) : t('Goes to {email}. ', { email: coach.email }))
+    + t('Your email app opens with it all written — you just hit send.')));
 
   chips($('#coach-window'), WINDOWS,
     (i) => coach.weeks === i.weeks,
     (i) => { coach.weeks = i.weeks; save(KEY.coach, coach); renderCoach(); });
 
   chips($('#coach-detail'),
-    [{ label: 'Daily totals', v: false }, { label: 'Every food logged', v: true }],
+    [{ label: t('Daily totals'), v: false }, { label: t('Every food logged'), v: true }],
     (i) => coach.itemised === i.v,
     (i) => { coach.itemised = i.v; save(KEY.coach, coach); renderCoach(); });
 
   chips($('#coach-route'),
-    [{ label: "Don't send", v: false }, { label: 'Send, trimmed', v: true }],
+    [{ label: t("Don't send"), v: false }, { label: t('Send, trimmed'), v: true }],
     (i) => !!coach.route === i.v,
     (i) => { coach.route = i.v; save(KEY.coach, coach); renderCoach(); });
 
@@ -5943,7 +5952,7 @@ function renderCoach() {
 $('#coach-save').onclick = () => {
   const email = $('#coach-email').value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    alert("That doesn't look like an email address.");
+    alert(t("That doesn't look like an email address."));
     return;
   }
   coach.email = email;
@@ -6140,21 +6149,21 @@ function loadBackup(file) {
 
       render();
       alert(added
-        ? `Restored. Added ${added} ${added === 1 ? 'entry' : 'entries'} this device didn't already have.`
-        : 'Restored. This device already had everything in that file.');
+        ? tn("Restored. Added {count} entry this device didn't already have.", "Restored. Added {count} entries this device didn't already have.", added)
+        : t('Restored. This device already had everything in that file.'));
     } catch (e) {
-      alert("That file isn't a LIFT backup.");
+      alert(t("That file isn't a LIFT backup."));
     }
   };
-  reader.onerror = () => alert('Could not read that file.');
+  reader.onerror = () => alert(t('Could not read that file.'));
   reader.readAsText(file);
 }
 
 function renderBackupNote() {
   const days = new Set([...food.map((e) => e.date), ...workouts.map((w) => w.date)]).size;
   $('#backup-note').textContent = days
-    ? `${days} ${days === 1 ? 'day' : 'days'} logged on this device.`
-    : 'Nothing logged yet.';
+    ? tn('{count} day logged on this device.', '{count} days logged on this device.', days)
+    : t('Nothing logged yet.');
 }
 
 $('#backup-save').onclick = saveBackup;
@@ -6186,11 +6195,11 @@ function renderCsvReview() {
   const panel = $('#csv-review');
   panel.classList.toggle('hidden', !csvReading);
   if (!csvReading) return;
-  $('#csv-source').textContent = `From ${csvReading.source}`;
+  $('#csv-source').textContent = t('From {source}', { source: csvReading.source });
   $('#csv-unit').classList.toggle('hidden', !csvReading.needsUnit);
   if (csvReading.needsUnit) {
     chips($('#csv-unit-chips'),
-      [{ label: 'Pounds (lb)', v: 'lb' }, { label: 'Kilograms (kg)', v: 'kg' }],
+      [{ label: t('Pounds (lb)'), v: 'lb' }, { label: t('Kilograms (kg)'), v: 'kg' }],
       (i) => i.v === csvUnit,
       (i) => { csvUnit = i.v; renderCsvReview(); });
   }
@@ -6216,7 +6225,7 @@ $('#csv-file').onchange = async (e) => {
     text = LiftWorkoutCSV.decode(new Uint8Array(await file.arrayBuffer()));
   } catch (err) {
     closeCsvReview();
-    csvNote('Could not read that file.');
+    csvNote(t('Could not read that file.'));
     return;
   }
   try {
@@ -6226,7 +6235,7 @@ $('#csv-file').onchange = async (e) => {
     $('#csv-review').scrollIntoView({ block: 'nearest' });
   } catch (err) {
     closeCsvReview();
-    csvNote("That doesn't look like an export from Strong, Hevy or FitNotes.");
+    csvNote(t("That doesn't look like an export from Strong, Hevy or FitNotes."));
   }
 };
 $('#csv-cancel').onclick = closeCsvReview;
@@ -6257,7 +6266,7 @@ $('#csv-export').onclick = () => {
  * this renders the chips and redraws, because canvas charts are drawn with the
  * palette's colours at draw time and do not change by themselves. */
 function renderAppearance() {
-  const labels = { system: 'System', light: 'Light', dark: 'Dark' };
+  const labels = { system: t('System'), light: t('Light'), dark: t('Dark') };
   chips($('#appearance-mode'),
     LiftAppearance.CHOICES.map((v) => ({ label: labels[v], v })),
     (i) => i.v === LiftAppearance.get(),
@@ -6265,6 +6274,20 @@ function renderAppearance() {
 }
 LiftAppearance.onChange(() => { renderAppearance(); render(); });
 renderAppearance();
+
+/* ---------------- language ---------------- */
+
+/* System / English / Español, beside Appearance. i18n.js keeps the choice
+ * (lift.language) and reloads the page, because every word is read as the
+ * screen is built. A language is named in itself, so neither is translated. */
+function renderLanguage() {
+  const labels = { system: t('System'), en: 'English', es: 'Español' };
+  chips($('#language-mode'),
+    LiftI18n.CHOICES.map((v) => ({ label: labels[v], v })),
+    (i) => i.v === LiftI18n.choice(),
+    (i) => { if (i.v !== LiftI18n.choice()) LiftI18n.set(i.v); });
+}
+renderLanguage();
 
 /* ---------------- canvases follow their width ----------------
  *
@@ -6529,7 +6552,7 @@ function amountsLabel(amounts) {
 }
 
 const trimNum = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
-const servingsLabel = (v) => (v === 1 ? '1 serving' : `${trimNum(v)} servings`);
+const servingsLabel = (v) => (v === 1 ? t('1 serving') : t('{n} servings', { n: trimNum(v) }));
 const recipeById = (id) => recipes.find((r) => r.id === id);
 
 /* Today plus six. A plan is a week you are shopping for, not a calendar. */
@@ -6563,8 +6586,8 @@ let recipeLinkSource = null;
 
 function renderCook() {
   chips($('#cook-sections'),
-    [{ label: 'Recipes', v: 'recipes' }, { label: 'Plan', v: 'plan' }, { label: 'Shopping', v: 'shopping' },
-      { label: 'Dough', v: 'dough' }],
+    [{ label: t('Recipes'), v: 'recipes' }, { label: t('Plan'), v: 'plan' }, { label: t('Shopping'), v: 'shopping' },
+      { label: t('Dough'), v: 'dough' }],
     (i) => i.v === cookSection,
     (i) => {
       cookSection = i.v;
@@ -6619,7 +6642,7 @@ function renderRecipeTagChips() {
   recipeTagChip = LiftRecipeTags.selection(recipeTagChip, inUse);
   row.classList.toggle('hidden', !inUse.length);
   if (!inUse.length) { row.innerHTML = ''; return; }
-  chips(row, [{ label: 'All', v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
+  chips(row, [{ label: t('All'), v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
     (i) => i.v === recipeTagChip,
     (i) => { recipeTagChip = i.v; renderRecipes(); });
 }
@@ -6640,7 +6663,7 @@ function renderRecipes() {
   if (!recipes.length) {
     renderAddAll([]);
     list.appendChild(el('p', 'muted',
-      'No recipes yet. Add one you already cook — the plan and the shopping list build themselves from here.'));
+      t('No recipes yet. Add one you already cook — the plan and the shopping list build themselves from here.')));
     return;
   }
 
@@ -6650,8 +6673,8 @@ function renderRecipes() {
   renderAddAll(shown);
   if (!shown.length) {
     list.appendChild(el('p', 'muted', query.trim()
-      ? `No recipes match \u201c${query.trim()}\u201d.`
-      : `No recipes match \u201c${recipeTagChip}\u201d.`));
+      ? t('No recipes match \u201c{query}\u201d.', { query: query.trim() })
+      : t('No recipes match \u201c{query}\u201d.', { query: recipeTagChip })));
     return;
   }
 
@@ -6674,8 +6697,8 @@ function renderRecipes() {
     // zero-calorie dinner in someone's day total.
     const n = r.nutritionPerServing;
     const macros = el('div', 'muted', n
-      ? `${trimNum(n.calories)} kcal  P ${trimNum(n.proteinG)}  C ${trimNum(n.carbsG)}  F ${trimNum(n.fatG)}`
-      : 'Macros not set');
+      ? t('{kcal} kcal  P {p}  C {c}  F {f}', { kcal: trimNum(n.calories), p: trimNum(n.proteinG), c: trimNum(n.carbsG), f: trimNum(n.fatG) })
+      : t('Macros not set'));
     // "estimated" after the macros, in the accent, as LIFT iPhone's card has
     // it. Only beside macros: an estimate of nothing says nothing.
     const mark = LiftRecipeCatalog.estimatedMark(n);
@@ -6687,7 +6710,7 @@ function renderRecipes() {
 
     if ((r.ingredients || []).length) {
       card.appendChild(el('div', 'muted',
-        `${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'}`));
+        tn('{count} ingredient', '{count} ingredients', r.ingredients.length)));
     }
     if ((r.tags || []).length) card.appendChild(el('div', 'muted recipetags', r.tags.join(' \u00b7 ')));
 
@@ -6696,23 +6719,23 @@ function renderRecipes() {
 
     const actions = el('div', 'recipeactions');
     // Cook: the recipe a step at a time, screen held (cook mode, below).
-    const cook = el('button', 'ghost', 'Cook');
+    const cook = el('button', 'ghost', t('Cook'));
     cook.type = 'button';
-    cook.setAttribute('aria-label', `Cook ${r.name}`);
+    cook.setAttribute('aria-label', t('Cook {name}', { name: r.name }));
     cook.onclick = () => openCookMode(r.id);
     actions.appendChild(cook);
-    const share = el('button', 'ghost', 'Share');
+    const share = el('button', 'ghost', t('Share'));
     share.type = 'button';
-    share.setAttribute('aria-label', `Share ${r.name}`);
+    share.setAttribute('aria-label', t('Share {name}', { name: r.name }));
     share.onclick = () => shareText(recipeShareText(r), share);
-    const print = el('button', 'ghost', 'Print');
+    const print = el('button', 'ghost', t('Print'));
     print.type = 'button';
-    print.setAttribute('aria-label', `Print ${r.name}`);
+    print.setAttribute('aria-label', t('Print {name}', { name: r.name }));
     print.onclick = () => printText(recipeShareText(r));
     actions.appendChild(share);
     actions.appendChild(print);
     // Duplicate: a variation saved at once, its form open on "... copy".
-    const dup = el('button', 'ghost', 'Duplicate');
+    const dup = el('button', 'ghost', t('Duplicate'));
     dup.type = 'button';
     dup.setAttribute('aria-label', LiftDuplicate.actionName(r.name));
     dup.onclick = () => duplicateRecipe(r.id);
@@ -6730,7 +6753,7 @@ function renderRecipes() {
  * booked, and adding twice adds twice: an unmerged duplicate is one Remove
  * away, where merging would need a unit rule added lines do not have. */
 function addIngredientsControls(r, actions, item) {
-  const open = el('button', 'ghost', 'Add ingredients to the list');
+  const open = el('button', 'ghost', t('Add ingredients to the list'));
   open.type = 'button';
   open.setAttribute('aria-expanded', 'false');
   actions.appendChild(open);
@@ -6739,11 +6762,11 @@ function addIngredientsControls(r, actions, item) {
   panel.id = `add-ingredients-${r.id}`;
   open.setAttribute('aria-controls', panel.id);
   let servings = LiftShopping.startServings(r);
-  panel.appendChild(servingsStepper('Servings', r.name, servings, (v) => { servings = v; }));
+  panel.appendChild(servingsStepper(t('Servings'), r.name, servings, (v) => { servings = v; }));
 
-  const add = el('button', 'wide', 'Add');
+  const add = el('button', 'wide', t('Add'));
   add.type = 'button';
-  add.setAttribute('aria-label', `Add ${r.name}'s ingredients to the list`);
+  add.setAttribute('aria-label', t("Add {name}'s ingredients to the list", { name: r.name }));
   const said = el('p', 'muted addsaid');
   said.setAttribute('role', 'status');
   add.onclick = () => {
@@ -6781,8 +6804,8 @@ function servingsStepper(label, name, start, onChange) {
     b.onclick = () => { servings = LiftShopping.stepServings(servings, by); onChange(servings); show(); };
     return b;
   };
-  const fewer = step(-1, '\u2212', `${name}, half a serving fewer`);
-  const more = step(1, '+', `${name}, half a serving more`);
+  const fewer = step(-1, '\u2212', t('{name}, half a serving fewer', { name }));
+  const more = step(1, '+', t('{name}, half a serving more', { name }));
   const show = () => {
     value.textContent = servingsLabel(servings);
     fewer.disabled = servings <= LiftShopping.SERVINGS_MIN;
@@ -6849,7 +6872,7 @@ function renderAddAll(shown) {
       if (!(r.ingredients || []).length) label.appendChild(el('span', 'muted noingredients', LiftShopping.NO_INGREDIENTS));
       panel.appendChild(servingsStepper(label, r.name, addAllServings.get(r.id), (v) => addAllServings.set(r.id, v)));
     });
-    const add = el('button', 'wide', 'Add');
+    const add = el('button', 'wide', t('Add'));
     add.type = 'button';
     add.onclick = () => {
       const portions = shown.map((r) => ({ recipe: r, servings: addAllServings.get(r.id) }));
@@ -6861,7 +6884,7 @@ function renderAddAll(shown) {
       renderRecipes();
       $('#recipe-addall-open').focus({ preventScroll: true });
     };
-    const cancel = el('button', 'wide ghost', 'Cancel');
+    const cancel = el('button', 'wide ghost', t('Cancel'));
     cancel.type = 'button';
     cancel.onclick = () => {
       addAllOpen = false;
@@ -6921,11 +6944,11 @@ async function shareText(text, button) {
     }
   }
   const label = button.textContent;
-  let said = 'Copy failed';
+  let said = t('Copy failed');
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
       await navigator.clipboard.writeText(text);
-      said = 'Copied';
+      said = t('Copied');
     } catch (e) { /* said stays the failure */ }
   }
   button.textContent = said;
@@ -6950,7 +6973,7 @@ const RECIPE_DETAIL_INPUTS = { saturatedFatG: '#r-sat', sugarG: '#r-sugar', sodi
 function renderRecipeMoreSummary() {
   const filled = Object.values(RECIPE_DETAIL_INPUTS)
     .filter((selector) => LiftNutrients.parseField($(selector).value) != null).length;
-  $('#r-more-summary').textContent = filled ? `More nutrients \u00b7 ${filled} filled` : 'More nutrients';
+  $('#r-more-summary').textContent = filled ? t('More nutrients \u00b7 {n} filled', { n: filled }) : t('More nutrients');
 }
 
 /* A stored macro shown in the form as the recipe cards show it (trimNum, two
@@ -7152,7 +7175,7 @@ function renderEditingTags() {
   editingTags.forEach((tag) => {
     const chip = el('button', 'chip on', `${tag} \u00d7`);
     chip.type = 'button';
-    chip.setAttribute('aria-label', `Remove ${tag}`);
+    chip.setAttribute('aria-label', t('Remove {tag}', { tag }));
     chip.onclick = () => {
       editingTags = editingTags.filter((t) => t !== tag);
       renderEditingTags();
@@ -7238,7 +7261,7 @@ $('#rp-photo-input').addEventListener('change', async () => {
   photoReading = true;
   $('#rp-photo').disabled = true;
   $('#rp-panel').classList.remove('hidden');
-  $('#rp-note').textContent = 'Reading the photo\u2026';
+  $('#rp-note').textContent = t('Reading the photo\u2026');
   let text = '';
   try {
     text = await LiftPhotoText.read(files);
@@ -7251,9 +7274,9 @@ $('#rp-photo-input').addEventListener('change', async () => {
   $('#rp-photo').disabled = false;
   if (text.trim()) {
     $('#rp-text').value = text;
-    $('#rp-note').textContent = 'Check the numbers. A photo can misread them.';
+    $('#rp-note').textContent = t('Check the numbers. A photo can misread them.');
   } else {
-    $('#rp-note').textContent = "Couldn't read any text in that photo. Try a clearer or closer one.";
+    $('#rp-note').textContent = t("Couldn't read any text in that photo. Try a clearer or closer one.");
   }
 });
 
@@ -7262,7 +7285,7 @@ $('#rp-go').onclick = () => {
 
   if (!parsed.ingredientLines.length && !parsed.steps.length) {
     $('#rp-note').textContent =
-      'Nothing in that reads as a recipe. Paste the ingredients and steps as text.';
+      t('Nothing in that reads as a recipe. Paste the ingredients and steps as text.');
     return;
   }
 
@@ -7281,14 +7304,14 @@ $('#rp-go').onclick = () => {
   renderRecipeWeightEach();
 
   const advice = {
-    labelled: 'Split on the headings in the text — check it read them right.',
-    inferred: 'The text labeled one section and this worked out the rest, so check the division.',
-    unsorted: 'The text had no headings, so everything landed in Ingredients — cut any method steps out and paste them into Method.',
+    labelled: t('Split on the headings in the text — check it read them right.'),
+    inferred: t('The text labeled one section and this worked out the rest, so check the division.'),
+    unsorted: t('The text had no headings, so everything landed in Ingredients — cut any method steps out and paste them into Method.'),
   }[parsed.split];
 
   $('#ing-tally').textContent = parsed.servings
     ? advice
-    : advice + ' The text did not say how many this serves; set it before saving.';
+    : advice + t(' The text did not say how many this serves; set it before saving.');
 };
 
 /* ---------------- Send to LIFT ----------------
@@ -7315,9 +7338,9 @@ $('#rp-go').onclick = () => {
 
 // The shared words every build uses for this feature, LIFT put in.
 const RECIPE_LINK_UNREADABLE =
-  'That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to LIFT again.';
+  t('That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to LIFT again.');
 const RECIPE_LINK_NO_RECIPE =
-  'That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead.';
+  t('That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead.');
 
 function fillRecipeFormFromPage(recipe) {
   $('#r-name').value = recipe.name;
@@ -7377,10 +7400,10 @@ async function receiveRecipeLink() {
   if (recipe.prepMinutes != null) recipeLinkSource.prepMinutes = recipe.prepMinutes;
   if (recipe.cookMinutes != null) recipeLinkSource.cookMinutes = recipe.cookMinutes;
 
-  let site = 'the page';
+  let site = t('the page');
   try { site = new URL(link.url).hostname.replace(/^www\./, ''); } catch (e) { /* keep "the page" */ }
-  $('#ing-tally').textContent = `From ${site}. Check it, then Save.`
-    + (recipe.servings ? '' : ' The page did not say how many this serves; set it before saving.');
+  $('#ing-tally').textContent = t('From {site}. Check it, then Save.', { site })
+    + (recipe.servings ? '' : t(' The page did not say how many this serves; set it before saving.'));
 }
 
 receiveRecipeLink();
@@ -7409,12 +7432,12 @@ $('#rb-open').onclick = () => {
   $('#rl-note').classList.add('hidden');
   $('#rb-panel').classList.remove('hidden');
   $('#rb-note').textContent = '';
-  $('#rb-copy').textContent = 'Copy';
+  $('#rb-copy').textContent = t('Copy');
   loadBookmarklet().then((code) => {
     $('#rb-link').href = code;
     $('#rb-code').value = code;
   }, () => {
-    $('#rb-note').textContent = 'The bookmark could not be loaded. Reload LIFT and try again.';
+    $('#rb-note').textContent = t('The bookmark could not be loaded. Reload LIFT and try again.');
   });
 };
 $('#rb-done').onclick = () => $('#rb-panel').classList.add('hidden');
@@ -7423,7 +7446,7 @@ $('#rb-done').onclick = () => $('#rb-panel').classList.add('hidden');
 $('#rb-link').onclick = (e) => {
   e.preventDefault();
   $('#rb-note').textContent =
-    'Drag it to your bookmarks bar, or tap Copy and save it as a bookmark. It works on a recipe page, not here.';
+    t('Drag it to your bookmarks bar, or tap Copy and save it as a bookmark. It works on a recipe page, not here.');
 };
 
 $('#rb-copy').onclick = () => {
@@ -7438,11 +7461,11 @@ $('#rb-copy').onclick = () => {
   $('#rb-note').textContent = '';
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(field.value).then(
-      () => { $('#rb-copy').textContent = 'Copied'; },
-      () => selectIt('Copying was blocked. Select all of the text below and copy it.'));
+      () => { $('#rb-copy').textContent = t('Copied'); },
+      () => selectIt(t('Copying was blocked. Select all of the text below and copy it.')));
   } else {
     // A browser with no clipboard API to ask.
-    selectIt('Copy the selected text.');
+    selectIt(t('Copy the selected text.'));
   }
 };
 
@@ -7503,7 +7526,7 @@ function openRecipeCatalog() {
   catalogSelected = null;
   $('#rc-query').value = '';
   $('#rc-credits').classList.add('hidden');
-  $('#rc-credits-toggle').textContent = 'Credits and licenses';
+  $('#rc-credits-toggle').textContent = t('Credits and licenses');
   $('#rc-credits-toggle').setAttribute('aria-expanded', 'false');
   renderRecipeCatalog();
   $('#rc-query').focus();
@@ -7523,7 +7546,7 @@ function catalogCard() {
 
 function renderRecipeCatalog() {
   const detail = !!catalogSelected;
-  $('#rc-title').textContent = detail ? 'Add recipe' : 'Recipe catalog';
+  $('#rc-title').textContent = detail ? t('Add recipe') : t('Recipe catalog');
   $('#rc-browse').classList.toggle('hidden', detail);
   $('#rc-detail').classList.toggle('hidden', !detail);
   if (detail) renderCatalogDetail(catalogSelected);
@@ -7537,13 +7560,13 @@ function renderCatalogList() {
 
   if (catalogError && !catalogRecipes) {
     const card = catalogCard();
-    card.appendChild(el('p', 'muted', 'The recipe catalog could not be opened.'));
+    card.appendChild(el('p', 'muted', t('The recipe catalog could not be opened.')));
     list.appendChild(card);
     return;
   }
   if (!catalogRecipes) {
     const card = catalogCard();
-    card.appendChild(el('p', 'muted', 'Loading…'));
+    card.appendChild(el('p', 'muted', t('Loading…')));
     list.appendChild(card);
     return;
   }
@@ -7554,7 +7577,7 @@ function renderCatalogList() {
 
   if (!found.length) {
     const card = catalogCard();
-    card.appendChild(el('p', 'muted', 'Nothing matches that.'));
+    card.appendChild(el('p', 'muted', t('Nothing matches that.')));
     list.appendChild(card);
   }
 
@@ -7569,7 +7592,7 @@ function renderCatalogList() {
     // Said here rather than only in the detail, so a browsing eye never reads
     // a whole-dish number as a portion.
     row.appendChild(el('div', 'muted', LiftRecipeCatalog.rowMacros(r)));
-    row.appendChild(el('div', 'muted', `${r.ingredients.length} ingredients`));
+    row.appendChild(el('div', 'muted', tn('{count} ingredient', '{count} ingredients', r.ingredients.length)));
     row.onclick = () => {
       // Seeded from the source when it stated one, so the count starts
       // somewhere sensible rather than at a default to undo.
@@ -7594,9 +7617,9 @@ function renderCatalogDetail(r) {
   const C = LiftRecipeCatalog;
 
   const nav = el('div', 'row');
-  const back = el('button', 'ghost', 'Back');
+  const back = el('button', 'ghost', t('Back'));
   back.onclick = () => { catalogSelected = null; renderRecipeCatalog(); $('#rc-query').focus(); };
-  const add = el('button', null, 'Add');
+  const add = el('button', null, t('Add'));
   add.id = 'rc-add';
   add.onclick = () => addCatalogRecipe(r);
   nav.appendChild(back);
@@ -7612,7 +7635,7 @@ function renderCatalogDetail(r) {
     // The iPhone's stepper, 1 to 48, drawn with Road Food's "+" and "−".
     const stepper = el('div', 'servingstep');
     stepper.setAttribute('role', 'group');
-    stepper.setAttribute('aria-label', 'Servings');
+    stepper.setAttribute('aria-label', t('Servings'));
     const step = (id, symbol, label, by, disabled) => {
       const b = el('button', 'roadplus', symbol);
       b.type = 'button';
@@ -7627,38 +7650,38 @@ function renderCatalogDetail(r) {
       };
       return b;
     };
-    stepper.appendChild(step('rc-less', '\u2212', 'One serving fewer', -1, catalogServings <= C.MIN_SERVINGS));
+    stepper.appendChild(step('rc-less', '\u2212', t('One serving fewer'), -1, catalogServings <= C.MIN_SERVINGS));
     const count = el('span', null, servingsLabel(catalogServings));
     count.setAttribute('aria-live', 'polite');
     stepper.appendChild(count);
-    stepper.appendChild(step('rc-more', '+', 'One serving more', 1, catalogServings >= C.MAX_SERVINGS));
+    stepper.appendChild(step('rc-more', '+', t('One serving more'), 1, catalogServings >= C.MAX_SERVINGS));
     head.appendChild(stepper);
     head.appendChild(el('p', 'muted', C.needsServings(r)
-      ? 'This book states no yield, so the macros below are for the whole dish. Set how many it serves and they divide.'
-      : 'This book states no yield. Set how many it serves.'));
+      ? t('This book states no yield, so the macros below are for the whole dish. Set how many it serves and they divide.')
+      : t('This book states no yield. Set how many it serves.')));
   } else {
     head.appendChild(el('p', 'muted', servingsLabel(r.servings)));
   }
   if (r.prepMinutes != null && r.cookMinutes != null) {
-    head.appendChild(el('p', 'muted', `${r.prepMinutes} min prep \u00b7 ${r.cookMinutes} min cook`));
+    head.appendChild(el('p', 'muted', t('{prep} min prep \u00b7 {cook} min cook', { prep: r.prepMinutes, cook: r.cookMinutes })));
   }
   box.appendChild(head);
 
   const ing = catalogCard();
-  ing.appendChild(el('strong', 'cardtitle', `Ingredients (${r.ingredients.length})`));
+  ing.appendChild(el('strong', 'cardtitle', t('Ingredients ({n})', { n: r.ingredients.length })));
   r.ingredients.forEach((line) => {
     const row = el('div', 'statline');
     row.appendChild(el('span', null, line));
     // A line the parser cannot read is kept as written, and says so, so a
     // shopping list that prints it raw is no surprise.
-    if (parseIngredient(line).qty == null) row.appendChild(el('span', 'muted', 'as written'));
+    if (parseIngredient(line).qty == null) row.appendChild(el('span', 'muted', t('as written')));
     ing.appendChild(row);
   });
   box.appendChild(ing);
 
   if (r.steps.length) {
     const steps = catalogCard();
-    steps.appendChild(el('strong', 'cardtitle', `Method (${r.steps.length})`));
+    steps.appendChild(el('strong', 'cardtitle', t('Method ({n})', { n: r.steps.length })));
     const ol = el('ol', 'catalogsteps');
     r.steps.forEach((step) => ol.appendChild(el('li', null, step)));
     steps.appendChild(ol);
@@ -7666,21 +7689,21 @@ function renderCatalogDetail(r) {
   }
 
   const macros = catalogCard();
-  macros.appendChild(el('strong', 'cardtitle', 'Macros'));
+  macros.appendChild(el('strong', 'cardtitle', t('Macros')));
   const n = C.nutrition(r, catalogServings);
   if (n) {
     macros.appendChild(el('div', null, C.macroLine(n)));
     macros.appendChild(el('p', 'muted', C.needsServings(r)
-      ? `Per serving at ${servingsLabel(catalogServings)}.`
-      : 'Per serving, as published.'));
+      ? t('Per serving at {servings}.', { servings: servingsLabel(catalogServings) })
+      : t('Per serving, as published.')));
   } else {
-    macros.appendChild(el('p', 'muted', 'None.'));
+    macros.appendChild(el('p', 'muted', t('None.')));
   }
   if (r.nutritionNote) macros.appendChild(el('p', 'muted', r.nutritionNote));
   box.appendChild(macros);
 
   const source = catalogCard();
-  source.appendChild(el('strong', 'cardtitle', 'Source'));
+  source.appendChild(el('strong', 'cardtitle', t('Source')));
   source.appendChild(el('p', 'muted', r.attribution));
   source.appendChild(el('p', 'muted', r.license));
   box.appendChild(source);
@@ -7703,7 +7726,7 @@ $('#rc-query').addEventListener('input', () => {
 $('#rc-credits-toggle').onclick = () => {
   const box = $('#rc-credits');
   const open = box.classList.toggle('hidden') === false;
-  $('#rc-credits-toggle').textContent = open ? 'Hide credits' : 'Credits and licenses';
+  $('#rc-credits-toggle').textContent = open ? t('Hide credits') : t('Credits and licenses');
   $('#rc-credits-toggle').setAttribute('aria-expanded', String(open));
 };
 
@@ -7723,7 +7746,7 @@ function renderPlan() {
   wrap.innerHTML = '';
 
   if (!recipes.length) {
-    wrap.appendChild(el('p', 'muted', 'Add a recipe first — the plan is built from them.'));
+    wrap.appendChild(el('p', 'muted', t('Add a recipe first — the plan is built from them.')));
     return;
   }
 
@@ -7758,7 +7781,7 @@ function renderPlan() {
 
       const right = el('div');
       if (!forSlot.length) {
-        const add = el('button', 'chip', 'Add');
+        const add = el('button', 'chip', t('Add'));
         add.onclick = () => pickRecipe(day, meal);
         right.appendChild(add);
       } else {
@@ -7773,16 +7796,16 @@ function renderPlan() {
             line.appendChild(el('p', 'muted', `${Math.round(figures.calories)} kcal`));
           }
           if (m.loggedFoodEntryId) {
-            line.appendChild(el('span', 'muted', 'Logged'));
+            line.appendChild(el('span', 'muted', t('Logged')));
           } else if (m.snapshotNutrition) {
-            const log = el('button', 'chip', 'Log it');
+            const log = el('button', 'chip', t('Log it'));
             log.onclick = () => logPlannedMeal(m.id);
             line.appendChild(log);
           }
           // Move, and a drag onto any slot: never on a logged meal, which is
           // in the food log on its day (plan-move.js).
           if (LiftPlanMove.canMove(m)) {
-            const mv = el('button', 'chip', 'Move');
+            const mv = el('button', 'chip', t('Move'));
             mv.type = 'button';
             mv.setAttribute('aria-label', LiftPlanMove.buttonName(m.recipeName));
             mv.onclick = () => openMovePanel(m.id);
@@ -7794,7 +7817,7 @@ function renderPlan() {
               e.dataTransfer.effectAllowed = 'move';
             });
           }
-          const rm = el('button', 'chip', 'Remove');
+          const rm = el('button', 'chip', t('Remove'));
           rm.onclick = () => {
             plan = plan.filter((x) => x.id !== m.id);
             save(KEY.plan, plan);
@@ -7966,7 +7989,7 @@ function renderFill() {
   fill.chip = LiftRecipeTags.selection(fill.chip, inUse);
   $('#fill-tags-wrap').classList.toggle('hidden', !inUse.length);
   if (inUse.length) {
-    chips($('#fill-tags'), [{ label: 'All', v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
+    chips($('#fill-tags'), [{ label: t('All'), v: null }, ...inUse.map((t) => ({ label: t, v: t }))],
       (i) => i.v === fill.chip,
       (i) => { fill.chip = i.v; renderFill(); });
   }
@@ -8020,7 +8043,7 @@ function renderFillReview() {
         servings.value = String(x.servings);
         servings.onchange = () => { x.servings = parseFloat(servings.value); renderFillReview(); refocus(servings); };
         line.appendChild(servings);
-        const change = el('button', 'chip', 'Change');
+        const change = el('button', 'chip', t('Change'));
         change.type = 'button';
         change.setAttribute('aria-label', LiftFillInput.changeName(label, meal));
         change.onclick = () => pickRecipe(day, meal, (picked, n) => {
@@ -8030,7 +8053,7 @@ function renderFillReview() {
           refocus(change);
         });
         line.appendChild(change);
-        const rm = el('button', 'chip', 'Remove');
+        const rm = el('button', 'chip', t('Remove'));
         rm.type = 'button';
         rm.setAttribute('aria-label', LiftFillInput.removeName(r.name));
         rm.onclick = () => {
@@ -8195,11 +8218,11 @@ function renderShopping() {
   const field = el('input');
   field.type = 'text';
   field.id = 'shop-add-text';
-  field.placeholder = 'Add an item';
-  field.setAttribute('aria-label', 'Add an item');
+  field.placeholder = t('Add an item');
+  field.setAttribute('aria-label', t('Add an item'));
   field.autocomplete = 'off';
   form.appendChild(field);
-  const addButton = el('button', null, 'Add');
+  const addButton = el('button', null, t('Add'));
   addButton.type = 'submit';
   form.appendChild(addButton);
   form.onsubmit = (e) => {
@@ -8227,20 +8250,20 @@ function renderShopping() {
 
   if (!rows.length) {
     wrap.appendChild(el('p', 'muted',
-      'Nothing planned for the next week, so there is nothing to buy yet.'));
+      t('Nothing planned for the next week, so there is nothing to buy yet.')));
     return;
   }
 
   // Share and Print: the list as text, the order and ticks the screen shows,
   // notes included (shopping.js listText, the kit's words).
   const out = el('div', 'shopout');
-  const share = el('button', 'ghost', 'Share');
+  const share = el('button', 'ghost', t('Share'));
   share.type = 'button';
-  share.setAttribute('aria-label', 'Share the shopping list');
+  share.setAttribute('aria-label', t('Share the shopping list'));
   share.onclick = () => shareText(LiftShopping.listText(rows, grouped), share);
-  const print = el('button', 'ghost', 'Print');
+  const print = el('button', 'ghost', t('Print'));
   print.type = 'button';
-  print.setAttribute('aria-label', 'Print the shopping list');
+  print.setAttribute('aria-label', t('Print the shopping list'));
   print.onclick = () => printText(LiftShopping.listText(rows, grouped));
   out.appendChild(share);
   out.appendChild(print);
@@ -8248,7 +8271,7 @@ function renderShopping() {
 
   // "Group by aisle": on unless this device turned it off. Not in a backup:
   // it is how this screen reads, not something you planned.
-  const groupSwitch = switchRow('Group by aisle', grouped, (on) => {
+  const groupSwitch = switchRow(t('Group by aisle'), grouped, (on) => {
     try { localStorage.setItem(LiftShopping.GROUP_KEY, on ? 'true' : 'false'); } catch (e) { /* this visit only */ }
     render();
     const box = $('#shop-group-switch');
@@ -8296,9 +8319,9 @@ function renderShopping() {
 
     const actions = el('div', 'shopactions');
     const editing = shoppingNoteOpen === row.tick;
-    const noteButton = el('button', 'ghost shopnotebtn', 'Note');
+    const noteButton = el('button', 'ghost shopnotebtn', t('Note'));
     noteButton.type = 'button';
-    noteButton.setAttribute('aria-label', `Note on ${row.name}`);
+    noteButton.setAttribute('aria-label', t('Note on {name}', { name: row.name }));
     noteButton.setAttribute('aria-expanded', String(editing));
     noteButton.onclick = () => {
       shoppingNoteOpen = editing ? null : row.tick;
@@ -8306,9 +8329,9 @@ function renderShopping() {
     };
     actions.appendChild(noteButton);
     if (row.kind === 'added') {
-      const remove = el('button', 'ghost', 'Remove');
+      const remove = el('button', 'ghost', t('Remove'));
       remove.type = 'button';
-      remove.setAttribute('aria-label', `Remove ${row.name}`);
+      remove.setAttribute('aria-label', t('Remove {name}', { name: row.name }));
       remove.onclick = () => {
         ({ items: shoppingItems, ticks: shoppingTicks } = LiftShopping.removeItem(shoppingItems, shoppingTicks, row.id));
         if (shoppingNoteOpen === row.tick) shoppingNoteOpen = null;
@@ -8325,16 +8348,16 @@ function renderShopping() {
     if (editing) {
       const noteField = el('input', 'shopnotefield');
       noteField.type = 'text';
-      noteField.placeholder = 'Add a note';
-      noteField.setAttribute('aria-label', `Note on ${row.name}`);
+      noteField.placeholder = t('Add a note');
+      noteField.setAttribute('aria-label', t('Note on {name}', { name: row.name }));
       noteField.value = row.note || '';
       const keep = () => {
         if (row.kind === 'added') shoppingItems = LiftShopping.setItemNote(shoppingItems, row.id, noteField.value);
         else shoppingNotes = LiftShopping.setNote(shoppingNotes, row.tick, noteField.value);
         saveShopping();
-        const t = noteField.value.trim();
-        noteLine.textContent = t;
-        noteLine.classList.toggle('hidden', !t);
+        const said = noteField.value.trim();
+        noteLine.textContent = said;
+        noteLine.classList.toggle('hidden', !said);
       };
       let closing = false;
       noteField.onkeydown = (e) => {
@@ -8363,7 +8386,7 @@ function renderShopping() {
   }
 
   if (shoppingTicks.length) {
-    const clear = el('button', 'wide ghost', 'Clear ticks');
+    const clear = el('button', 'wide ghost', t('Clear ticks'));
     clear.setAttribute('aria-describedby', 'shop-clear-note');
     clear.onclick = () => {
       ({ items: shoppingItems, ticks: shoppingTicks } = LiftShopping.clearTicks(shoppingItems, shoppingTicks));
@@ -8371,7 +8394,7 @@ function renderShopping() {
       render();
     };
     wrap.appendChild(clear);
-    const foot = el('p', 'muted shopfoot', 'Ticked items you added are removed.');
+    const foot = el('p', 'muted shopfoot', t('Ticked items you added are removed.'));
     foot.id = 'shop-clear-note';
     wrap.appendChild(foot);
   }
@@ -8416,8 +8439,9 @@ function renderCookMode() {
   const r = recipeById(cookMode.recipeId);
   const s = cookMode.state;
   const has = LiftCookMode.hasSteps(s);
-  $('#cm-label').textContent = has ? LiftCookMode.stepLabel(s) : '';
-  $('#cm-step').textContent = has ? LiftCookMode.step(s) : LiftCookMode.NO_STEPS;
+  // cook-mode.js is the kit's bytes: its label and empty step are said here.
+  $('#cm-label').textContent = has ? t('Step {n} of {total}', { n: s.index + 1, total: s.steps.length }) : '';
+  $('#cm-step').textContent = has ? LiftCookMode.step(s) : t(LiftCookMode.NO_STEPS);
   $('#cm-nav').classList.toggle('hidden', !has);
   $('#cm-edit').classList.toggle('hidden', has);
   $('#cm-back').disabled = !LiftCookMode.canGoBack(s);
@@ -8472,13 +8496,13 @@ document.addEventListener('keydown', (ev) => {
   let from = null;
   const page = $('#cm-step');
   page.addEventListener('touchstart', (ev) => {
-    const t = ev.changedTouches[0];
-    from = { x: t.clientX, y: t.clientY };
+    const touch = ev.changedTouches[0];
+    from = { x: touch.clientX, y: touch.clientY };
   }, { passive: true });
   page.addEventListener('touchend', (ev) => {
     if (!from) return;
-    const t = ev.changedTouches[0];
-    const dx = t.clientX - from.x, dy = t.clientY - from.y;
+    const touch = ev.changedTouches[0];
+    const dx = touch.clientX - from.x, dy = touch.clientY - from.y;
     from = null;
     if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
     cookModeStep(dx < 0 ? LiftCookMode.next : LiftCookMode.back);
@@ -8556,7 +8580,7 @@ function renderDough() {
   const style = doughById(DOUGH_STYLES, doughState.style);
   const unit = servingUnitKey();
 
-  chips($('#dough-style'), DOUGH_STYLES.map((x) => ({ label: x.name, v: x.id })),
+  chips($('#dough-style'), DOUGH_STYLES.map((x) => ({ label: t(x.name), v: x.id })),
     (i) => i.v === doughState.style,
     (i) => {
       // A style seeds everything, as picking it on the iPhone does.
@@ -8572,7 +8596,7 @@ function renderDough() {
     });
 
   chips($('#dough-unit'),
-    [{ label: 'Grams', u: 'grams' }, { label: 'Ounces', u: 'ounces' }],
+    [{ label: t('Grams'), u: 'grams' }, { label: t('Ounces'), u: 'ounces' }],
     (i) => i.u === (settings.servingUnit || 'grams'),
     (i) => {
       settings.servingUnit = i.u;
@@ -8591,17 +8615,17 @@ function renderDough() {
       });
   }
 
-  chips($('#dough-yeast'), DOUGH_YEAST_TYPES.map((y) => ({ label: y.name, v: y.id })),
+  chips($('#dough-yeast'), DOUGH_YEAST_TYPES.map((y) => ({ label: t(y.name), v: y.id })),
     (i) => i.v === doughState.yeastType,
     (i) => pickDoughYeast(i.v, doughState.fermentation));
 
-  chips($('#dough-ferment'), DOUGH_FERMENTATIONS.map((f) => ({ label: f.name, v: f.id })),
+  chips($('#dough-ferment'), DOUGH_FERMENTATIONS.map((f) => ({ label: t(f.name), v: f.id })),
     (i) => i.v === doughState.fermentation,
     (i) => pickDoughYeast(doughState.yeastType, i.v));
 
   setDoughField('#dough-pieces', String(doughState.pieces));
   setDoughField('#dough-weight', doughWeightText());
-  $('#dough-weight-label').textContent = `Piece weight (${unit})`;
+  $('#dough-weight-label').textContent = t('Piece weight ({unit})', { unit });
 
   renderDoughResult();
 }
@@ -8628,7 +8652,7 @@ function renderDoughResult() {
     tr.appendChild(el('td', null, doughPercentText(r.percent, r.isYeast)));
     body.appendChild(tr);
   });
-  $('#dough-ferment-line').textContent = doughById(DOUGH_FERMENTATIONS, input.fermentation).line;
+  $('#dough-ferment-line').textContent = t(doughById(DOUGH_FERMENTATIONS, input.fermentation).line);
 }
 
 /* Pieces are a whole number from 1 to 24 and a weight is above zero. Anything
@@ -8715,8 +8739,8 @@ const planB64urlToBytes = (s) => {
 
 async function planInflate(bytes) {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('This browser is too old to open plan links. Safari 16.4, '
-                  + 'Chrome 103 or anything newer will work.');
+    throw new Error(t('This browser is too old to open plan links. Safari 16.4, '
+                  + 'Chrome 103 or anything newer will work.'));
   }
   const stream = new Blob([bytes]).stream()
     .pipeThrough(new DecompressionStream('deflate-raw'));
@@ -8728,7 +8752,7 @@ async function decodeIncomingPlan(hash) {
   const match = frag.match(/^(\d+)([zu])([A-Za-z0-9_-]+)$/);
   if (!match) return null;
   if (Number(match[1]) !== 1) {
-    throw new Error('That plan was made by a newer version of Coach. Reload this page to update.');
+    throw new Error(t('That plan was made by a newer version of Coach. Reload this page to update.'));
   }
   const bytes = planB64urlToBytes(match[3]);
   const json = match[2] === 'z' ? await planInflate(bytes) : new TextDecoder().decode(bytes);
@@ -9006,13 +9030,13 @@ async function checkForIncomingPlan() {
   // is the whole reason the id travels with it.
   const mine = coach && coach.id;
   if (payload.l && mine && payload.l !== mine) {
-    alert('That plan was sent to a different person, so it has not been opened. '
-        + 'Ask your coach to send one addressed to you.');
+    alert(t('That plan was sent to a different person, so it has not been opened. '
+        + 'Ask your coach to send one addressed to you.'));
     history.replaceState(null, '', location.pathname);
     return;
   }
 
-  const from = payload.n ? `from ${payload.n}` : 'from your coach';
+  const from = payload.n ? t('from {coach}', { coach: payload.n }) : t('from your coach');
   const meals = (payload.m || []).length;
   const recipeCount = (payload.r || []).length;
   const sessionCount = (payload.k || []).length;
@@ -9023,19 +9047,19 @@ async function checkForIncomingPlan() {
   const pickCount = (payload.rf || []).length;
   const holds = [];
   if (meals) {
-    holds.push(`${meals} meal${meals === 1 ? '' : 's'} and `
-             + `${recipeCount} recipe${recipeCount === 1 ? '' : 's'}`);
+    holds.push(t('{meals} and {recipes}', { meals: tn('{count} meal', '{count} meals', meals), recipes: tn('{count} recipe', '{count} recipes', recipeCount) }));
+             
   } else if (recipeCount) {
     // A library send: recipes to keep, with nothing booked into a day.
-    holds.push(`${recipeCount} recipe${recipeCount === 1 ? '' : 's'} to keep`);
+    holds.push(tn('{count} recipe to keep', '{count} recipes to keep', recipeCount));
   }
-  if (sessionCount) holds.push(`${sessionCount} session${sessionCount === 1 ? '' : 's'}`);
+  if (sessionCount) holds.push(tn('{count} session', '{count} sessions', sessionCount));
   else if (workoutCount) {
-    holds.push(`${workoutCount} workout${workoutCount === 1 ? '' : 's'} to keep`);
+    holds.push(tn('{count} workout to keep', '{count} workouts to keep', workoutCount));
   }
   // Named like the other halves, so a plan that is only picks is not silent.
   if (pickCount) {
-    holds.push(`${pickCount} Road Food ${pickCount === 1 ? 'pick' : 'picks'}`);
+    holds.push(tn('{count} Road Food pick', '{count} Road Food picks', pickCount));
   }
   if (!holds.length) return;
 
@@ -9043,10 +9067,10 @@ async function checkForIncomingPlan() {
   // recipe handed over on its own is a warning about a thing that cannot happen.
   const schedules = meals || sessionCount;
   const ok = confirm(
-    `A plan ${from}.\n\n${holds.join('\n')}\n\n`
+    t('A plan {from}.', { from }) + `\n\n${holds.join('\n')}\n\n`
     + (schedules
-      ? 'Take it in? Anything already planned for those days is replaced.'
-      : 'Keep it?'));
+      ? t('Take it in? Anything already planned for those days is replaced.')
+      : t('Keep it?')));
 
   history.replaceState(null, '', location.pathname);
   if (!ok) return;
@@ -9060,17 +9084,17 @@ async function checkForIncomingPlan() {
   resetPlanWeek();
 
   const took = [];
-  if (addedMeals) took.push(`${addedMeals} meal${addedMeals === 1 ? '' : 's'}`);
-  else if (recipeCount) took.push(`${recipeCount} recipe${recipeCount === 1 ? '' : 's'}`);
+  if (addedMeals) took.push(tn('{count} meal', '{count} meals', addedMeals));
+  else if (recipeCount) took.push(tn('{count} recipe', '{count} recipes', recipeCount));
   if (addedSessions) {
     took.push(sessionCount
-      ? `${addedSessions} session${addedSessions === 1 ? '' : 's'}`
-      : `${addedSessions} workout${addedSessions === 1 ? '' : 's'}`);
+      ? tn('{count} session', '{count} sessions', addedSessions)
+      : tn('{count} workout', '{count} workouts', addedSessions));
   }
-  if (addedPicks) took.push(`${addedPicks} Road Food ${addedPicks === 1 ? 'pick' : 'picks'}`);
-  alert(`Added ${took.length > 2
-    ? `${took.slice(0, -1).join(', ')} and ${took[took.length - 1]}`
-    : took.join(' and ')}.`);
+  if (addedPicks) took.push(tn('{count} Road Food pick', '{count} Road Food picks', addedPicks));
+  alert(t('Added {what}.', { what: took.length > 2
+    ? t('{list} and {last}', { list: took.slice(0, -1).join(', '), last: took[took.length - 1] })
+    : took.join(t(' and ')) }));
   // Picks on their own belong on the screen that shows them.
   if (!addedMeals && !addedSessions && !recipeCount && !workoutCount && addedPicks) {
     openRoadFood();
@@ -9106,7 +9130,7 @@ const emptyTally = () => ({
 
 function renderIngredientSources() {
   chips($('#ing-source'),
-    [{ label: 'Ingredients', v: 'library' }, { label: 'Packaged & barcodes', v: 'packaged' }],
+    [{ label: t('Ingredients'), v: 'library' }, { label: t('Packaged & barcodes'), v: 'packaged' }],
     (i) => i.v === ingredientSource,
     (i) => {
       ingredientSource = i.v;
@@ -9116,21 +9140,21 @@ function renderIngredientSources() {
     });
 
   $('#ing-query').placeholder = ingredientSource === 'library'
-    ? 'Chicken breast, oats, olive oil...'
-    : 'Brand name, or a barcode';
+    ? t('Chicken breast, oats, olive oil...')
+    : t('Brand name, or a barcode');
 }
 
 async function runIngredientSearch(query) {
   const box = $('#ing-results');
   box.innerHTML = '';
-  box.appendChild(el('p', 'muted', 'Searching...'));
+  box.appendChild(el('p', 'muted', t('Searching...')));
 
   if (ingredientSource === 'library') {
     await loadFoodLibrary();
     if (foodLibraryError) {
       box.innerHTML = '';
       box.appendChild(el('p', 'muted',
-        `Could not load the ingredient database (${foodLibraryError}).`));
+        t('Could not load the ingredient database ({error}).', { error: foodLibraryError })));
       return;
     }
     showIngredientHits(searchFoodLibrary(query));
@@ -9141,7 +9165,7 @@ async function runIngredientSearch(query) {
     showIngredientHits(await searchPackagedFoods(query));
   } catch (e) {
     box.innerHTML = '';
-    box.appendChild(el('p', 'muted', `Could not reach Open Food Facts (${e.message}).`));
+    box.appendChild(el('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
   }
 }
 
@@ -9149,7 +9173,7 @@ function showIngredientHits(hits) {
   const box = $('#ing-results');
   box.innerHTML = '';
   if (!hits.length) {
-    box.appendChild(el('p', 'muted', 'Nothing found for that.'));
+    box.appendChild(el('p', 'muted', t('Nothing found for that.')));
     return;
   }
 
@@ -9164,10 +9188,10 @@ function showIngredientHits(hits) {
     amount.inputMode = 'decimal';
     amount.min = '0';
     amount.value = hit.per === 'g' ? '100' : '1';
-    amount.setAttribute('aria-label', hit.per === 'g' ? 'Grams' : 'Servings');
+    amount.setAttribute('aria-label', hit.per === 'g' ? t('Grams') : t('Servings'));
     row.appendChild(amount);
 
-    const add = el('button', null, hit.per === 'g' ? 'Add grams' : 'Add servings');
+    const add = el('button', null, hit.per === 'g' ? t('Add grams') : t('Add servings'));
     add.onclick = () => {
       const quantity = parseFloat(amount.value);
       if (!quantity || quantity <= 0) return;
@@ -9244,10 +9268,10 @@ function applyTally() {
   renderRecipeMoreSummary();
 
   const round = (n) => Math.round(n).toLocaleString();
-  note.textContent = `${ingredientTally.lines} looked-up `
-    + `ingredient${ingredientTally.lines === 1 ? '' : 's'} - `
-    + `${round(ingredientTally.calories)} kcal for the whole recipe, `
-    + `${round(ingredientTally.calories / servings)} a serving.`;
+  note.textContent = tn('{count} looked-up ingredient - {total} kcal for the whole recipe, {each} a serving.', '{count} looked-up ingredients - {total} kcal for the whole recipe, {each} a serving.', ingredientTally.lines, { total: round(ingredientTally.calories), each: round(ingredientTally.calories / servings) });
+    
+    
+    
 }
 
 $('#r-weight').addEventListener('input', renderRecipeWeightEach);

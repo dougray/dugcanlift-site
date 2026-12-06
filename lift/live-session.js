@@ -50,6 +50,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var T = global.LiftSetTypes;
 
   /* ---------------- settings ---------------- */
@@ -224,13 +233,13 @@
       var other = steps.filter(function (st) {
         return st.block === ticked.block && st.round === ticked.round && waiting(st);
       })[0];
-      if (other) return { type: 'noRest', cue: 'Next: ' + exercises[other.exercise].name };
+      if (other) return { type: 'noRest', cue: t('Next: {name}', { name: exercises[other.exercise].name }) };
     }
 
     var next = steps.slice(position + 1).filter(waiting)[0];
     if (!next) return { type: 'rest', seconds: restSeconds, before: exercises[ticked.exercise].restName };
     var kind = T.kindOf(setAt(next).kind);
-    if (kind === T.DROP) return { type: 'noRest', cue: 'Drop set next' };
+    if (kind === T.DROP) return { type: 'noRest', cue: t('Drop set next') };
     if (kind === T.REST_PAUSE) {
       return { type: 'rest', seconds: REST_PAUSE_SECONDS, before: exercises[next.exercise].restName };
     }

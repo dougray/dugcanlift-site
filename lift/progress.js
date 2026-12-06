@@ -15,6 +15,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var pad2 = function (n) { return String(n).padStart(2, '0'); };
   var dateKey = function (d) {
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
@@ -81,8 +90,7 @@
 
   /** "1 training day in the last 12 months". */
   function trainingDaysText(total) {
-    return total === 1 ? '1 training day in the last 12 months'
-      : total + ' training days in the last 12 months';
+    return tn('{count} training day in the last 12 months', '{count} training days in the last 12 months', total);
   }
 
   /** Working sets by day from LIFT web's sessions: every set but a warmup. A
@@ -185,8 +193,7 @@
 
   /** "1 set is from an exercise LIFT can't place on a muscle." */
   function unplacedText(n) {
-    return n === 1 ? "1 set is from an exercise LIFT can't place on a muscle."
-      : n + " sets are from exercises LIFT can't place on a muscle.";
+    return tn("{count} set is from an exercise LIFT can't place on a muscle.", "{count} sets are from exercises LIFT can't place on a muscle.", n);
   }
 
   /* ---------------- body weight ---------------- */
@@ -212,6 +219,7 @@
 
   /** "Aug 1", the reader's way. */
   function shortDay(key, locale) {
+    if (locale === undefined && global.LiftI18n) locale = global.LiftI18n.dateLocale();
     return parseKey(key).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
   }
 
@@ -226,13 +234,14 @@
       var first = pts[0];
       var change = latest.lb - first.lb;
       var rounded = tenth(Math.abs(change));
-      parts.push(rounded === 0 ? 'no change since ' + shortDay(first.key, locale)
-        : (change > 0 ? 'up ' : 'down ') + numberText(rounded) + ' since ' + shortDay(first.key, locale));
+      parts.push(rounded === 0 ? t('no change since {day}', { day: shortDay(first.key, locale) })
+        : change > 0 ? t('up {n} since {day}', { n: numberText(rounded), day: shortDay(first.key, locale) })
+          : t('down {n} since {day}', { n: numberText(rounded), day: shortDay(first.key, locale) }));
     }
     if (goalLb > 0) {
       var gap = tenth(Math.abs(latest.lb - goalLb));
-      parts.push(gap === 0 ? 'at your goal'
-        : numberText(gap) + ' from your goal of ' + numberText(tenth(goalLb)));
+      parts.push(gap === 0 ? t('at your goal')
+        : t('{n} from your goal of {goal}', { n: numberText(gap), goal: numberText(tenth(goalLb)) }));
     }
     return parts.join(' · ');
   }
@@ -280,6 +289,7 @@
 
   /** "Oct 26, 2026", the reader's way. LIFT iOS's `PlanDayText.short`. */
   function photoDay(key, locale) {
+    if (locale === undefined && global.LiftI18n) locale = global.LiftI18n.dateLocale();
     return parseKey(key).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 

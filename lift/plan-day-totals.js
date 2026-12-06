@@ -17,6 +17,15 @@
 const LiftPlanTotals = (() => {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return globalThis.LiftI18n ? globalThis.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return globalThis.LiftI18n ? globalThis.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   const FIGURES = ['calories', 'proteinG', 'carbsG', 'fatG'];
   const SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -39,10 +48,10 @@ const LiftPlanTotals = (() => {
     FIGURES.forEach((k) => { sum[k] = covered.reduce((t, m) => t + num(m[k]), 0); });
     const r = (v) => doughRoundText(num(v), 0);
     const g = usableGoal(goal);
-    const of = (k, unit) => (g ? `${r(sum[k])} of ${r(g[k])}${unit}` : `${r(sum[k])}${unit}`);
+    const of = (k, unit) => (g ? t('{sum} of {goal}', { sum: r(sum[k]), goal: r(g[k]) }) + unit : `${r(sum[k])}${unit}`);
     let first = of('calories', ' kcal');
-    if (covered.length < meals.length) first += ` · from ${covered.length} of ${meals.length} meals`;
-    return [first, `Protein ${of('proteinG', ' g')} · Carbs ${of('carbsG', ' g')} · Fat ${of('fatG', ' g')}`];
+    if (covered.length < meals.length) first += t(' · from {covered} of {count} meals', { covered: covered.length, count: meals.length });
+    return [first, t('Protein {protein} · Carbs {carbs} · Fat {fat}', { protein: of('proteinG', ' g'), carbs: of('carbsG', ' g'), fat: of('fatG', ' g') })];
   }
 
   /* What logging this planned meal stands for, unrounded: its per-gram

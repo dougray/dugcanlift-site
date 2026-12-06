@@ -14,11 +14,20 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var KEY = 'lift.exerciseSort';
   var SORTS = [
-    { id: 'recent', label: 'Recent' },
-    { id: 'most', label: 'Most done' },
-    { id: 'az', label: 'A to Z' },
+    { id: 'recent', label: t('Recent') },
+    { id: 'most', label: t('Most done') },
+    { id: 'az', label: t('A to Z') },
   ];
 
   var key = function (name, equipment) {

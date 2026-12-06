@@ -54,6 +54,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   /* Bits 3-4 of flags: 0 straight, 1 drop, 2 rest-pause. 3 is never written
    * and reads as straight, as 3 in the side bits reads as both. */
   var KIND_SHIFT = 3;
@@ -103,7 +112,7 @@
    *  after the side: "30 x 12 L drop". */
   function kindLabel(kind) {
     var k = kindOf(kind);
-    return k === DROP ? 'drop' : k === REST_PAUSE ? 'rest-pause' : '';
+    return k === DROP ? t('drop') : k === REST_PAUSE ? t('rest-pause') : '';
   }
 
   /* ---------------- a routine's set kinds ---------------- */
@@ -160,7 +169,7 @@
     var kinds = routineSetKinds(exercise) || [];
     var named = [];
     kinds.forEach(function (kind, i) {
-      if (kind) named.push('set ' + (i + 1) + ' ' + kindLabel(kind));
+      if (kind) named.push(t('set {n} {kind}', { n: i + 1, kind: kindLabel(kind) }));
     });
     return named.join(', ');
   }
@@ -313,7 +322,7 @@
       var letter = letters(g - 1);
       seen[g] = (seen[g] || 0) + 1;
       return {
-        group: (sizes[g] >= 3 ? 'Circuit ' : 'Superset ') + letter,
+        group: sizes[g] >= 3 ? t('Circuit {letter}', { letter: letter }) : t('Superset {letter}', { letter: letter }),
         member: letter + seen[g],
         first: seen[g] === 1,
         size: sizes[g],

@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#1c1b19">
 <!-- Before the stylesheet, so the page never paints the wrong palette first. -->
 <script src="appearance.js" data-key="lift.appearance"></script>
+<!-- The reader's language, decided before anything is drawn. -->
+<script src="i18n.js"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -145,6 +147,15 @@
   <div class="card">
     <div class="chips" id="appearance-mode"></div>
     <p class="muted">System follows your device's light or dark setting.</p>
+  </div>
+  </div>
+
+  <!-- i18n.js: lift.language, beside lift.appearance. -->
+  <div class="panel">
+  <h2>Language</h2>
+  <div class="card">
+    <div class="chips" id="language-mode"></div>
+    <p class="muted">System follows your browser's language.</p>
   </div>
   </div>
 

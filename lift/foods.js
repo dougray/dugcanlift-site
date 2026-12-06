@@ -23,6 +23,9 @@
  */
 
 const FOOD_PROXY = 'https://lift-proxy.dugcanlift.workers.dev';
+// Words on screen go through i18n.js's LiftI18n; without it (the node tests) English.
+const foodsT = (s, v) => (typeof LiftI18n !== 'undefined' ? LiftI18n.t(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? String(v[k]) : m)));
+
 const FOOD_DB = 'foods.json';
 
 let foodLibrary = null;
@@ -58,8 +61,8 @@ async function loadFoodLibrary() {
         sugarG: perGram(sugarG),
         sodiumMg: perGram(sodiumMg),
       },
-      label: `${Math.round(calories)} kcal per 100 g · P ${Math.round(proteinG)}`
-           + ` C ${Math.round(carbsG)} F ${Math.round(fatG)}`,
+      label: foodsT('{kcal} kcal per 100 g · P {p} C {c} F {f}',
+        { kcal: Math.round(calories), p: Math.round(proteinG), c: Math.round(carbsG), f: Math.round(fatG) }),
     }));
   } catch (e) {
     foodLibraryError = e.message;
@@ -138,7 +141,7 @@ function parseFoodProduct(product) {
   if (!values) return null;
 
   const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands;
-  const basis = per100 ? 'per 100 g' : 'per serving';
+  const basis = per100 ? foodsT('per 100 g') : foodsT('per serving');
 
   return {
     name: brand ? `${product.product_name} (${brand})` : product.product_name,
@@ -150,8 +153,8 @@ function parseFoodProduct(product) {
           saturatedFatG: perGram(values.saturatedFatG), sugarG: perGram(values.sugarG),
           sodiumMg: perGram(values.sodiumMg) }
       : values,
-    label: `${Math.round(values.calories)} kcal ${basis} · P ${Math.round(values.proteinG)}`
-         + ` C ${Math.round(values.carbsG)} F ${Math.round(values.fatG)}`,
+    label: foodsT('{kcal} kcal {basis} · P {p} C {c} F {f}',
+      { kcal: Math.round(values.calories), basis, p: Math.round(values.proteinG), c: Math.round(values.carbsG), f: Math.round(values.fatG) }),
   };
 }
 
