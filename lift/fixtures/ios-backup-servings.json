@@ -1,0 +1,84 @@
+{
+  "app": "lift",
+  "data": {
+    "food": [
+      {
+        "calories": 150,
+        "carbsG": 9,
+        "date": "2026-12-08",
+        "fatG": 12,
+        "fiberG": 0,
+        "id": "5E4F1A2B-0000-4000-8000-000000000004",
+        "loggedAt": 1796752804000,
+        "meal": "BREAKFAST",
+        "name": "Cola",
+        "proteinG": 20,
+        "servings": 12
+      },
+      {
+        "calories": 640,
+        "carbsG": 9,
+        "date": "2026-12-08",
+        "fatG": 12,
+        "fiberG": 0,
+        "id": "5E4F1A2B-0000-4000-8000-000000000002",
+        "loggedAt": 1796752802000,
+        "meal": "BREAKFAST",
+        "name": "Chicken wrap",
+        "proteinG": 20,
+        "servings": 2
+      },
+      {
+        "calories": 105,
+        "carbsG": 9,
+        "date": "2026-12-08",
+        "fatG": 12,
+        "fiberG": 0,
+        "id": "5E4F1A2B-0000-4000-8000-000000000003",
+        "loggedAt": 1796752803000,
+        "meal": "BREAKFAST",
+        "name": "Banana",
+        "proteinG": 20,
+        "servings": 1
+      },
+      {
+        "amountGrams": 140,
+        "calories": 230,
+        "carbsG": 9,
+        "date": "2026-12-08",
+        "fatG": 12,
+        "fiberG": 0,
+        "id": "5E4F1A2B-0000-4000-8000-000000000001",
+        "loggedAt": 1796752801000,
+        "meal": "BREAKFAST",
+        "name": "Greek yogurt",
+        "proteinG": 20,
+        "servings": 140
+      }
+    ]
+  },
+  "ext": {
+    "ios": {
+      "food": {
+        "5E4F1A2B-0000-4000-8000-000000000001": {
+          "foodRefID": "usda:1",
+          "servingUnit": "g"
+        },
+        "5E4F1A2B-0000-4000-8000-000000000002": {
+          "foodRefID": "usda:2",
+          "servingUnit": "servings"
+        },
+        "5E4F1A2B-0000-4000-8000-000000000003": {
+          "foodRefID": "usda:3",
+          "servingUnit": "serving"
+        },
+        "5E4F1A2B-0000-4000-8000-000000000004": {
+          "foodRefID": "usda:4",
+          "servingUnit": "fl oz"
+        }
+      }
+    }
+  },
+  "saved": "2026-12-08",
+  "v": 1
+}

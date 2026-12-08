@@ -49,6 +49,11 @@
  *      keeps its tags and gains the file's; nothing is ever removed. A file
  *      written before tags restores unchanged. Tags never reach a plan, a
  *      total or the shopping list.
+ *
+ *   8. A food's figures are for one serving and `servings` multiplies them. An
+ *      iPhone record under `ext.ios.food` with no `quantity` is from a build
+ *      that wrote its typed amount as `servings` (140 for 140 g) beside
+ *      figures that were already totals, so it is read as one serving.
  */
 (function (global) {
   'use strict';
@@ -281,6 +286,34 @@
   }
 
   /**
+   * Rule 8. Returns the arriving food with an older iPhone record read as one
+   * serving. Two things are changed in place:
+   *
+   * - `ext.ios.food[id]` gains `quantity`, which is what a newer iPhone writes,
+   *   so the preserved `ext` no longer claims the old meaning for a record
+   *   whose servings may be changed here later.
+   * - `held`, this device's own food: an untouched copy of an old record, from
+   *   a restore made before this rule, is repaired. One changed since is the
+   *   person's, and is left alone.
+   */
+  function foodFromIos(food, held, ext) {
+    var section = ext && ext.ios && ext.ios.food;
+    var at = new Map();
+    (held || []).forEach(function (h, i) { if (h && h.id != null) at.set(idKey(h.id), i); });
+    return (food || []).map(function (e) {
+      var extras = e && extrasFor(section, e.id);
+      if (!extras || extras.quantity !== undefined) return e;
+      var wrote = typeof e.servings === 'number' && isFinite(e.servings) && e.servings > 0 ? e.servings : 1;
+      var i = at.get(idKey(e.id));
+      if (i !== undefined && held[i].servings === e.servings && held[i].calories === e.calories) {
+        held[i] = Object.assign({}, held[i], { servings: 1 });
+      }
+      if (i === undefined || held[i].servings === 1) extras.quantity = wrote;
+      return Object.assign({}, e, { servings: 1 });
+    });
+  }
+
+  /**
    * The same for recipes, from `ext.ios.recipes`, into nutritionPerServing. A
    * recipe with no macros has nowhere to hold them -- nutrition cannot exist
    * without calories -- so it is left as it is.
@@ -356,6 +389,7 @@
     unknownSections: unknownSections,
     buildData: buildData,
     foodWithIosDetails: foodWithIosDetails,
+    foodFromIos: foodFromIos,
     recipesWithIosDetails: recipesWithIosDetails,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
