@@ -6318,6 +6318,11 @@ function loadBackup(file) {
         });
       };
 
+      // An older iPhone wrote its typed amount as `servings`. See backup.js,
+      // rule 8: this also marks `parsed.ext`, so it runs before that is kept.
+      const arrivingFood = LiftBackup.foodFromIos(
+        LiftBackup.foodWithIosDetails((incoming.food || []).filter(Boolean), parsed.ext), food, parsed.ext);
+
       // Keep the parts of the file this app cannot read, so saving again
       // returns them intact rather than quietly dropping them.
       if (parsed.ext && Object.keys(parsed.ext).length) save(KEY.ext, parsed.ext);
@@ -6354,7 +6359,6 @@ function loadBackup(file) {
         return r;
       });
 
-      const arrivingFood = LiftBackup.foodWithIosDetails((incoming.food || []).filter(Boolean), parsed.ext);
       // Set types are read leniently: a `group` that is not a positive
       // integer is not grouped, a `kind` that is not "drop" or "restPause" is
       // straight, and a group of one is none. A file written before them has
