@@ -9405,7 +9405,11 @@ function renderIngredientSources() {
     : t('Brand name, or a barcode');
 }
 
+/* A slow answer must not land on top of a newer ingredient search. */
+let ingredientTurn = 0;
+
 async function runIngredientSearch(query) {
+  const turn = ++ingredientTurn;
   const box = $('#ing-results');
   box.innerHTML = '';
   box.appendChild(el('p', 'muted', t('Searching...')));
@@ -9425,15 +9429,18 @@ async function runIngredientSearch(query) {
   const barcode = LiftBarcode.typed(query);
   if (barcode) {
     const say = (words) => { box.innerHTML = ''; box.appendChild(el('p', 'muted', words)); };
-    const found = await lookUpBarcode(barcode, (manifest) => say(downloadingText(manifest)));
+    const found = await lookUpBarcode(barcode, (manifest) => { if (turn === ingredientTurn) say(downloadingText(manifest)); });
+    if (turn !== ingredientTurn) return;
     if (found.hit) showIngredientHits([ingredientHit(found.hit)]);
     else say(found.unavailable ? unavailableText() : t('No product found for that barcode.'));
     return;
   }
 
   try {
-    showIngredientHits(await searchPackagedFoods(query));
+    const hits = await searchPackagedFoods(query);
+    if (turn === ingredientTurn) showIngredientHits(hits);
   } catch (e) {
+    if (turn !== ingredientTurn) return;
     box.innerHTML = '';
     box.appendChild(el('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
   }
