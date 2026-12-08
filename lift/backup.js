@@ -63,9 +63,10 @@
   var NEVER_BACKED_UP = ['shopping'];
 
   /** Sections this build stores but writes only when it has some: the
-   *  shopping list's added items and notes (rule 5). Never kept as unknown
-   *  sections, or a stale copy would ride back out over the device's own. */
-  var OPTIONAL = ['shoppingItems', 'shoppingNotes', 'tape'];
+   *  shopping list's added items and notes (rule 5) and the foods remembered
+   *  against barcodes (remembered.js). Never kept as unknown sections, or a
+   *  stale copy would ride back out over the device's own. */
+  var OPTIONAL = ['shoppingItems', 'shoppingNotes', 'tape', 'rememberedBarcodes'];
 
   var handled = function (k) {
     return STORED.indexOf(k) !== -1 || NEVER_BACKED_UP.indexOf(k) !== -1 || OPTIONAL.indexOf(k) !== -1;

@@ -7,8 +7,8 @@
  *                what "500 g chicken breast" actually is.
  *
  *   Packaged     Open Food Facts, through the same proxy LIFT's food search
- *                uses. Branded products and barcodes — the tub of yoghurt, not
- *                the chicken.
+ *                uses, by name or brand — the tub of yogurt, not the chicken.
+ *                A barcode is looked up on the device instead (app.js).
  *
  * Open Food Facts is products, not ingredients; USDA is ingredients, not
  * products. Neither is a recipe database, and no open one carries macros, so
@@ -158,19 +158,13 @@ function parseFoodProduct(product) {
   };
 }
 
-/** Throws on a failed lookup so the caller can say why rather than show none. */
+/** Names and brands only: a barcode is answered on the device (app.js), never
+ *  here. Throws on a failed lookup so the caller can say why. */
 async function searchPackagedFoods(query) {
-  const isBarcode = /^[0-9]{8,14}$/.test(query);
-  const response = await fetch(isBarcode
-    ? `${FOOD_PROXY}/barcode/${query}`
-    : `${FOOD_PROXY}/search?q=${encodeURIComponent(query)}`);
+  const response = await fetch(`${FOOD_PROXY}/search?q=${encodeURIComponent(query)}`);
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
-
-  const hits = isBarcode
-    ? (data.status === 1 && data.product ? [data.product] : [])
-    : (data.hits || []);
-  return hits.map(parseFoodProduct).filter(Boolean);
+  return (data.hits || []).map(parseFoodProduct).filter(Boolean);
 }
 
 /** What a quantity of one hit contributes. Grams, or servings when that is all
@@ -193,7 +187,7 @@ function foodContribution(hit, quantity) {
 /** The ingredient line a pick writes: "600 g Chicken, breast, raw". */
 function foodLine(hit, quantity) {
   const amount = Math.round(quantity * 100) / 100;
-  return hit.per === 'g' ? `${amount} g ${hit.name}` : `${amount} × ${hit.name}`;
+  return hit.per === 'serving' ? `${amount} × ${hit.name}` : `${amount} ${hit.per} ${hit.name}`;
 }
 
 

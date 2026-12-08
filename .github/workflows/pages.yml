@@ -47,6 +47,16 @@ jobs:
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: "24"
+
+      # LIFT web's barcode database: a release asset of dugcanlift-kit, in no
+      # repository. Both hashes in lift/branded-foods.json are checked; a
+      # mismatch stops the build. script/jekyll runs the same script locally.
+      - name: Fetch the food database
+        run: node script/fetch-branded-foods.mjs
+
       - name: Build
         env:
           JEKYLL_ENV: production
@@ -56,10 +66,6 @@ jobs:
       # internal link or an accessibility regression stops the deploy rather
       # than shipping. script/check --no-build is exactly what runs locally
       # after script/check's own build; see that script for what it checks.
-      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
-        with:
-          node-version: "24"
-
       - name: Check links, accessibility and SEO
         run: script/check --no-build
 

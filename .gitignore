@@ -20,3 +20,6 @@ CLAUDE.md
 !.env.example
 !.env.template
 .lighthouseci/
+
+# Fetched by script/fetch-branded-foods.mjs; a release asset of dugcanlift-kit
+lift/foods-db/

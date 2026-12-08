@@ -3399,10 +3399,6 @@
     "text": "Siguiente",
     "reviewed": false
   },
-  "Searches Open Food Facts, relayed through a small proxy on dugcanlift.com because browsers can't call them directly. Only your search term is sent —": {
-    "text": "Busca en Open Food Facts a través de un pequeño proxy en dugcanlift.com, porque los navegadores no pueden llamarlos directamente. Solo se envía lo que buscas:",
-    "reviewed": false
-  },
   "how that works": {
     "text": "cómo funciona",
     "reviewed": false
@@ -3839,6 +3835,98 @@
   " {count} days you already had training on were left as they were.": {
     "one": " {count} día en el que ya tenías entrenamiento se dejó como estaba.",
     "other": " {count} días en los que ya tenías entrenamiento se dejaron como estaban.",
+    "reviewed": false
+  },
+  "Edit remembered food": {
+    "text": "Editar comida guardada",
+    "reviewed": false
+  },
+  "Milliliters": {
+    "text": "Mililitros",
+    "reviewed": false
+  },
+  "Fluid ounces": {
+    "text": "Onzas líquidas",
+    "reviewed": false
+  },
+  "Calories (per 100 ml)": {
+    "text": "Calorías (por 100 ml)",
+    "reviewed": false
+  },
+  "Protein (g/100ml)": {
+    "text": "Proteína (g/100ml)",
+    "reviewed": false
+  },
+  "Fat (g/100ml)": {
+    "text": "Grasa (g/100ml)",
+    "reviewed": false
+  },
+  "Carbs (g/100ml)": {
+    "text": "Carbohidratos (g/100ml)",
+    "reviewed": false
+  },
+  "Fiber (g/100ml)": {
+    "text": "Fibra (g/100ml)",
+    "reviewed": false
+  },
+  "Sat fat (g/100ml)": {
+    "text": "Grasa sat. (g/100ml)",
+    "reviewed": false
+  },
+  "Sugar (g/100ml)": {
+    "text": "Azúcar (g/100ml)",
+    "reviewed": false
+  },
+  "Sodium (mg/100ml)": {
+    "text": "Sodio (mg/100ml)",
+    "reviewed": false
+  },
+  "LIFT doesn’t know this barcode yet. Enter it once and LIFT will remember it.": {
+    "text": "LIFT todavía no conoce este código de barras. Ingrésalo una vez y LIFT lo recordará.",
+    "reviewed": false
+  },
+  "A food you entered.": {
+    "text": "Una comida que ingresaste.",
+    "reviewed": false
+  },
+  "USDA branded foods, {month}": {
+    "text": "Alimentos de marca del USDA, {month}",
+    "reviewed": false
+  },
+  "Getting the food database ({size} MB). This happens once.": {
+    "text": "Descargando la base de alimentos ({size} MB). Solo pasa una vez.",
+    "reviewed": false
+  },
+  "Couldn’t get the food database. Check your connection and try again.": {
+    "text": "No se pudo descargar la base de alimentos. Revisa tu conexión e inténtalo otra vez.",
+    "reviewed": false
+  },
+  "Enter this food": {
+    "text": "Ingresar esta comida",
+    "reviewed": false
+  },
+  "per 100 ml": {
+    "text": "por 100 ml",
+    "reviewed": false
+  },
+  "Forget this barcode": {
+    "text": "Olvidar este código de barras",
+    "reviewed": false
+  },
+  "Forget this barcode?": {
+    "text": "¿Olvidar este código de barras?",
+    "reviewed": false
+  },
+  "Foods you’ve already logged stay in your log.": {
+    "text": "Las comidas que ya registraste se quedan en tu registro.",
+    "reviewed": false
+  },
+  "Add ml": {
+    "text": "Agregar ml",
+    "reviewed": false
+  },
+  "Names are searched on Open Food Facts, through a small proxy on dugcanlift.com, and only the words you type are sent. Barcodes are looked up on this device —": {
+    "text": "Los nombres se buscan en Open Food Facts, a través de un pequeño proxy en dugcanlift.com, y solo se envían las palabras que escribes. Los códigos de barras se buscan en este dispositivo:",
     "reviewed": false
   }
 }
