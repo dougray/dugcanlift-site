@@ -19,7 +19,8 @@ const KEY = { goal: 'lift.goal', food: 'lift.food', workouts: 'lift.workouts', s
               routines: 'lift.routines', outdoor: 'lift.outdoor', recording: 'lift.recording',
               perSide: 'lift.perSide', roadRecent: 'lift.roadRecent',
               roadPicks: 'lift.roadPicks', bodyWeightGoal: 'lift.bodyWeightGoalLb',
-              shoppingItems: 'lift.shoppingItems', shoppingNotes: 'lift.shoppingNotes' };
+              shoppingItems: 'lift.shoppingItems', shoppingNotes: 'lift.shoppingNotes',
+              rememberedBarcodes: 'lift.rememberedBarcodes' };
 
 function load(key, fallback) {
   try {
@@ -71,6 +72,18 @@ if (!Array.isArray(routines)) {
     save(KEY.unknownData, kept);
   }
   save(KEY.routines, routines);
+}
+/* Foods entered once against a barcode (remembered.js). A phone backup restored
+ * before this build had them was kept aside as an unknown section; adopt it. */
+let rememberedBarcodes = LiftRemembered.rows(load(KEY.rememberedBarcodes, []));
+{
+  const kept = load(KEY.unknownData, {});
+  if (kept.rememberedBarcodes !== undefined) {
+    rememberedBarcodes = LiftRemembered.merge(rememberedBarcodes, LiftRemembered.rows(kept.rememberedBarcodes));
+    delete kept.rememberedBarcodes;
+    save(KEY.rememberedBarcodes, rememberedBarcodes);
+    save(KEY.unknownData, kept);
+  }
 }
 /* Finished runs, walks and hikes, routes stored compactly (see outdoor.js). A
  * recording in progress lives apart under KEY.recording, written on every kept
@@ -2116,10 +2129,140 @@ function editingByServings() {
 function closeFoodForm() {
   $('#food-form').classList.add('hidden');
   editingFoodId = null;
+  resetBarcodeForm();
+}
+
+/* The food form opened for a barcode: { mode, barcode, perMilliliter,
+ * serving, source }, or null for the ordinary form. `mode` is 'log' (a food
+ * that was found), 'unknown' (enter it once: logged and remembered) or
+ * 'remember' (correcting what is remembered: nothing is logged). */
+let barcodeForm = null;
+
+const BARCODE_FIELDS = {
+  calories: '#f-cal', proteinG: '#f-p', fatG: '#f-f', carbsG: '#f-c', fiberG: '#f-fib',
+  saturatedFatG: '#f-sat', sugarG: '#f-sugar', sodiumMg: '#f-sodium',
+};
+
+function resetBarcodeForm() {
+  barcodeForm = null;
+  Object.values(BARCODE_FIELDS).forEach((sel) => { $(sel).readOnly = false; });
+  ['#f-meal', '#f-meal-label', '#f-amount-box'].forEach((sel) => $(sel).classList.remove('hidden'));
+  $('#f-save').disabled = false;
+}
+
+function openBarcodeForm(mode, barcode, hit) {
+  openFoodForm(null);
+  barcodeForm = {
+    mode, barcode,
+    perMilliliter: !!(hit && hit.perMilliliter),
+    serving: (hit && hit.serving) || null,
+    source: hit ? hit.source : '',
+  };
+  $('#f-title').textContent = mode === 'remember' ? t('Edit remembered food') : t('Add food');
+  $('#f-name').value = hit ? hit.name : '';
+  Object.entries(BARCODE_FIELDS).forEach(([field, sel]) => {
+    const v = hit ? hit.per100[field] : null;
+    $(sel).value = v == null ? '' : v;
+    // A drink cannot be corrected into a per-100 g food, so it is shown only.
+    $(sel).readOnly = barcodeForm.perMilliliter;
+  });
+  const unit = LiftBarcodeFood.unit(servingUnitKey(), barcodeForm.perMilliliter);
+  $('#f-amount').value = FoodAmount.trim(unit.fromBase(barcodeForm.serving || 100));
+  if (mode === 'remember') {
+    ['#f-meal', '#f-meal-label', '#f-amount-box'].forEach((sel) => $(sel).classList.add('hidden'));
+  }
+  renderMoreSummary();
+  renderMealChips();
+  renderFoodUnit(null);
+  renderFoodPreview();
+}
+
+/** The amount in the form, in grams or milliliters, or null. */
+function barcodeAmount() {
+  const entered = parseFloat($('#f-amount').value);
+  if (!isFinite(entered) || entered <= 0) return null;
+  return LiftBarcodeFood.unit(servingUnitKey(), barcodeForm.perMilliliter).toBase(entered);
+}
+
+/** What saving would write, or null while something needed is missing. */
+function barcodeDraft() {
+  const name = $('#f-name').value.trim();
+  const typed = typedMacros();
+  // Remembering needs all four macros, as the backup format does.
+  const remembered = barcodeForm.mode === 'log' ? null : LiftBarcodeFood.per100FromTyped(typed);
+  if (!name || (barcodeForm.mode !== 'log' && !remembered) || typed.calories == null) return null;
+  const amount = barcodeForm.mode === 'remember' ? null : barcodeAmount();
+  if (barcodeForm.mode !== 'remember' && amount == null) return null;
+  return { name, typed, remembered, amount };
+}
+
+function barcodeEntry(draft) {
+  return LiftBarcodeFood.entry({
+    name: draft.name, per100: draft.typed, amount: draft.amount,
+    perMilliliter: barcodeForm.perMilliliter, unitKey: servingUnitKey(),
+  });
+}
+
+function saveBarcodeForm() {
+  const draft = barcodeDraft();
+  if (!draft) return;
+  const { mode, barcode, serving } = barcodeForm;
+  if (draft.remembered) {
+    rememberedBarcodes = LiftRemembered.remember(rememberedBarcodes, {
+      code: barcode.code, name: draft.name, per100g: draft.remembered, servingGrams: serving, now: Date.now(),
+    });
+    save(KEY.rememberedBarcodes, rememberedBarcodes);
+  }
+  if (mode !== 'remember') {
+    food.push({ id: uid(), ...barcodeEntry(draft), date: foodDate, loggedAt: Date.now(), meal: formMeal });
+    save(KEY.food, food);
+  }
+  closeFoodForm();
+  // After a correction, back to the food so it can be logged.
+  if (mode === 'remember') {
+    $('#food-search').classList.remove('hidden');
+    showBarcode(barcode);
+  }
+  render();
+}
+
+function renderBarcodeUnit() {
+  const drink = barcodeForm.perMilliliter;
+  const logs = barcodeForm.mode !== 'remember';
+  $('#f-mode').classList.toggle('hidden', !logs);
+  $('#f-mode-label').classList.toggle('hidden', !logs);
+  chips($('#f-mode'),
+    drink ? [{ label: t('Milliliters'), u: 'grams' }, { label: t('Fluid ounces'), u: 'ounces' }]
+      : [{ label: t('Grams'), u: 'grams' }, { label: t('Ounces'), u: 'ounces' }],
+    (i) => i.u === (settings.servingUnit || 'grams'),
+    (i) => {
+      const before = barcodeAmount();
+      settings.servingUnit = i.u;
+      save(KEY.settings, settings);
+      if (before) {
+        $('#f-amount').value = FoodAmount.trim(LiftBarcodeFood.unit(servingUnitKey(), drink).fromBase(before));
+      }
+      renderBarcodeUnit();
+      renderFoodPreview();
+      render();
+    });
+  $('#f-amount-label').textContent = t('Amount ({unit})', { unit: LiftBarcodeFood.unit(servingUnitKey(), drink).abbreviation });
+  const labels = drink
+    ? [t('Calories (per 100 ml)'), t('Protein (g/100ml)'), t('Fat (g/100ml)'), t('Carbs (g/100ml)'), t('Fiber (g/100ml)'),
+      t('Sat fat (g/100ml)'), t('Sugar (g/100ml)'), t('Sodium (mg/100ml)')]
+    : [t('Calories (per 100 g)'), t('Protein (g/100g)'), t('Fat (g/100g)'), t('Carbs (g/100g)'), t('Fiber (g/100g)'),
+      t('Sat fat (g/100g)'), t('Sugar (g/100g)'), t('Sodium (mg/100g)')];
+  ['#f-cal-label', '#f-p-label', '#f-f-label', '#f-c-label', '#f-fib-label', '#f-sat-label', '#f-sugar-label', '#f-sodium-label']
+    .forEach((sel, i) => { $(sel).textContent = labels[i]; });
+  const number = t('Barcode {code}', { code: barcodeForm.barcode.printed });
+  $('#f-basis-note').textContent = barcodeForm.mode === 'unknown'
+    ? t('LIFT doesn\u2019t know this barcode yet. Enter it once and LIFT will remember it.') + ' ' + number
+    : barcodeForm.source || number;
 }
 
 function openFoodForm(prefill) {
   editingFoodId = null;
+  resetBarcodeForm();
   $('#f-title').textContent = t('Add food');
   $('#f-save').textContent = t('Save');
   $('#food-form').classList.remove('hidden');
@@ -2240,6 +2383,7 @@ function editedFields() {
 /* The macro fields are always per 100 g, and say so. Leaving them as a bare
  * "Calories" is how someone logs 100 g of chicken as a whole breast. */
 function renderFoodUnit(prefill) {
+  if (barcodeForm) { renderBarcodeUnit(); return; }
   const byServings = editingByServings();
   $('#f-mode').classList.toggle('hidden', byServings);
   $('#f-mode-label').classList.toggle('hidden', byServings);
@@ -2312,6 +2456,18 @@ function renderFoodPreview() {
   const box = $('#f-preview');
   if (!box) return;
 
+  if (barcodeForm) {
+    const draft = barcodeDraft();
+    $('#f-save').disabled = !draft;
+    const entry = draft && draft.amount ? barcodeEntry(draft) : null;
+    if (!entry) { box.textContent = ''; return; }
+    const unit = LiftBarcodeFood.unit(servingUnitKey(), barcodeForm.perMilliliter);
+    const extras = LiftNutrients.entryLine(entry);
+    box.textContent = t('{amount} = {kcal} kcal - P {p} - F {f} - C {c} - Fib {fib}', { amount: `${FoodAmount.trim(unit.fromBase(draft.amount))} ${unit.abbreviation}`, kcal: entry.calories, p: entry.proteinG, f: entry.fatG, c: entry.carbsG, fib: entry.fiberG })
+      + (extras ? ` \u00b7 ${extras}` : '');
+    return;
+  }
+
   if (editingFood()) {
     const f = editedFields();
     if (!f) { box.textContent = ''; return; }
@@ -2364,7 +2520,7 @@ function renderMealChips() {
 
 // Every field the preview reads, so it never shows a total for numbers that
 // are no longer on screen.
-['#f-amount', '#f-cal', '#f-p', '#f-f', '#f-c', '#f-fib', '#f-sat', '#f-sugar', '#f-sodium'].forEach((sel) => {
+['#f-name', '#f-amount', '#f-cal', '#f-p', '#f-f', '#f-c', '#f-fib', '#f-sat', '#f-sugar', '#f-sodium'].forEach((sel) => {
   $(sel).addEventListener('input', renderFoodPreview);
 });
 ['#f-sat', '#f-sugar', '#f-sodium'].forEach((sel) => {
@@ -2375,6 +2531,7 @@ $('#food-add').onclick = () => openFoodForm(null);
 $('#f-cancel').onclick = closeFoodForm;
 
 $('#f-save').onclick = () => {
+  if (barcodeForm) { saveBarcodeForm(); return; }
   const name = $('#f-name').value.trim();
 
   if (editingFoodId) {
@@ -2425,14 +2582,124 @@ $('#f-save').onclick = () => {
   render();
 };
 
-/* ---------------- Open Food Facts ---------------- */
+/* ---------------- food search ----------------
+ *
+ * A name goes to Open Food Facts. A barcode never leaves the browser: what
+ * was remembered, then the USDA database this site serves (branded-foods.js). */
 
 $('#food-search-open').onclick = () => {
   $('#food-search').classList.remove('hidden');
   closeFoodForm();
   $('#fs-query').focus();
 };
-$('#fs-cancel').onclick = () => $('#food-search').classList.add('hidden');
+$('#fs-cancel').onclick = () => { searchTurn += 1; $('#food-search').classList.add('hidden'); };
+
+/* A slow answer must not land on top of a newer search. */
+let searchTurn = 0;
+
+let brandedFoods = null;
+function brandedFoodsReady(onDownload) {
+  if (!brandedFoods) {
+    brandedFoods = fetch('branded-foods.json')
+      .then((response) => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then((manifest) => LiftBrandedFoods.load({
+        manifest, fetch: (url) => fetch(url), caches: window.caches,
+        onDownload: () => onDownload(manifest),
+      }))
+      // Cleared so the next lookup tries again, once there is signal.
+      .catch((e) => { brandedFoods = null; throw e; });
+  }
+  return brandedFoods;
+}
+
+/** { hit } for a food, {} for a code nothing knows, { unavailable: true } when
+ *  the database could not be had. */
+async function lookUpBarcode(barcode, onDownload) {
+  const mine = LiftRemembered.find(rememberedBarcodes, barcode.code);
+  if (mine) {
+    return { hit: {
+      name: LiftBarcodeFood.displayName(mine.name, mine.brand), per100: mine.per100g,
+      serving: mine.servingGrams || null, perMilliliter: false,
+      source: t('A food you entered.'), remembered: true,
+    } };
+  }
+  try {
+    const foods = await brandedFoodsReady(onDownload);
+    const product = await foods.find(barcode.code);
+    if (!product) return {};
+    return { hit: {
+      name: LiftBarcodeFood.displayName(product.name, product.brand), per100: product.per100,
+      serving: product.serving, perMilliliter: product.perMilliliter,
+      source: t('USDA branded foods, {month}', { month: LiftBarcodeFood.month(foods.released, LiftI18n.dateLocale()) }),
+    } };
+  } catch (e) {
+    console.warn('food database', e);
+    return { unavailable: true };
+  }
+}
+
+const downloadingText = (manifest) => t('Getting the food database ({size} MB). This happens once.',
+  { size: Math.round(manifest.gz.bytes / 1e6) });
+const unavailableText = () => t('Couldn\u2019t get the food database. Check your connection and try again.');
+
+async function showBarcode(barcode) {
+  const box = $('#fs-results');
+  const turn = ++searchTurn;
+  const say = (words) => { box.innerHTML = ''; box.appendChild(el('p', 'muted', words)); };
+  say(t('Searching...'));
+  const found = await lookUpBarcode(barcode, (manifest) => { if (turn === searchTurn) say(downloadingText(manifest)); });
+  if (turn !== searchTurn) return;
+
+  const button = (words, run) => {
+    const b = el('button', 'ghost', words);
+    b.onclick = run;
+    return b;
+  };
+  const hit = found.hit;
+  if (!hit) {
+    say(found.unavailable ? unavailableText()
+      : t('LIFT doesn\u2019t know this barcode yet. Enter it once and LIFT will remember it.'));
+    box.appendChild(button(t('Enter this food'), () => openBarcodeForm('unknown', barcode, null)));
+    return;
+  }
+
+  box.innerHTML = '';
+  const row = el('div', 'entry');
+  row.tabIndex = 0;
+  row.setAttribute('role', 'button');
+  const info = el('div');
+  info.appendChild(el('div', null, hit.name));
+  const per = hit.per100;
+  info.appendChild(el('div', 'muted', t('{kcal} kcal, {basis} - P {p} - F {f} - C {c}', {
+    kcal: Math.round(per.calories), basis: hit.perMilliliter ? t('per 100 ml') : t('per 100 g'),
+    p: Math.round(per.proteinG), f: Math.round(per.fatG), c: Math.round(per.carbsG),
+  })));
+  info.appendChild(el('div', 'muted small', hit.source));
+  row.appendChild(info);
+  const log = () => openBarcodeForm('log', barcode, hit);
+  row.onclick = log;
+  row.onkeydown = (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); log(); }
+  };
+  box.appendChild(row);
+
+  const actions = el('div', 'row');
+  if (!hit.perMilliliter) {
+    actions.appendChild(button(t('Edit'), () => openBarcodeForm('remember', barcode, hit)));
+  }
+  if (hit.remembered) {
+    actions.appendChild(button(t('Forget this barcode'), () => {
+      if (!confirm(`${t('Forget this barcode?')}\n\n${t('Foods you\u2019ve already logged stay in your log.')}`)) return;
+      rememberedBarcodes = LiftRemembered.forget(rememberedBarcodes, barcode.code);
+      save(KEY.rememberedBarcodes, rememberedBarcodes);
+      showBarcode(barcode);
+    }));
+  }
+  if (actions.childNodes.length) box.appendChild(actions);
+}
 
 /* Food lookups go through a small Cloudflare Worker rather than straight to
  * Open Food Facts.
@@ -2466,35 +2733,22 @@ function showResults(items) {
 }
 
 async function runSearch(query) {
+  const barcode = LiftBarcode.typed(query);
+  if (barcode) { await showBarcode(barcode); return; }
+
   const box = $('#fs-results');
+  const turn = ++searchTurn;
   box.innerHTML = '';
   box.appendChild(el('p', 'muted', t('Searching...')));
 
-  // A string of digits is almost certainly a barcode, so look it up directly
-  // rather than searching for the number as text.
-  const isBarcode = /^[0-9]{8,14}$/.test(query);
-
   try {
-    if (isBarcode) {
-      const res = await fetch(`${PROXY}/barcode/${query}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-      if (data.status !== 1 || !data.product) {
-        box.innerHTML = '';
-        box.appendChild(el('p', 'muted', t('No product found for that barcode.')));
-        return;
-      }
-      const one = parseProduct(data.product);
-      showResults(one ? [one] : []);
-      return;
-    }
-
     const res = await fetch(`${PROXY}/search?q=${encodeURIComponent(query)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-    // Search-a-licious returns "hits"; the barcode endpoint returns a product.
+    if (turn !== searchTurn) return;
     showResults((data.hits || []).map(parseProduct).filter(Boolean));
   } catch (e) {
+    if (turn !== searchTurn) return;
     box.innerHTML = '';
     box.appendChild(el('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
   }
@@ -6025,6 +6279,8 @@ function saveBackup() {
   // Ticks are never written. See backup.js, rule 5.
   stored.shoppingItems = LiftBackup.shoppingItemsOut(shoppingItems);
   stored.shoppingNotes = LiftBackup.shoppingNotesOut(shoppingNotes);
+  // Foods remembered against barcodes, left out when there are none.
+  stored.rememberedBarcodes = rememberedBarcodes;
   // Sections a newer client wrote that this build does not store go back out
   // as they came in -- the same promise `ext` makes, for the same reason.
   const data = LiftBackup.buildData(stored, load(KEY.unknownData, {}));
@@ -6114,7 +6370,11 @@ function loadBackup(file) {
       // A recipe already here keeps its tags and gains the file's it lacks,
       // ignoring case; nothing is removed. Before addMissing, which skips it.
       LiftBackup.mergeRecipeTags(recipes, arrivingRecipes, LiftRecipeTags);
-      const added = addMissing(food, arrivingFood) + addMissing(workouts, incoming.workouts)
+      // By barcode, the newest correction winning (remembered.js).
+      const rememberedBefore = rememberedBarcodes.length;
+      rememberedBarcodes = LiftRemembered.merge(rememberedBarcodes, LiftRemembered.rows(incoming.rememberedBarcodes));
+      const added = (rememberedBarcodes.length - rememberedBefore)
+        + addMissing(food, arrivingFood) + addMissing(workouts, incoming.workouts)
         + addMissing(recipes, arrivingRecipes)
         // After recipes, so a meal whose recipe came in this same file keeps it.
         + LiftBackup.addMissingPlan(plan, incoming.plan, recipes)
@@ -6146,6 +6406,7 @@ function loadBackup(file) {
       save(KEY.outdoor, outdoor);
       save(KEY.shoppingItems, shoppingItems);
       save(KEY.shoppingNotes, shoppingNotes);
+      save(KEY.rememberedBarcodes, rememberedBarcodes);
 
       render();
       alert(added
@@ -9161,12 +9422,37 @@ async function runIngredientSearch(query) {
     return;
   }
 
+  const barcode = LiftBarcode.typed(query);
+  if (barcode) {
+    const say = (words) => { box.innerHTML = ''; box.appendChild(el('p', 'muted', words)); };
+    const found = await lookUpBarcode(barcode, (manifest) => say(downloadingText(manifest)));
+    if (found.hit) showIngredientHits([ingredientHit(found.hit)]);
+    else say(found.unavailable ? unavailableText() : t('No product found for that barcode.'));
+    return;
+  }
+
   try {
     showIngredientHits(await searchPackagedFoods(query));
   } catch (e) {
     box.innerHTML = '';
     box.appendChild(el('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
   }
+}
+
+/** A barcode's food as the ingredient picker reads a hit: per gram, or per
+ *  milliliter for a drink. */
+function ingredientHit(found) {
+  const unit = {};
+  Object.entries(found.per100).forEach(([k, v]) => { unit[k] = v == null ? null : v / 100; });
+  ['fiberG', 'saturatedFatG', 'sugarG', 'sodiumMg'].forEach((k) => { if (unit[k] === undefined) unit[k] = null; });
+  const per = found.per100;
+  return {
+    name: found.name, category: 'Packaged', per: found.perMilliliter ? 'ml' : 'g', unit,
+    label: t('{kcal} kcal {basis} · P {p} C {c} F {f}', {
+      kcal: Math.round(per.calories), basis: found.perMilliliter ? t('per 100 ml') : t('per 100 g'),
+      p: Math.round(per.proteinG), c: Math.round(per.carbsG), f: Math.round(per.fatG),
+    }) + ' · ' + found.source,
+  };
 }
 
 function showIngredientHits(hits) {
@@ -9187,11 +9473,13 @@ function showIngredientHits(hits) {
     amount.type = 'number';
     amount.inputMode = 'decimal';
     amount.min = '0';
-    amount.value = hit.per === 'g' ? '100' : '1';
-    amount.setAttribute('aria-label', hit.per === 'g' ? t('Grams') : t('Servings'));
+    const words = { g: [t('Grams'), t('Add grams')], ml: [t('Milliliters'), t('Add ml')] }[hit.per]
+      || [t('Servings'), t('Add servings')];
+    amount.value = hit.per === 'serving' ? '1' : '100';
+    amount.setAttribute('aria-label', words[0]);
     row.appendChild(amount);
 
-    const add = el('button', null, hit.per === 'g' ? t('Add grams') : t('Add servings'));
+    const add = el('button', null, words[1]);
     add.onclick = () => {
       const quantity = parseFloat(amount.value);
       if (!quantity || quantity <= 0) return;

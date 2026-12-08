@@ -17,7 +17,7 @@ jobs:
   test:
     name: node --test
     # The browser code here is plain ES modules loaded into a shim, so the
-    # suites need node and nothing else -- no build, no browser, no install.
+    # suites need node and one downloaded file -- no build, no browser, no install.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,6 +30,11 @@ jobs:
       # The files are listed by glob rather than as "lift/", because node 24
       # reads a bare directory as a module to load and fails; node 26 walks it.
       # Spelling out the files works on both.
+      # So the barcode tests read the real database, hashes checked, and not
+      # only a sample of it. In CI they fail without it.
+      - name: Fetch the food database
+        run: node script/fetch-branded-foods.mjs
+
       - name: LIFT web
         run: node --test lift/*.test.mjs
 

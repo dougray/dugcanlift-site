@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'lift-v78';
+const CACHE = 'lift-v79';
 
 // Street maps (map/, dugcanlift-kit's map files). Two caches here are not the
 // shell's, and an app update must leave both alone:
@@ -46,6 +46,12 @@ const SHELL = [
   '/lift/nutrients.js',
   '/lift/foods.js',
   '/lift/food-amount.js',
+  '/lift/barcode.js',
+  '/lift/sqlite-read.js',
+  '/lift/branded-foods.js',
+  '/lift/branded-foods.json',
+  '/lift/remembered.js',
+  '/lift/barcode-food.js',
   '/lift/backup.js',
   '/lift/routines.js',
   '/lift/my-equipment.js',
@@ -144,6 +150,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || !url.pathname.startsWith('/lift/')) {
     return;
   }
+
+  // The barcode database is the page's to fetch, check and keep
+  // (branded-foods.js, in its own cache). Never answered from here, and never
+  // with the app page when the network is gone.
+  if (url.pathname.startsWith('/lift/foods-db/')) return;
 
   // The ingredient database is 718 KB, so it is not in the install bundle —
   // but it is cached the first time it is actually used, which is what makes

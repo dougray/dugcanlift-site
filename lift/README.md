@@ -2,6 +2,25 @@
 
 A progressive web app for tracking food and training, served from `/lift/`.
 
+## Barcodes
+
+A typed barcode is answered in the browser and never sent anywhere: what the
+person entered before (`remembered.js`), then USDA's branded foods
+(`branded-foods.js`), then "enter it once". Names still go to Open Food Facts.
+
+The database (47 MB, 21 MB gzipped) is in no repository. `branded-foods.json`,
+dugcanlift-kit's bytes, names a release asset and both its hashes;
+`node script/fetch-branded-foods.mjs` puts it in `foods-db/` (gitignored),
+where Jekyll copies it into the site. The page downloads it from this site on
+the first barcode, checks it, keeps it in the `lift-branded-foods` cache (not
+the shell's, so an app update leaves it) and reads single pages of it with
+`sqlite-read.js`, a read-only reader that `sqlite-read.test.mjs` checks against
+SQLite itself. A new release: copy the kit's new `branded-foods.json` here.
+
+There is no camera scanning on the web. A drink is listed per 100 ml, so it is
+logged in ml or fl oz with no `amountGrams`, and cannot be corrected: a
+remembered food is per 100 g.
+
 ## Left and right (`sides.js`)
 
 A set may record a side. **Absent means both**, which is what every set logged

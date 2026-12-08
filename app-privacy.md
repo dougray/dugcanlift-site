@@ -11,7 +11,7 @@ hide_title: true
 Apple Watch app, the Wear OS watch app, and the web app at
 [dugcanlift.com/lift](/lift/)
 
-Last updated: 2 December 2026
+Last updated: 7 December 2026
 
 Coach, the app a trainer uses to read what you send, has
 [its own privacy policy](/coach/privacy/).
@@ -22,8 +22,11 @@ Everything you enter stays on your device. There are no accounts, no analytics,
 no advertising, and no cloud sync, in any version. Nothing leaves your device
 unless you do something that sends it:
 
-- **Food search** sends the words you typed, or a barcode number, to Open Food
-  Facts (Android and web).
+- **Food search** sends the words you typed to Open Food Facts (Android and
+  web). Barcodes are looked up on your device, in a copy of USDA's branded foods
+  list; the web app downloads that list from dugcanlift.com the first time you
+  need it. Android versions up to 1.19 send the barcode number to Open Food
+  Facts instead.
 - **Send to Coach** puts your log into an email that you address and send
   yourself.
 - **A backup file** goes wherever you choose to save it.
@@ -179,18 +182,25 @@ a photo in LIFT, or deleting LIFT, removes them.
 
 ### Food search (Android and web)
 
-When you search for a food or look up a barcode, that search term or barcode
-number is sent to Open Food Facts, an open, volunteer-maintained food database.
-The web app does the same when you look up an ingredient for a recipe.
+When you search for a food by name, the words you typed are sent to Open Food
+Facts, an open, volunteer-maintained food database. The web app does the same
+when you search for a packaged ingredient for a recipe.
 
-What is sent: the text you typed, or the barcode number. What is **not** sent:
-your food log, your workouts, your goal, your weight, any identifier for you or
-your device, or anything else.
+What is sent: the text you typed. What is **not** sent: your food log, your
+workouts, your goal, your weight, any identifier for you or your device, or
+anything else. A number that is not a valid barcode is searched like any other
+words.
+
+**Barcodes are not sent.** LIFT looks them up on your device: first among foods
+you have entered yourself, then in a copy of USDA's branded foods list. The web
+app downloads that whole list from dugcanlift.com the first time you need it, so
+the request says nothing about what you scanned or typed. Android versions up to
+1.19 send the barcode number to Open Food Facts instead.
 
 **The Android app** talks to Open Food Facts directly:
 
 - Name search: `https://search.openfoodfacts.org`
-- Barcode lookup: `https://world.openfoodfacts.org`
+- Barcode lookup, versions up to 1.19 only: `https://world.openfoodfacts.org`
 
 **The web app takes one extra hop.** Browsers refuse to let a web page call
 Open Food Facts directly, so the web app sends your search term to a small
@@ -212,8 +222,8 @@ Open Food Facts has its own privacy policy, at
 <https://world.openfoodfacts.org/privacy>. We have no affiliation with them and
 no access to their logs.
 
-**The iPhone app** searches a food database built into the app, so a food search
-there sends nothing at all.
+**The iPhone app** searches food databases built into the app, so a food search
+or a barcode there sends nothing at all.
 
 ### Importing a recipe from a web page
 
