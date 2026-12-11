@@ -2120,10 +2120,17 @@ function editingFood() {
   return editingFoodId ? food.find((f) => f.id === editingFoodId) || null : null;
 }
 
-/** A weighed entry edits by weight; an older serving-based one by servings. */
+/** A weighed entry edits by weight and a drink by volume; an older
+ *  serving-based one by servings. */
 function editingByServings() {
   const e = editingFood();
-  return !!e && !(Number(e.amountGrams) > 0);
+  return !!e && !(FoodAmount.baseAmount(e) > 0);
+}
+
+/** A drink logged with its volume (`amountMl`) edits by volume. One logged
+ *  before that has no volume to correct and edits by servings, as it always did. */
+function editingDrink() {
+  return FoodAmount.isDrink(editingFood());
 }
 
 function closeFoodForm() {
@@ -2226,6 +2233,17 @@ function saveBarcodeForm() {
   render();
 }
 
+/** The nutrient fields' labels, per 100 ml for a drink and per 100 g for a food. */
+function setPer100Labels(drink) {
+  const labels = drink
+    ? [t('Calories (per 100 ml)'), t('Protein (g/100ml)'), t('Fat (g/100ml)'), t('Carbs (g/100ml)'), t('Fiber (g/100ml)'),
+      t('Sat fat (g/100ml)'), t('Sugar (g/100ml)'), t('Sodium (mg/100ml)')]
+    : [t('Calories (per 100 g)'), t('Protein (g/100g)'), t('Fat (g/100g)'), t('Carbs (g/100g)'), t('Fiber (g/100g)'),
+      t('Sat fat (g/100g)'), t('Sugar (g/100g)'), t('Sodium (mg/100g)')];
+  ['#f-cal-label', '#f-p-label', '#f-f-label', '#f-c-label', '#f-fib-label', '#f-sat-label', '#f-sugar-label', '#f-sodium-label']
+    .forEach((sel, i) => { $(sel).textContent = labels[i]; });
+}
+
 function renderBarcodeUnit() {
   const drink = barcodeForm.perMilliliter;
   const logs = barcodeForm.mode !== 'remember';
@@ -2247,13 +2265,7 @@ function renderBarcodeUnit() {
       render();
     });
   $('#f-amount-label').textContent = t('Amount ({unit})', { unit: LiftBarcodeFood.unit(servingUnitKey(), drink).abbreviation });
-  const labels = drink
-    ? [t('Calories (per 100 ml)'), t('Protein (g/100ml)'), t('Fat (g/100ml)'), t('Carbs (g/100ml)'), t('Fiber (g/100ml)'),
-      t('Sat fat (g/100ml)'), t('Sugar (g/100ml)'), t('Sodium (mg/100ml)')]
-    : [t('Calories (per 100 g)'), t('Protein (g/100g)'), t('Fat (g/100g)'), t('Carbs (g/100g)'), t('Fiber (g/100g)'),
-      t('Sat fat (g/100g)'), t('Sugar (g/100g)'), t('Sodium (mg/100g)')];
-  ['#f-cal-label', '#f-p-label', '#f-f-label', '#f-c-label', '#f-fib-label', '#f-sat-label', '#f-sugar-label', '#f-sodium-label']
-    .forEach((sel, i) => { $(sel).textContent = labels[i]; });
+  setPer100Labels(drink);
   const number = t('Barcode {code}', { code: barcodeForm.barcode.printed });
   $('#f-basis-note').textContent = barcodeForm.mode === 'unknown'
     ? t('LIFT doesn\u2019t know this barcode yet. Enter it once and LIFT will remember it.') + ' ' + number
@@ -2303,14 +2315,18 @@ function openFoodEdit(id) {
   $('#f-save').textContent = t('Save changes');
   formMeal = mealOf(e);
 
-  $('#f-name').value = e.name;
+  // A drink's name ends in its volume; the amount field holds that, so the name
+  // is shown without it and written back with the new one.
+  $('#f-name').value = FoodAmount.isDrink(e) && FoodAmount.nameCarriesAmount(e) ? FoodAmount.stripAmount(e.name) : e.name;
   // Blank where the entry has no value -- never a zero it did not have.
   const show = (v) => (v == null || v === '' || !isFinite(Number(v)) ? '' : v);
   const per100 = FoodAmount.per100From(e);
   const values = per100 || e;
-  $('#f-amount').value = per100
-    ? FoodAmount.trim(FoodAmount.UNITS[servingUnitKey()].fromGrams(Number(e.amountGrams)))
-    : (e.servings || 1);
+  $('#f-amount').value = FoodAmount.isDrink(e)
+    ? FoodAmount.trim(FoodAmount.DRINK_UNITS[servingUnitKey()].fromBase(Number(e.amountMl)))
+    : per100
+      ? FoodAmount.trim(FoodAmount.UNITS[servingUnitKey()].fromGrams(Number(e.amountGrams)))
+      : (e.servings || 1);
   $('#f-cal').value = show(values.calories);
   $('#f-p').value = show(values.proteinG);
   $('#f-f').value = show(values.fatG);
@@ -2375,6 +2391,12 @@ function editedFields() {
   if (editingByServings()) {
     return FoodAmount.editServings(e, typedMacros(), parseFloat($('#f-amount').value));
   }
+  if (editingDrink()) {
+    // The same arithmetic as a weight: the figures scale by new over old.
+    const ml = FoodAmount.editedMilliliters(e, $('#f-amount').value, servingUnitKey());
+    const out = FoodAmount.editWeighed(e, typedMacros(), ml);
+    return out && { servings: 1, amountMl: ml, ...out };
+  }
   const grams = FoodAmount.editedGrams(e, $('#f-amount').value, servingUnitKey());
   const out = FoodAmount.editWeighed(e, typedMacros(), grams);
   return out && { servings: 1, amountGrams: grams, ...out };
@@ -2399,6 +2421,25 @@ function renderFoodUnit(prefill) {
     $('#f-sodium-label').textContent = t('Sodium (mg/serving)');
     $('#f-basis-note').textContent = t('This entry was logged by the serving, '
       + 'so it stays that way: macros for one serving, then how many you had.');
+    return;
+  }
+  if (editingDrink()) {
+    chips($('#f-mode'),
+      [{ label: t('Milliliters'), u: 'grams' }, { label: t('Fluid ounces'), u: 'ounces' }],
+      (i) => i.u === (settings.servingUnit || 'grams'),
+      (i) => {
+        const before = FoodAmount.editedMilliliters(editingFood(), $('#f-amount').value, servingUnitKey());
+        settings.servingUnit = i.u;
+        save(KEY.settings, settings);
+        // The volume carries across the unit change, as a weight does.
+        if (before) $('#f-amount').value = FoodAmount.trim(FoodAmount.DRINK_UNITS[servingUnitKey()].fromBase(before));
+        renderFoodUnit(prefill);
+        renderFoodPreview();
+        render();
+      });
+    $('#f-amount-label').textContent = t('Amount ({unit})', { unit: FoodAmount.DRINK_UNITS[servingUnitKey()].abbreviation });
+    setPer100Labels(true);
+    $('#f-basis-note').textContent = t('Macros as they read per 100 ml, then the amount you actually drank.');
     return;
   }
   chips($('#f-mode'),
@@ -2541,7 +2582,10 @@ $('#f-save').onclick = () => {
     if (!name || !fields) return;
     // In place, keeping id, date, loggedAt and anything else the entry
     // carries -- a backup from the phone can hold keys this form never shows.
-    const updated = { ...food[i], ...fields, name, meal: formMeal };
+    // A drink's name ends in its volume, so it follows the volume.
+    const drinkName = FoodAmount.isDrink(food[i]) && FoodAmount.nameCarriesAmount(food[i]);
+    const savedName = drinkName ? FoodAmount.drinkName(name, fields.amountMl, servingUnitKey()) : name;
+    const updated = { ...food[i], ...fields, name: savedName, meal: formMeal };
     [...FoodAmount.FIELDS, ...FoodAmount.DETAILS].forEach((field) => {
       if (updated[field] === undefined) delete updated[field];
     });
@@ -2597,44 +2641,57 @@ $('#fs-cancel').onclick = () => { searchTurn += 1; $('#food-search').classList.a
 /* A slow answer must not land on top of a newer search. */
 let searchTurn = 0;
 
-let brandedFoods = null;
-function brandedFoodsReady(onDownload) {
-  if (!brandedFoods) {
-    brandedFoods = fetch('branded-foods.json')
+let brandedManifest = null;
+function brandedFoodsManifest() {
+  if (!brandedManifest) {
+    brandedManifest = fetch('branded-foods.json')
       .then((response) => {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
       })
+      // Cleared so the next lookup tries again, once there is signal.
+      .catch((e) => { brandedManifest = null; throw e; });
+  }
+  return brandedManifest;
+}
+
+let brandedFoods = null;
+function brandedFoodsReady(onDownload) {
+  if (!brandedFoods) {
+    brandedFoods = brandedFoodsManifest()
       .then((manifest) => LiftBrandedFoods.load({
         manifest, fetch: (url) => fetch(url), caches: window.caches,
         onDownload: () => onDownload(manifest),
       }))
-      // Cleared so the next lookup tries again, once there is signal.
       .catch((e) => { brandedFoods = null; throw e; });
   }
   return brandedFoods;
 }
 
+/** What a food the person remembered looks like on screen and in the form. */
+const rememberedHit = (mine) => ({
+  name: LiftBarcodeFood.displayName(mine.name, mine.brand), per100: mine.per100g,
+  serving: mine.servingGrams || null, perMilliliter: false,
+  source: t('A food you entered.'), remembered: true,
+});
+
+/** The same for a USDA product, from a barcode or from a name. */
+const usdaHit = (product, foods) => ({
+  name: LiftBarcodeFood.displayName(product.name, product.brand), per100: product.per100,
+  serving: product.serving, perMilliliter: product.perMilliliter,
+  source: t('USDA branded foods, {month}', { month: LiftBarcodeFood.month(foods.released, LiftI18n.dateLocale()) }),
+});
+
 /** { hit } for a food, {} for a code nothing knows, { unavailable: true } when
  *  the database could not be had. */
 async function lookUpBarcode(barcode, onDownload) {
   const mine = LiftRemembered.find(rememberedBarcodes, barcode.code);
-  if (mine) {
-    return { hit: {
-      name: LiftBarcodeFood.displayName(mine.name, mine.brand), per100: mine.per100g,
-      serving: mine.servingGrams || null, perMilliliter: false,
-      source: t('A food you entered.'), remembered: true,
-    } };
-  }
+  if (mine) return { hit: rememberedHit(mine) };
   try {
     const foods = await brandedFoodsReady(onDownload);
     const product = await foods.find(barcode.code);
     if (!product) return {};
-    return { hit: {
-      name: LiftBarcodeFood.displayName(product.name, product.brand), per100: product.per100,
-      serving: product.serving, perMilliliter: product.perMilliliter,
-      source: t('USDA branded foods, {month}', { month: LiftBarcodeFood.month(foods.released, LiftI18n.dateLocale()) }),
-    } };
+    return { hit: usdaHit(product, foods) };
   } catch (e) {
     console.warn('food database', e);
     return { unavailable: true };
@@ -2644,6 +2701,29 @@ async function lookUpBarcode(barcode, onDownload) {
 const downloadingText = (manifest) => t('Getting the food database ({size} MB). This happens once.',
   { size: Math.round(manifest.gz.bytes / 1e6) });
 const unavailableText = () => t('Couldn\u2019t get the food database. Check your connection and try again.');
+
+/** A food this device knows, as a row that logs it when tapped or opened with
+ *  Enter: its name, its figures and where they come from. The same for a barcode
+ *  and for a name. */
+function hitRow(hit, log) {
+  const row = el('div', 'entry');
+  row.tabIndex = 0;
+  row.setAttribute('role', 'button');
+  const info = el('div');
+  info.appendChild(el('div', null, hit.name));
+  const per = hit.per100;
+  info.appendChild(el('div', 'muted', t('{kcal} kcal, {basis} - P {p} - F {f} - C {c}', {
+    kcal: Math.round(per.calories), basis: hit.perMilliliter ? t('per 100 ml') : t('per 100 g'),
+    p: Math.round(per.proteinG), f: Math.round(per.fatG), c: Math.round(per.carbsG),
+  })));
+  info.appendChild(el('div', 'muted small', hit.source));
+  row.appendChild(info);
+  row.onclick = log;
+  row.onkeydown = (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); log(); }
+  };
+  return row;
+}
 
 async function showBarcode(barcode) {
   const box = $('#fs-results');
@@ -2667,24 +2747,7 @@ async function showBarcode(barcode) {
   }
 
   box.innerHTML = '';
-  const row = el('div', 'entry');
-  row.tabIndex = 0;
-  row.setAttribute('role', 'button');
-  const info = el('div');
-  info.appendChild(el('div', null, hit.name));
-  const per = hit.per100;
-  info.appendChild(el('div', 'muted', t('{kcal} kcal, {basis} - P {p} - F {f} - C {c}', {
-    kcal: Math.round(per.calories), basis: hit.perMilliliter ? t('per 100 ml') : t('per 100 g'),
-    p: Math.round(per.proteinG), f: Math.round(per.fatG), c: Math.round(per.carbsG),
-  })));
-  info.appendChild(el('div', 'muted small', hit.source));
-  row.appendChild(info);
-  const log = () => openBarcodeForm('log', barcode, hit);
-  row.onclick = log;
-  row.onkeydown = (ev) => {
-    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); log(); }
-  };
-  box.appendChild(row);
+  box.appendChild(hitRow(hit, () => openBarcodeForm('log', barcode, hit)));
 
   const actions = el('div', 'row');
   if (!hit.perMilliliter) {
@@ -2713,45 +2776,120 @@ async function showBarcode(barcode) {
  */
 const PROXY = 'https://lift-proxy.dugcanlift.workers.dev';
 
-function showResults(items) {
+/** A product as Open Food Facts gave it: the one row, as it always was. */
+function offRow(h) {
+  const row = el('div', 'entry');
+  const info = el('div');
+  info.appendChild(el('div', null, h.name));
+  info.appendChild(el('div', 'muted',
+    t('{kcal} kcal, {basis} - P {p} - F {f} - C {c}', { kcal: h.calories, basis: h.basis, p: h.proteinG, f: h.fatG, c: h.carbsG })));
+  row.appendChild(info);
+  row.onclick = () => { $('#food-search').classList.add('hidden'); openFoodForm(h); };
+  return row;
+}
+
+/** The product's code as the barcode flow carries it. A code the database lists
+ *  is without its leading zeros, and a UPC-A prints twelve digits. */
+const barcodeOf = (code) => ({ code: String(code), printed: String(code).padStart(12, '0') });
+
+/** What a name search has found so far, drawn once for every source:
+ *  the foods the person remembered, then USDA's from this device, then Open Food
+ *  Facts' as before. `found.usda` and `found.off` each say where they are. */
+function drawSearch(found, offer) {
   const box = $('#fs-results');
   box.innerHTML = '';
-  if (!items.length) {
-    box.appendChild(el('p', 'muted', t('Nothing found for that.')));
-    return;
-  }
-  items.forEach((h) => {
-    const row = el('div', 'entry');
-    const info = el('div');
-    info.appendChild(el('div', null, h.name));
-    info.appendChild(el('div', 'muted',
-      t('{kcal} kcal, {basis} - P {p} - F {f} - C {c}', { kcal: h.calories, basis: h.basis, p: h.proteinG, f: h.fatG, c: h.carbsG })));
-    row.appendChild(info);
-    row.onclick = () => { $('#food-search').classList.add('hidden'); openFoodForm(h); };
-    box.appendChild(row);
+  let rows = 0;
+  const hits = (list) => list.forEach(({ hit, barcode }) => {
+    rows += 1;
+    box.appendChild(hitRow(hit, () => openBarcodeForm('log', barcode, hit)));
   });
+  hits(found.mine);
+  if (found.usda.state === 'done') hits(found.usda.items);
+  if (found.off.state === 'done') {
+    found.off.items.forEach((h) => { rows += 1; box.appendChild(offRow(h)); });
+  }
+
+  const say = (words) => box.appendChild(el('p', 'muted', words));
+  if (found.usda.state === 'working') say(found.usda.note);
+  if (found.usda.state === 'unavailable') say(unavailableText());
+  if (found.off.state === 'searching') say(t('Searching...'));
+  if (found.off.state === 'error') say(t('Could not reach Open Food Facts ({error}).', { error: found.off.error }));
+  if (!rows && found.off.state !== 'searching' && found.usda.state !== 'working' && found.usda.state !== 'checking'
+      && found.off.state !== 'error') {
+    say(t('Nothing found for that.'));
+  }
+  if (found.usda.state === 'offer') {
+    const b = el('button', 'ghost', t('Search USDA branded foods on this device ({size} MB, once)', { size: found.usda.size }));
+    b.onclick = offer;
+    box.appendChild(b);
+  }
 }
 
 async function runSearch(query) {
   const barcode = LiftBarcode.typed(query);
   if (barcode) { await showBarcode(barcode); return; }
 
-  const box = $('#fs-results');
   const turn = ++searchTurn;
-  box.innerHTML = '';
-  box.appendChild(el('p', 'muted', t('Searching...')));
+  // Three sources, each saying where it is. A name goes to the device's own
+  // foods and the USDA database first and nowhere; Open Food Facts is asked as
+  // it always was.
+  const found = {
+    mine: LiftNameSearch.remembered(rememberedBarcodes, query)
+      .map((m) => ({ hit: rememberedHit(m), barcode: barcodeOf(m.code) })),
+    usda: { state: 'checking' },
+    off: { state: 'searching' },
+  };
+  const draw = () => { if (turn === searchTurn) drawSearch(found, () => searchUsda()); };
+
+  // The USDA database is read only when it is already on this device. A name
+  // search does not start a 21 MB download by itself: a barcode does, and here
+  // the person is asked.
+  const searchUsda = async () => {
+    found.usda = { state: 'working', note: t('Searching...') };
+    draw();
+    try {
+      const foods = await brandedFoodsReady((manifest) => {
+        found.usda = { state: 'working', note: downloadingText(manifest) };
+        draw();
+      });
+      const mine = new Set(found.mine.map((m) => m.barcode.code));
+      const products = await foods.search(query);
+      found.usda = {
+        state: 'done',
+        items: products.filter((p) => !mine.has(String(p.code)))
+          .map((p) => ({ hit: usdaHit(p, foods), barcode: barcodeOf(p.code) })),
+      };
+    } catch (e) {
+      console.warn('food database', e);
+      found.usda = { state: 'unavailable' };
+    }
+    draw();
+  };
+
+  draw();
+  (async () => {
+    try {
+      const manifest = await brandedFoodsManifest();
+      const kept = brandedFoods || await LiftBrandedFoods.isKept({ manifest, caches: window.caches });
+      if (turn !== searchTurn) return;
+      if (kept) { await searchUsda(); return; }
+      found.usda = { state: 'offer', size: Math.round(manifest.gz.bytes / 1e6) };
+    } catch (e) {
+      // No manifest, as on a first visit with no signal: nothing to offer.
+      found.usda = { state: 'none' };
+    }
+    draw();
+  })();
 
   try {
     const res = await fetch(`${PROXY}/search?q=${encodeURIComponent(query)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-    if (turn !== searchTurn) return;
-    showResults((data.hits || []).map(parseProduct).filter(Boolean));
+    found.off = { state: 'done', items: (data.hits || []).map(parseProduct).filter(Boolean) };
   } catch (e) {
-    if (turn !== searchTurn) return;
-    box.innerHTML = '';
-    box.appendChild(el('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
+    found.off = { state: 'error', error: e.message };
   }
+  draw();
 }
 
 $('#fs-go').onclick = () => {
@@ -6278,6 +6416,8 @@ function saveBackup() {
   // The shopping list's added items and notes, each left out when empty.
   // Ticks are never written. See backup.js, rule 5.
   stored.shoppingItems = LiftBackup.shoppingItemsOut(shoppingItems);
+  // A drink's volume, `amountMl`, only where the format allows it. backup.js 9.
+  if (Array.isArray(stored.food)) stored.food = LiftBackup.foodAmountMl(stored.food);
   stored.shoppingNotes = LiftBackup.shoppingNotesOut(shoppingNotes);
   // Foods remembered against barcodes, left out when there are none.
   stored.rememberedBarcodes = rememberedBarcodes;
@@ -6320,8 +6460,8 @@ function loadBackup(file) {
 
       // An older iPhone wrote its typed amount as `servings`. See backup.js,
       // rule 8: this also marks `parsed.ext`, so it runs before that is kept.
-      const arrivingFood = LiftBackup.foodFromIos(
-        LiftBackup.foodWithIosDetails((incoming.food || []).filter(Boolean), parsed.ext), food, parsed.ext);
+      const arrivingFood = LiftBackup.foodAmountMl(LiftBackup.foodFromIos(
+        LiftBackup.foodWithIosDetails((incoming.food || []).filter(Boolean), parsed.ext), food, parsed.ext));
 
       // Keep the parts of the file this app cannot read, so saving again
       // returns them intact rather than quietly dropping them.

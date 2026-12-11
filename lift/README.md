@@ -6,7 +6,8 @@ A progressive web app for tracking food and training, served from `/lift/`.
 
 A typed barcode is answered in the browser and never sent anywhere: what the
 person entered before (`remembered.js`), then USDA's branded foods
-(`branded-foods.js`), then "enter it once". Names still go to Open Food Facts.
+(`branded-foods.js`), then "enter it once". Names still go to Open Food Facts, and
+are also searched in the same database once it is on the device (below).
 
 The database (47 MB, 21 MB gzipped) is in no repository. `branded-foods.json`,
 dugcanlift-kit's bytes, names a release asset and both its hashes;
@@ -18,8 +19,30 @@ the shell's, so an app update leaves it) and reads single pages of it with
 SQLite itself. A new release: copy the kit's new `branded-foods.json` here.
 
 There is no camera scanning on the web. A drink is listed per 100 ml, so it is
-logged in ml or fl oz with no `amountGrams`, and cannot be corrected: a
-remembered food is per 100 g.
+logged in ml or fl oz and carries `amountMl` (BACKUP-FORMAT) in place of
+`amountGrams`: milliliters always, `servings` 1, the figures the totals for that
+volume. Its amount can be corrected, and the figures rescale by new over old as a
+weighed entry's do (`food-amount.js`). Its name still ends in the volume, so a
+build that does not know the field reads what was poured. A drink logged before
+that has no `amountMl` and edits by servings as it did. A remembered food cannot
+be a drink: it is per 100 g.
+
+### Name search (`name-search.js`)
+
+A name typed into the food search is also looked up in the same file, and
+nothing is sent for it: remembered foods first, then USDA's. It is read only
+when the file is already on the device: a name search never starts the 21 MB
+download by itself, and offers it instead. The `search` table is FTS5
+(contentless, `detail=none`, `unicode61 remove_diacritics 2`); `sqlite-read.js`
+has no SQL, so `name-search.js` reads the index's own files: `search_idx` to the
+leaf page a word starts on, then that page and the few after it, each a
+`search_data` row. Every word but the last must be a whole word and the last
+may be a start, as LIFT iPhone's FTS5 search does. At most 1,500 matches are ranked (by code,
+when more match), a name that starts with what was typed first, then the shorter
+name, and the best 25 are shown. `name-search.test.mjs` checks the reader against
+SQLite's own `MATCH` on the real file. Measured on it, in a browser, a search
+takes 10 to 220 ms and reads 0.1 to 3.2 MB of the 47; a scan of `products`
+instead reads all 34 MB and takes about 2 s.
 
 ## Left and right (`sides.js`)
 

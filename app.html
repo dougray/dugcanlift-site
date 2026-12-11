@@ -48,7 +48,7 @@ hide_title: true
 
   <h3>Training that adapts to how you train</h3>
   <p>Every set can record weight, reps, RPE, time, and distance. Pick a focus — bodybuilding, powerlifting, CrossFit, Hyrox, endurance or everything — and you only see the fields that matter to you. All three versions offer the same six. Switching focus never loses anything: every set keeps every field it was given, the app just stops asking.</p>
-  <p>The focus also decides which numbers you're shown. A bodybuilding session is summarized by volume; a powerlifting one by its top set; Hyrox and endurance by distance and time. A new set starts at 10 reps under bodybuilding and 5 under powerlifting. In the browser and the Android app the exercise progression chart follows the focus too, plotting volume, estimated 1RM or distance to match — the iPhone app has no progression chart yet, so there's nothing there for it to change.</p>
+  <p>The focus also decides which numbers you're shown. A bodybuilding session is summarized by volume; a powerlifting one by its top set; Hyrox and endurance by distance and time. A new set starts at 10 reps under bodybuilding and 5 under powerlifting. In the browser and the Android app the exercise progression chart follows the focus too, plotting volume, estimated 1RM or distance to match — the iPhone app's chart always plots estimated 1RM, so there's nothing there for the focus to change.</p>
   <ul>
     <li>Equipment tracked separately, so cable and machine pulldowns keep separate histories</li>
     <li>Shows what you lifted last time, right under the exercise</li>
@@ -76,10 +76,10 @@ hide_title: true
   <p><a href="{{ '/cook/' | relative_url }}">What COOK does</a></p>
 
   <h2>On iPhone</h2>
-  <p>Use the <a href="{{ '/lift/' | relative_url }}">web version</a>. Open it in Safari, add it to your home screen, and it works offline like any other app.</p>
-  <p>That isn't a stopgap — it's where the beta is. Getting it in front of real people through the browser means fixes reach you the moment I push them, with no store review sitting between us. If you want to try LIFT and tell me what's wrong with it, that's the one to use.</p>
-  <p>There's a native iOS build too — the same tracker, the same calculator, the same COOK tab, reading steps from HealthKit instead of Health Connect. It's being built up alongside the beta rather than shipped from it. Once the app is solid, that's when it goes to Apple and Google. Not before, and no date on it.</p>
-  <p>Two things genuinely differ there, and both are in the food log. It has no barcode scanner. And its food search is the USDA library bundled inside the app rather than a lookup against Open Food Facts — so it finds fewer packaged products by brand, but it works on a plane, and it means the iOS app makes no network requests at all. Not fewer than the Android app. None.</p>
+  <p>The native iPhone app is in beta on TestFlight, and <a href="{{ '/lift/install/' | relative_url }}">the install page</a> has the invite. Or use the <a href="{{ '/lift/' | relative_url }}">web version</a>: open it in Safari, add it to your home screen, and it works offline like any other app.</p>
+  <p>The web version isn't a stopgap. Fixes reach you the moment I push them, with no store review sitting between us. If you want to try LIFT and tell me what's wrong with it, either one works.</p>
+  <p>The native app is the same tracker, the same calculator, the same COOK tab, reading steps from HealthKit instead of Health Connect. It's headed for the App Store, with no date on it.</p>
+  <p>One thing genuinely differs there, and it's in the food log. Its food search is the USDA library bundled inside the app rather than a lookup against Open Food Facts — so it finds fewer packaged products by brand, but it works on a plane, and it means the iOS app sends no food search anywhere. Not fewer than the Android app. None. It scans barcodes with the camera, like the Android app, and looks the code up on the phone. The one network request it can make is a street-map download that you start yourself.</p>
   <p>The web version can't read HealthKit, so steps are manual there. Everything else is the same log.</p>
   <p><a href="https://github.com/dougray/dugcanlift-lift-ios">iOS source on GitHub</a></p>
 
@@ -97,7 +97,7 @@ hide_title: true
   </figure>
   <p class="calc-sub shots-caption">The Apple Watch app: the main screen, a set going in mid-workout, and the log drawn as a QR code for the web version to read. That third one is the whole transfer &mdash; point a phone at the watch.</p>
   <p>The Wear OS app you can now have: it is <a href="{{ '/lift/wear-install/' | relative_url }}">downloadable here</a> as of today. Installing it is genuinely awkward, though &mdash; Wear OS has exactly one route onto a watch, the Play Store, and LIFT isn&rsquo;t there yet &mdash; so it is a sideload over adb: a computer on the same Wi-Fi network, and about five minutes with a command line.</p>
-  <p>The Apple Watch build has no equivalent route at all. It has never been near App Store review, and it is signed with a free Apple account, which means it installs on my own phone and nowhere else. Same position as the native iOS build above: written, running on real hardware, not shipped. No date on it.</p>
+  <p>The Apple Watch build has no equivalent route at all. It has never been near App Store review, and it is signed with a free Apple account, which means it installs on my own phone and nowhere else. Written, running on real hardware, not shipped. No date on it.</p>
 
   <p class="calc-sub">The two of them, side by side. They do the same core job and diverge after that.</p>
   <div class="feature-table-wrap">
@@ -207,7 +207,7 @@ hide_title: true
           <td>Install it today</td>
           <td class="yes">Yes</td>
           <td class="yes">Yes</td>
-          <td class="no">No</td>
+          <td class="yes"><a href="{{ '/lift/install/' | relative_url }}">TestFlight beta</a></td>
         </tr>
         <tr>
           <td>Daily steps</td>
@@ -225,7 +225,7 @@ hide_title: true
           <td>Scan a barcode</td>
           <td class="no">&#8212;</td>
           <td class="yes">&#10003;</td>
-          <td class="no">&#8212;</td>
+          <td class="yes">&#10003;</td>
         </tr>
         <tr>
           <td>Food search</td>
@@ -249,7 +249,7 @@ hide_title: true
           <td>Import a coach's plan</td>
           <td class="yes">&#10003;</td>
           <td class="yes">&#10003;</td>
-          <td class="no">&#8212;</td>
+          <td class="yes">&#10003;</td>
         </tr>
         <tr>
           <td>Read a watch's QR code</td>
@@ -260,9 +260,9 @@ hide_title: true
       </tbody>
     </table>
   </div>
-  <p class="calc-sub">The iPhone "no" is the same one on the Coach page: the app is built, it runs, and it's signed with a free Apple account, which means nothing but my own phone will install it. It has never been to App Store review and there's no date on it. The browser is the iPhone answer today, and it's what everyone in the beta is using.</p>
-  <p class="calc-sub">The plan row is new. As of LIFT 1.3 an Android phone opens a coach&rsquo;s plan link in the app &mdash; it shows you what&rsquo;s in the plan and writes nothing until you accept. The iPhone app has no way to receive a link at all, so an iPhone uses the browser. <a href="{{ '/cook/' | relative_url }}">The COOK page</a> goes through it properly.</p>
-  <p class="calc-sub">Two of those rows are worth spelling out. A barcode in the browser is a number you type into the search box, not something the camera reads &mdash; the camera there is for scanning a watch, not a packet. And the iPhone app scans nothing because it has nothing to scan against: its food search is a database shipped inside the app, so unlike the other two it never touches the network. COOK's ingredient lookup in the browser is offline as well; it's the Food tab's search that goes out to Open Food Facts.</p>
+  <p class="calc-sub">The iPhone app is in beta on TestFlight, the same as on the Coach page. It isn't in the App Store yet, and there's no date on it. <a href="{{ '/lift/install/' | relative_url }}">The install page</a> has the invite, and the browser is still there for a quick look.</p>
+  <p class="calc-sub">The plan row is new. As of LIFT 1.3 an Android phone opens a coach&rsquo;s plan link in the app &mdash; it shows you what&rsquo;s in the plan and writes nothing until you accept. An iPhone doesn&rsquo;t open one from a tap on the link. Paste it into the app, or use Share &rarr; LIFT, and the same preview appears. <a href="{{ '/cook/' | relative_url }}">The COOK page</a> goes through it properly.</p>
+  <p class="calc-sub">Two of those rows are worth spelling out. A barcode in the browser is a number you type into the search box, not something the camera reads &mdash; the camera there is for scanning a watch, not a packet. And the iPhone app scans with the camera and looks the code up in a database shipped inside the app, as its food search does, so unlike the other two it never sends a food search over the network. COOK's ingredient lookup in the browser is offline as well; it's the Food tab's search that goes out to Open Food Facts.</p>
 
   <h2>Coming</h2>
   <p class="calc-sub">Two things that aren&rsquo;t there yet, and what each one actually means. The exercise library was a third until LIFT 1.5; Android searches the same 873 exercises the browser and the iPhone app do now.</p>

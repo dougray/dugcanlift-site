@@ -18,6 +18,7 @@
   'use strict';
 
   var GRAMS_PER_OUNCE = 28.3495;
+  var ML_PER_FLUID_OUNCE = 29.5735295625;
 
   /** Mirrors ServingUnit in LIFT iOS and LIFT Android. Grams are canonical. */
   var UNITS = {
@@ -25,6 +26,16 @@
          fromGrams: function (g) { return g; } },
     oz: { abbreviation: 'oz', toGrams: function (v) { return v * GRAMS_PER_OUNCE; },
           fromGrams: function (g) { return g / GRAMS_PER_OUNCE; } },
+  };
+
+  /** The same two choices for a drink listed per 100 ml, under the same keys:
+   *  the person's grams/ounces setting reads as milliliters/fluid ounces. The
+   *  base is milliliters, always. Same shape as a weight's unit, with `toBase`
+   *  and `fromBase`. */
+  var DRINK_UNITS = {
+    g: { abbreviation: 'ml', toBase: function (v) { return v; }, fromBase: function (ml) { return ml; } },
+    oz: { abbreviation: 'fl oz', toBase: function (v) { return v * ML_PER_FLUID_OUNCE; },
+          fromBase: function (ml) { return ml / ML_PER_FLUID_OUNCE; } },
   };
 
   var FIELDS = ['calories', 'proteinG', 'fatG', 'carbsG', 'fiberG'];
@@ -77,15 +88,71 @@
   /**
    * What a logged entry's amount reads as. Entries logged by weight show the
    * weight; older serving-based ones keep showing their multiplier, because
-   * there is no honest way to turn a serving into grams after the fact.
+   * there is no honest way to turn a serving into grams after the fact. A drink
+   * shows its volume, unless its name already says so (see `drinkName`).
    */
   function amountText(entry, unitKey) {
     if (!entry) return '';
+    if (isDrink(entry)) {
+      return nameCarriesAmount(entry) ? '' : drinkAmountText(entry.amountMl, unitKey);
+    }
     var unit = UNITS[unitKey] || UNITS.g;
     if (entry.amountGrams == null) {
       return entry.servings === 1 ? '' : 'x' + trim(entry.servings);
     }
     return trim(unit.fromGrams(entry.amountGrams)) + ' ' + unit.abbreviation;
+  }
+
+  /* A drink's amount.
+   *
+   * A drink listed per 100 ml has no weight, so before `amountMl` its amount
+   * lived only in its name ("Cola, 355 ml"). Now it is `amountMl` (BACKUP-FORMAT):
+   * a number above 0, milliliters always, `servings` 1 and the figures the totals
+   * for that volume, exactly as `amountGrams` is for a weight, and never beside
+   * it. The name still ends in the amount as the person saw it, so a build that
+   * does not know the field still shows what was poured. A drink logged before
+   * this has no field and stays as it is. */
+
+  var NAME_AMOUNT = /, (\d+(?:\.\d+)?) (ml|fl oz)$/;
+
+  /** Whether `entry` is a drink with a volume to correct: `amountMl` above 0,
+   *  `servings` 1, no `amountGrams` (a weight, if both were there, wins). */
+  function isDrink(entry) {
+    return !!entry && !(Number(entry.amountGrams) > 0)
+      && typeof entry.amountMl === 'number' && isFinite(entry.amountMl) && entry.amountMl > 0
+      && (entry.servings == null || Number(entry.servings) === 1);
+  }
+
+  /** The amount an entry holds, in grams or milliliters, or 0 for neither. */
+  function baseAmount(entry) {
+    if (!entry) return 0;
+    if (Number(entry.amountGrams) > 0) return Number(entry.amountGrams);
+    return isDrink(entry) ? Number(entry.amountMl) : 0;
+  }
+
+  /** "250 ml" or "8.5 fl oz", per the person's setting. */
+  function drinkAmountText(ml, unitKey) {
+    var unit = DRINK_UNITS[unitKey] || DRINK_UNITS.g;
+    return trim(unit.fromBase(ml)) + ' ' + unit.abbreviation;
+  }
+
+  /** `name` with the amount the way a drink is logged: "Cola, 250 ml". */
+  function drinkName(name, ml, unitKey) {
+    return String(name) + ', ' + drinkAmountText(ml, unitKey);
+  }
+
+  /** A name without one trailing ", 250 ml" or ", 8.5 fl oz". */
+  function stripAmount(name) {
+    return String(name).replace(NAME_AMOUNT, '');
+  }
+
+  /** Whether a drink's name already ends in its own volume, in either unit and
+   *  to the one decimal the app writes it at. */
+  function nameCarriesAmount(entry) {
+    var m = NAME_AMOUNT.exec(String(entry.name == null ? '' : entry.name));
+    if (!m) return false;
+    var size = m[2] === 'fl oz' ? ML_PER_FLUID_OUNCE : 1;
+    return Math.abs(Number(m[1]) * size - Number(entry.amountMl)) <= 0.05 * size + 1e-6;
   }
 
   /* Editing a logged entry.
@@ -118,34 +185,36 @@
       && isFinite(Number(value));
   }
 
-  /** Per-100 g values to prefill for a weighed entry, whole numbers the way
-   *  the form reads them, null where the entry has no value. Null for an
-   *  entry that was not logged by weight. */
+  /** Per-100 g (per 100 ml, for a drink) values to prefill for a weighed entry,
+   *  whole numbers the way the form reads them, null where the entry has no
+   *  value. Null for an entry that was not logged by weight or volume. */
   function per100From(entry) {
-    if (!entry || !(Number(entry.amountGrams) > 0)) return null;
+    var amount = baseAmount(entry);
+    if (!(amount > 0)) return null;
     var out = {};
     FIELDS.forEach(function (field) {
       out[field] = isNumber(entry[field])
-        ? Math.round(Number(entry[field]) * 100 / Number(entry.amountGrams))
+        ? Math.round(Number(entry[field]) * 100 / amount)
         : null;
     });
     // Only the details the entry has: an absent one is absent here too, and
     // the form treats a missing key as blank.
     DETAILS.forEach(function (field) {
       var stored = detailValue(entry[field]);
-      if (stored != null) out[field] = roundDetail(field, stored * 100 / Number(entry.amountGrams));
+      if (stored != null) out[field] = roundDetail(field, stored * 100 / amount);
     });
     return out;
   }
 
-  /** The macro fields to write back for a weighed entry. `typed` holds the
-   *  form's per-100 g values, null where blank. Null when the save must be
-   *  refused. */
+  /** The macro fields to write back for a weighed entry, or a drink with its
+   *  volume (`grams` is then milliliters: the arithmetic is the same). `typed`
+   *  holds the form's per-100 values, null where blank. Null when the save must
+   *  be refused. */
   function editWeighed(entry, typed, grams) {
     var before = per100From(entry);
     if (!before || !typed || typed.calories == null
         || !isFinite(grams) || grams <= 0) return null;
-    var ratio = grams / Number(entry.amountGrams);
+    var ratio = grams / baseAmount(entry);
     var out = {};
     FIELDS.forEach(function (field) {
       var value = typed[field];
@@ -170,19 +239,30 @@
     return out;
   }
 
-  /** The weight an edit form's amount means, in grams. Amounts show at one
+  /** The amount an edit form's amount means, in grams or (for a drink)
+   *  milliliters, through `unit`'s `toBase`/`fromBase`. Amounts show at one
    *  decimal, so 350 g reads as 12.3 oz, and 12.3 oz is 348.7 g: an ounce
    *  user who opens an entry and saves it untouched would quietly lose two
    *  calories. So while the amount still reads exactly as the entry's own
-   *  weight would in that unit, it IS the entry's weight. Null when the text
+   *  amount would in that unit, it IS the entry's amount. Null when the text
    *  is not a positive number. */
-  function editedGrams(entry, text, unitKey) {
-    var unit = UNITS[unitKey] || UNITS.g;
+  function editedAmount(entry, text, unit) {
     var entered = parseFloat(text);
     if (!isFinite(entered) || entered <= 0) return null;
-    var stored = entry ? Number(entry.amountGrams) : NaN;
-    if (stored > 0 && String(text).trim() === trim(unit.fromGrams(stored))) return stored;
-    return unit.toGrams(entered);
+    var stored = baseAmount(entry);
+    if (stored > 0 && String(text).trim() === trim(unit.fromBase(stored))) return stored;
+    return unit.toBase(entered);
+  }
+
+  /** The weight an edit form's amount means, in grams. */
+  function editedGrams(entry, text, unitKey) {
+    var unit = UNITS[unitKey] || UNITS.g;
+    return editedAmount(entry, text, { toBase: unit.toGrams, fromBase: unit.fromGrams });
+  }
+
+  /** The volume an edit form's amount means, in milliliters. */
+  function editedMilliliters(entry, text, unitKey) {
+    return editedAmount(entry, text, DRINK_UNITS[unitKey] || DRINK_UNITS.g);
   }
 
   /** The same for an older serving-based entry, whose fields are already per
@@ -216,7 +296,9 @@
 
   global.FoodAmount = {
     GRAMS_PER_OUNCE: GRAMS_PER_OUNCE,
+    ML_PER_FLUID_OUNCE: ML_PER_FLUID_OUNCE,
     UNITS: UNITS,
+    DRINK_UNITS: DRINK_UNITS,
     FIELDS: FIELDS,
     DETAILS: DETAILS,
     scaleFrom100g: scaleFrom100g,
@@ -224,6 +306,13 @@
     per100From: per100From,
     editWeighed: editWeighed,
     editedGrams: editedGrams,
+    editedMilliliters: editedMilliliters,
+    isDrink: isDrink,
+    baseAmount: baseAmount,
+    drinkAmountText: drinkAmountText,
+    drinkName: drinkName,
+    stripAmount: stripAmount,
+    nameCarriesAmount: nameCarriesAmount,
     editServings: editServings,
     trim: trim,
   };

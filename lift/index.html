@@ -615,6 +615,8 @@
     <p class="muted">Names are searched on Open Food Facts, through a small proxy
       on dugcanlift.com, and only the words you type are sent. Barcodes are looked
       up on this device &mdash; <a href="/app/privacy/">how that works</a>.</p>
+    <p class="muted">Once the USDA food database is on this device, names are searched
+      in it too, and nothing is sent for that.</p>
     <input type="text" id="fs-query" placeholder="Food, brand, or barcode number" inputmode="search">
     <div class="row">
       <button id="fs-go">Search</button>
@@ -859,6 +861,7 @@
 <script src="food-amount.js"></script>
 <script src="barcode.js"></script>
 <script src="sqlite-read.js"></script>
+<script src="name-search.js"></script>
 <script src="branded-foods.js"></script>
 <script src="remembered.js"></script>
 <script src="barcode-food.js"></script>
