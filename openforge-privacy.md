@@ -48,8 +48,8 @@ screen stops it from reaching your server straight away.
 
 ## Permissions the apps ask for
 
-- **Camera:** to scan your server's pairing code, scan objects into 3D
-  models, and watch a print. Pictures go only to your own server.
+- **Camera:** to scan your server's pairing code and to take photos of an
+  object to turn into a 3D model. Pictures go only to your own server.
 - **Photos:** only the photos you pick, to scan an object or make a model.
 - **Microphone and speech recognition (iPhone):** while you hold the
   microphone button, so you can say what you want. Speech is turned into
