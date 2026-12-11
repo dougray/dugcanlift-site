@@ -4,8 +4,6 @@
 (function (global) {
   'use strict';
 
-  var ML_PER_FLUID_OUNCE = 29.5735295625;
-
   /** What an amount is typed in: weight for food, volume for a drink listed
    *  per 100 ml. "Base" is grams or milliliters. Follows the grams/ounces
    *  setting. */
@@ -14,24 +12,22 @@
       var weight = global.FoodAmount.UNITS[unitKey] || global.FoodAmount.UNITS.g;
       return { abbreviation: weight.abbreviation, toBase: weight.toGrams, fromBase: weight.fromGrams };
     }
-    var size = unitKey === 'oz' ? ML_PER_FLUID_OUNCE : 1;
-    return {
-      abbreviation: unitKey === 'oz' ? 'fl oz' : 'ml',
-      toBase: function (v) { return v * size; },
-      fromBase: function (ml) { return ml / size; },
-    };
+    var drink = global.FoodAmount.DRINK_UNITS[unitKey] || global.FoodAmount.DRINK_UNITS.g;
+    return { abbreviation: drink.abbreviation, toBase: drink.toBase, fromBase: drink.fromBase };
   }
 
   /** The log entry for `amount` grams or milliliters, without its id, date or
-   *  meal. A drink has no weight to record, so its amount lives in the name
-   *  and the macros are the totals for one serving of what was poured. */
+   *  meal. A drink has no weight to record, so its volume is `amountMl` -- the
+   *  macros are the totals for it, `servings` 1, as a weighed entry's are for its
+   *  grams -- and the name still ends in it ("Cola, 355 ml"), as the person saw
+   *  it, so a build that does not know the field still reads what was poured. */
   function entry(food) {
     var totals = global.FoodAmount.scaleFrom100g(food.per100, food.amount);
     if (!totals) return null;
     var out = { name: food.name, servings: 1 };
     if (food.perMilliliter) {
-      var u = unit(food.unitKey, true);
-      out.name += ', ' + global.FoodAmount.trim(u.fromBase(food.amount)) + ' ' + u.abbreviation;
+      out.name = global.FoodAmount.drinkName(food.name, food.amount, food.unitKey);
+      out.amountMl = food.amount;
     } else {
       out.amountGrams = food.amount;
     }

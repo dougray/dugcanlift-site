@@ -23,24 +23,62 @@
       throw new Error('not a LIFT food database');
     }
     var meta = new Map(await db.all('meta'));
+
+    /** A `products` row (code, name, brand, kcal, protein, carbs, fat, fiber,
+     *  sugar, satfat, sodium, serving, ml) as a food, `brandName` read already. */
+    var product = function (r, brandName) {
+      return {
+        code: r[0],
+        name: r[1],
+        brand: brandName,
+        per100: {
+          calories: tenth(r[3]), proteinG: tenth(r[4]), carbsG: tenth(r[5]), fatG: tenth(r[6]),
+          fiberG: tenth(r[7]), sugarG: tenth(r[8]), saturatedFatG: tenth(r[9]), sodiumMg: tenth(r[10]),
+        },
+        serving: tenth(r[11]),
+        perMilliliter: r[12] === 1,
+      };
+    };
+    var brandOf = async function (r) {
+      var brand = r[2] === null ? null : await db.row('brands', r[2]);
+      return brand ? brand[1] : null;
+    };
+    // The products table keeps its code as the rowid, so the row's own column
+    // is empty: put it back.
+    var withCode = function (r, code) { r[0] = code; return r; };
+
+    var index = null;
     return {
       released: meta.get('released'),
       /** `code` as LiftBarcode normalizes it, or null when it is not listed. */
       find: async function (code) {
-        // code, name, brand, kcal, protein, carbs, fat, fiber, sugar, satfat, sodium, serving, ml
         var r = await db.row('products', Number(code));
         if (!r) return null;
-        var brand = r[2] === null ? null : await db.row('brands', r[2]);
+        var found = product(withCode(r, Number(code)), await brandOf(r));
         return {
-          name: r[1],
-          brand: brand ? brand[1] : null,
-          per100: {
-            calories: tenth(r[3]), proteinG: tenth(r[4]), carbsG: tenth(r[5]), fatG: tenth(r[6]),
-            fiberG: tenth(r[7]), sugarG: tenth(r[8]), saturatedFatG: tenth(r[9]), sodiumMg: tenth(r[10]),
-          },
-          serving: tenth(r[11]),
-          perMilliliter: r[12] === 1,
+          name: found.name, brand: found.brand, per100: found.per100,
+          serving: found.serving, perMilliliter: found.perMilliliter,
         };
+      },
+      /** The foods whose name or brand has every word of `query`, the last as the
+       *  start of a word: at most `limit`, best first. [] for words that name
+       *  nothing. Reads the search index and the few products it ranks; the
+       *  rest of the file is not touched. */
+      search: async function (query, limit) {
+        var N = global.LiftNameSearch;
+        if (!index) index = await N.openIndex(db);
+        var codes = await N.candidates(index, query, N.CAP);
+        var rows = [];
+        for (var i = 0; i < codes.length; i++) {
+          var r = await db.row('products', codes[i]);
+          if (r) rows.push({ code: codes[i], name: r[1], row: withCode(r, codes[i]) });
+        }
+        var best = N.ranked(rows, query).slice(0, limit || N.LIMIT);
+        var out = [];
+        for (var j = 0; j < best.length; j++) {
+          out.push(product(best[j].row, await brandOf(best[j].row)));
+        }
+        return out;
       },
     };
   }
@@ -109,5 +147,17 @@
     return foods;
   }
 
-  global.LiftBrandedFoods = { open: open, load: load, CACHE: CACHE };
+  /** Whether this release is already on this device, so a name search can read it
+   *  without a download nobody asked for. Never throws. */
+  async function isKept(env) {
+    try {
+      var cache = await env.caches.open(CACHE);
+      var held = await cache.match(FOLDER + env.manifest.db.file);
+      return !!held && (await held.blob()).size === env.manifest.db.bytes;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  global.LiftBrandedFoods = { open: open, load: load, isKept: isKept, CACHE: CACHE };
 })(typeof window !== 'undefined' ? window : globalThis);

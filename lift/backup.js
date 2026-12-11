@@ -50,6 +50,14 @@
  *      written before tags restores unchanged. Tags never reach a plan, a
  *      total or the shopping list.
  *
+ *   9. A drink's volume is `food[].amountMl`: a number above 0, milliliters
+ *      always, only on an entry logged from a per-100 ml product, with
+ *      `servings: 1` and figures that are the totals for that volume, never
+ *      beside `amountGrams`, and omitted otherwise -- never `0`, `null` or a
+ *      string. Read and written so; a file that spells it any other way reads as
+ *      an entry with no volume, which is how a drink logged before the field
+ *      reads, and is not failed. See food-amount.js.
+ *
  *   8. A food's figures are for one serving and `servings` multiplies them. An
  *      iPhone record under `ext.ios.food` with no `quantity` is from a build
  *      that wrote its typed amount as `servings` (140 for 140 g) beside
@@ -313,6 +321,31 @@
     });
   }
 
+  /** Whether `entry` has an `amountMl` the format allows, as it stands. */
+  function amountMlHeld(entry) {
+    if (!entry || typeof entry !== 'object' || !('amountMl' in entry)) return null;
+    var ml = entry.amountMl;
+    return typeof ml === 'number' && isFinite(ml) && ml > 0
+      && !(Number(entry.amountGrams) > 0)
+      && (entry.servings == null || Number(entry.servings) === 1);
+  }
+
+  /**
+   * Rule 9. The food with `amountMl` only where the format allows it: a number
+   * above 0, `servings` 1, no `amountGrams`. Anywhere else the key is left out
+   * rather than the record refused. New objects where one changes; the file's
+   * own are left as they were, and the same array's other records are shared.
+   */
+  function foodAmountMl(food) {
+    return (food || []).map(function (e) {
+      var held = amountMlHeld(e);
+      if (held === null || held) return e;
+      var copy = Object.assign({}, e);
+      delete copy.amountMl;
+      return copy;
+    });
+  }
+
   /**
    * The same for recipes, from `ext.ios.recipes`, into nutritionPerServing. A
    * recipe with no macros has nowhere to hold them -- nutrition cannot exist
@@ -390,6 +423,7 @@
     buildData: buildData,
     foodWithIosDetails: foodWithIosDetails,
     foodFromIos: foodFromIos,
+    foodAmountMl: foodAmountMl,
     recipesWithIosDetails: recipesWithIosDetails,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

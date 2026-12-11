@@ -3928,5 +3928,17 @@
   "Names are searched on Open Food Facts, through a small proxy on dugcanlift.com, and only the words you type are sent. Barcodes are looked up on this device —": {
     "text": "Los nombres se buscan en Open Food Facts, a través de un pequeño proxy en dugcanlift.com, y solo se envían las palabras que escribes. Los códigos de barras se buscan en este dispositivo:",
     "reviewed": false
+  },
+  "Once the USDA food database is on this device, names are searched in it too, and nothing is sent for that.": {
+    "text": "Cuando la base de alimentos del USDA está en este dispositivo, los nombres también se buscan ahí, y para eso no se envía nada.",
+    "reviewed": false
+  },
+  "Search USDA branded foods on this device ({size} MB, once)": {
+    "text": "Buscar en los alimentos de marca del USDA en este dispositivo ({size} MB, una sola vez)",
+    "reviewed": false
+  },
+  "Macros as they read per 100 ml, then the amount you actually drank.": {
+    "text": "Los macros como se leen por 100 ml, y luego la cantidad que realmente bebiste.",
+    "reviewed": false
   }
 }
