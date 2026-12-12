@@ -2315,9 +2315,9 @@ function openFoodEdit(id) {
   $('#f-save').textContent = t('Save changes');
   formMeal = mealOf(e);
 
-  // A drink's name ends in its volume; the amount field holds that, so the name
-  // is shown without it and written back with the new one.
-  $('#f-name').value = FoodAmount.isDrink(e) && FoodAmount.nameCarriesAmount(e) ? FoodAmount.stripAmount(e.name) : e.name;
+  // A name may end in the amount logged; the amount field holds that, so the
+  // name is shown without it and written back with the new one.
+  $('#f-name').value = FoodAmount.nameCarriesAmount(e) ? FoodAmount.stripAmount(e.name) : e.name;
   // Blank where the entry has no value -- never a zero it did not have.
   const show = (v) => (v == null || v === '' || !isFinite(Number(v)) ? '' : v);
   const per100 = FoodAmount.per100From(e);
@@ -2582,9 +2582,9 @@ $('#f-save').onclick = () => {
     if (!name || !fields) return;
     // In place, keeping id, date, loggedAt and anything else the entry
     // carries -- a backup from the phone can hold keys this form never shows.
-    // A drink's name ends in its volume, so it follows the volume.
-    const drinkName = FoodAmount.isDrink(food[i]) && FoodAmount.nameCarriesAmount(food[i]);
-    const savedName = drinkName ? FoodAmount.drinkName(name, fields.amountMl, servingUnitKey()) : name;
+    // A name that ended in the amount follows the amount.
+    const savedName = FoodAmount.savedName(food[i], name,
+      fields.amountMl ?? fields.amountGrams, servingUnitKey());
     const updated = { ...food[i], ...fields, name: savedName, meal: formMeal };
     [...FoodAmount.FIELDS, ...FoodAmount.DETAILS].forEach((field) => {
       if (updated[field] === undefined) delete updated[field];
