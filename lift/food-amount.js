@@ -113,7 +113,7 @@
    * does not know the field still shows what was poured. A drink logged before
    * this has no field and stays as it is. */
 
-  var NAME_AMOUNT = /, (\d+(?:\.\d+)?) (ml|fl oz)$/;
+  var NAME_AMOUNT = /, (\d+(?:\.\d+)?) (ml|fl oz|g|oz)$/;
 
   /** Whether `entry` is a drink with a volume to correct: `amountMl` above 0,
    *  `servings` 1, no `amountGrams` (a weight, if both were there, wins). */
@@ -141,18 +141,37 @@
     return String(name) + ', ' + drinkAmountText(ml, unitKey);
   }
 
-  /** A name without one trailing ", 250 ml" or ", 8.5 fl oz". */
+  /** A name without one trailing amount: ", 250 ml", ", 8.5 fl oz", ", 40 g" or ", 1.4 oz". */
   function stripAmount(name) {
     return String(name).replace(NAME_AMOUNT, '');
   }
 
-  /** Whether a drink's name already ends in its own volume, in either unit and
-   *  to the one decimal the app writes it at. */
+  /** Whether a name already ends in the entry's own amount -- a drink's volume
+   *  or a weighed food's weight, in either unit of that kind and to the one
+   *  decimal the apps write it at. A size that is not the amount ("Bar, 60 g"
+   *  eaten as 30 g) is part of the name. */
   function nameCarriesAmount(entry) {
     var m = NAME_AMOUNT.exec(String(entry.name == null ? '' : entry.name));
-    if (!m) return false;
-    var size = m[2] === 'fl oz' ? ML_PER_FLUID_OUNCE : 1;
-    return Math.abs(Number(m[1]) * size - Number(entry.amountMl)) <= 0.05 * size + 1e-6;
+    var base = baseAmount(entry);
+    if (!m || !(base > 0)) return false;
+    var volume = m[2] === 'ml' || m[2] === 'fl oz';
+    if (volume !== isDrink(entry)) return false;
+    var size = m[2] === 'fl oz' ? ML_PER_FLUID_OUNCE : m[2] === 'oz' ? GRAMS_PER_OUNCE : 1;
+    return Math.abs(Number(m[1]) * size - base) <= 0.05 * size + 1e-6;
+  }
+
+  /** The name an edit saves. `typed` is the name field, which openFoodEdit shows
+   *  without the amount; `amount` is the new grams or milliliters. Where the
+   *  entry's name ended in its amount, the new one is written back, in the
+   *  person's unit. An untouched name and amount give the name back as it was. */
+  function savedName(entry, typed, amount, unitKey) {
+    if (!nameCarriesAmount(entry)) return typed;
+    if (typed === stripAmount(entry.name) && Math.abs(amount - baseAmount(entry)) < 1e-9) {
+      return String(entry.name);
+    }
+    if (isDrink(entry)) return drinkName(typed, amount, unitKey);
+    var unit = UNITS[unitKey] || UNITS.g;
+    return typed + ', ' + trim(unit.fromGrams(amount)) + ' ' + unit.abbreviation;
   }
 
   /* Editing a logged entry.
@@ -313,6 +332,7 @@
     drinkName: drinkName,
     stripAmount: stripAmount,
     nameCarriesAmount: nameCarriesAmount,
+    savedName: savedName,
     editServings: editServings,
     trim: trim,
   };

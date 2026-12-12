@@ -215,3 +215,22 @@ test('a file from a build that never knew the field restores and exports unchang
   assert.deepEqual(back, food);
   assert.deepEqual(K.foodAmountMl(back), food);
 });
+
+test('a weighed name follows a corrected weight', () => {
+  const oats = { name: 'Oats, 40 g', servings: 1, amountGrams: 40 };
+  assert.equal(A.savedName(oats, 'Oats', 80, 'g'), 'Oats, 80 g');
+  assert.equal(A.savedName(oats, 'Oats', 2 * A.GRAMS_PER_OUNCE, 'oz'), 'Oats, 2 oz');
+  assert.equal(A.savedName({ ...oats, name: 'Oats, 1.4 oz' }, 'Oats', 80, 'g'), 'Oats, 80 g');
+  assert.equal(A.savedName(oats, 'Porridge', 80, 'g'), 'Porridge, 80 g');
+  assert.equal(A.savedName(oats, 'Oats', 40, 'oz'), 'Oats, 40 g', 'untouched stays as it was');
+});
+
+test('a size that is not the amount logged is part of the name', () => {
+  const bar = { name: 'Bar, 60 g', servings: 1, amountGrams: 30 };
+  assert.equal(A.nameCarriesAmount(bar), false);
+  assert.equal(A.savedName(bar, 'Bar, 60 g', 45, 'g'), 'Bar, 60 g');
+  // A volume is not a weight, nor a weight a volume.
+  assert.equal(A.nameCarriesAmount({ name: 'Ice pop, 12 fl oz', amountGrams: 355 }), false);
+  assert.equal(A.nameCarriesAmount({ name: 'Cola, 355 g', amountMl: 355 }), false);
+  assert.equal(A.savedName({ name: 'Rice', servings: 2 }, 'Rice', undefined, 'g'), 'Rice');
+});

@@ -23,7 +23,9 @@ logged in ml or fl oz and carries `amountMl` (BACKUP-FORMAT) in place of
 `amountGrams`: milliliters always, `servings` 1, the figures the totals for that
 volume. Its amount can be corrected, and the figures rescale by new over old as a
 weighed entry's do (`food-amount.js`). Its name still ends in the volume, so a
-build that does not know the field reads what was poured. A drink logged before
+build that does not know the field reads what was poured. A name that ends in
+the amount logged, a volume or a weight ("Oats, 40 g", as Android writes it),
+follows a corrected amount (`savedName`); any other size in a name is left. A drink logged before
 that has no `amountMl` and edits by servings as it did. A remembered food cannot
 be a drink: it is per 100 g.
 
