@@ -1122,7 +1122,7 @@ function renderSteps() {
   const card = $('#today-steps');
   card.innerHTML = '';
 
-  bar(card, t('Today'), steps[today] || 0, goalSteps, 'steps');
+  bar(card, t('Today'), steps[today] || 0, goalSteps, t('steps'));
 
   const input = el('input');
   input.type = 'number';
