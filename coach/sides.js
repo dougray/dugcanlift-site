@@ -45,6 +45,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var LEFT = 'left';
   var RIGHT = 'right';
 
@@ -69,13 +76,13 @@
   /** "L", "R", or "" for a set with no side. */
   function label(side) {
     var v = of(side);
-    return v === LEFT ? 'L' : v === RIGHT ? 'R' : '';
+    return v === LEFT ? t('L') : v === RIGHT ? t('R') : '';
   }
 
   /** "Left", "Right", "Both" — for a chart legend and a table cell. */
   function longLabel(side) {
     var v = of(side);
-    return v === LEFT ? 'Left' : v === RIGHT ? 'Right' : 'Both';
+    return v === LEFT ? t('Left') : v === RIGHT ? t('Right') : t('Both');
   }
 
   /**
@@ -150,10 +157,10 @@
   function countsLabel(sets) {
     if (!anySided(sets)) return '';
     var c = countsIn(sets);
-    var text = 'L ' + c.left + ' · R ' + c.right;
+    var text = t('L {left} · R {right}', { left: c.left, right: c.right });
     // Sets logged before the client switched the toggle on are still in this
     // exercise and still real. Saying so beats quietly leaving them out.
-    return c.both ? text + ' · ' + c.both + ' both' : text;
+    return c.both ? text + ' · ' + t('{n} both', { n: c.both }) : text;
   }
 
   /* ---------------- the wire ---------------- */
@@ -340,15 +347,18 @@
     if (!result.enough) {
       return {
         headline: '—',
-        detail: 'Needs ' + MIN_SESSIONS + ' sessions a side · '
-          + result.sessions.left + ' left, ' + result.sessions.right + ' right so far',
+        detail: t('Needs {min} sessions a side · {left} left, {right} right so far',
+          { min: MIN_SESSIONS, left: result.sessions.left, right: result.sessions.right }),
       };
     }
     var pct = Math.round(result.percent * 1000) / 10;
     return {
-      headline: result.strong ? longLabel(result.strong) + ' ahead by ' + pct + '%' : 'Sides level',
-      detail: 'Mean estimated 1RM of the last ' + MIN_SESSIONS + ' sessions each'
-        + (result.trend ? ' · gap ' + result.trend : ''),
+      headline: result.strong === LEFT ? t('Left ahead by {pct}%', { pct: pct })
+        : result.strong === RIGHT ? t('Right ahead by {pct}%', { pct: pct }) : t('Sides level'),
+      detail: t('Mean estimated 1RM of the last {min} sessions each', { min: MIN_SESSIONS })
+        + (result.trend === 'closing' ? ' · ' + t('gap closing')
+          : result.trend === 'widening' ? ' · ' + t('gap widening')
+            : result.trend === 'steady' ? ' · ' + t('gap steady') : ''),
     };
   }
 

@@ -26,6 +26,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   var GRAMS_PER_OUNCE = 28.349523125;
 
   // The same sentinel parser.js groups a unitless line under ("2 eggs"). Kept
@@ -197,27 +210,33 @@
         isYeast: !!isYeast };
     };
     var out = [
-      { name: 'Flour', ingredient: 'bread flour', grams: flour, percent: 100, isYeast: false },
-      row('Water', 'water', p.hydration),
-      row('Salt', 'salt', p.salt),
-      row(type.name, type.ingredient, p.yeast, true),
+      // `name` is what a person reads; `ingredient` is the line Save writes,
+      // which parseIngredient reads and the food lookup matches, so it stays.
+      { name: t('Flour'), ingredient: 'bread flour', grams: flour, percent: 100, isYeast: false },
+      row(t('Water'), 'water', p.hydration),
+      row(t('Salt'), 'salt', p.salt),
+      row(t(type.name), type.ingredient, p.yeast, true),
     ];
-    if (p.oil > 0) out.push(row('Olive oil', 'olive oil', p.oil));
-    if (p.sugar > 0) out.push(row('Sugar', 'sugar', p.sugar));
+    if (p.oil > 0) out.push(row(t('Olive oil'), 'olive oil', p.oil));
+    if (p.sugar > 0) out.push(row(t('Sugar'), 'sugar', p.sugar));
     return out;
   }
 
   /* "6 pieces · 425 g each · 2,550 g of dough", in the coach's unit. */
   function summary(input, unit) {
-    var noun = input.pieces === 1 ? 'piece' : 'pieces';
-    return input.pieces + ' ' + noun + ' · ' + amountText(input.pieceGrams, unit, false) + ' each · '
-      + amountText(totalGrams(input), unit, false) + ' of dough';
+    return tn(input.pieces, '{n} piece · {each} each · {total} of dough',
+      '{n} pieces · {each} each · {total} of dough', {
+        each: amountText(input.pieceGrams, unit, false),
+        total: amountText(totalGrams(input), unit, false),
+      });
   }
 
   /* "Neapolitan dough, 6 × 425 g". */
   function recipeTitle(input, unit) {
-    return byId(STYLES, input.style).name + ' dough, ' + input.pieces + ' × '
-      + amountText(input.pieceGrams, unit, false);
+    return t('{style} dough, {pieces} × {weight}', {
+      style: t(byId(STYLES, input.style).name), pieces: input.pieces,
+      weight: amountText(input.pieceGrams, unit, false),
+    });
   }
 
   /* The Share and Print text: title, summary, a row a line, the fermentation.
@@ -227,7 +246,7 @@
     rows(input).forEach(function (r) {
       lines.push(r.name + ' ' + amountText(r.grams, unit, r.isYeast) + ' · ' + percentText(r.percent, r.isYeast));
     });
-    lines.push(byId(FERMENTATIONS, input.fermentation).line);
+    lines.push(t(byId(FERMENTATIONS, input.fermentation).line));
     return lines.join('\n');
   }
 
@@ -245,11 +264,11 @@
 
   function steps(input) {
     return [
-      STEPS.mix,
-      STEPS.knead,
-      input.pieces === 1 ? STEPS.divideOne : STEPS.divide.replace('{n}', String(input.pieces)),
-      byId(FERMENTATIONS, input.fermentation).step,
-      STEPS.bake,
+      t(STEPS.mix),
+      t(STEPS.knead),
+      input.pieces === 1 ? t(STEPS.divideOne) : t(STEPS.divide, { n: String(input.pieces) }),
+      t(byId(FERMENTATIONS, input.fermentation).step),
+      t(STEPS.bake),
     ];
   }
 
@@ -292,7 +311,7 @@
   function trimmed(v) {
     return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);
   }
-  function servingsLabel(v) { return v === 1 ? '1 serving' : trimmed(v) + ' servings'; }
+  function servingsLabel(v) { return tn(v, '{n} serving', '{n} servings', { n: trimmed(v) }); }
 
   // The all-zero "macros not set" shape, or a missing figure, prints nothing.
   function macrosSet(m) {
@@ -310,18 +329,19 @@
     var ingredients = recipe.ingredients || [];
     var steps = recipe.steps || [];
     if (ingredients.length) {
-      out.push('', 'Ingredients');
+      out.push('', t('Ingredients'));
       ingredients.forEach(function (i) { out.push('- ' + i); });
     }
     if (steps.length) {
-      out.push('', 'Steps');
+      out.push('', t('Steps'));
       steps.forEach(function (s, i) { out.push((i + 1) + '. ' + s); });
     }
     var m = recipe.perServing;
     if (macrosSet(m)) {
       var n = function (v) { return roundText(v, 0); };
-      out.push('', 'Per serving: ' + n(m.calories) + ' kcal, ' + n(m.proteinG) + ' g protein, '
-        + n(m.carbsG) + ' g carbs, ' + n(m.fatG) + ' g fat');
+      out.push('', t('Per serving: {kcal} kcal, {protein} g protein, {carbs} g carbs, {fat} g fat', {
+        kcal: n(m.calories), protein: n(m.proteinG), carbs: n(m.carbsG), fat: n(m.fatG),
+      }));
     }
     return out.join('\n');
   }
@@ -365,18 +385,18 @@
   /* The shopping list as text. With grouped off there are no headings and no
    * indent; an empty section is skipped. */
   function shoppingListText(sections, isGrouped) {
-    var out = ['Shopping list'];
+    var out = [t('Shopping list')];
     var indent = isGrouped ? '  ' : '';
     (sections || []).forEach(function (section) {
       if (!section.lines.length) return;
-      if (isGrouped) out.push(section.aisle);
+      if (isGrouped) out.push(t(section.aisle));
       section.lines.forEach(function (line) {
         var parts = [];
         if (Object.keys(line.amounts || {}).length) parts.push(amountsLabel(line.amounts));
         unparsedBesidesName(line.name, line.unparsed).forEach(function (u) { parts.push(u); });
         var tail = parts.join(' + ');
         out.push(indent + '[' + (line.checked ? 'x' : ' ') + '] ' + line.name + (tail ? ', ' + tail : ''));
-        if (line.note) out.push(indent + '    note: ' + line.note);
+        if (line.note) out.push(indent + '    ' + t('note: {note}', { note: line.note }));
       });
     });
     return out.join('\n');

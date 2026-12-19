@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 // for line. Loaded the way the browser loads them, in index.html's order. Run
 // from the repo root: node --test coach/*.test.mjs
 const shim = { window: {} };
-['sides.js', 'prescriptions.js', 'printout.js'].forEach((file) => {
+['sides.js', 'dough.js', 'effort.js', 'prescriptions.js', 'printout.js'].forEach((file) => {
   new Function('window', readFileSync(`coach/${file}`, 'utf8')).call(shim, shim.window);
 });
 const P = shim.window.CoachPrescriptions;

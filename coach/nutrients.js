@@ -31,6 +31,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   var FIELDS = ['saturatedFatG', 'sugarG', 'sodiumMg'];
   var COVERAGE = { saturatedFatG: 'withSaturatedFat', sugarG: 'withSugar', sodiumMg: 'withSodium' };
   var LABEL = { saturatedFatG: 'Saturated fat', sugarG: 'Sugar', sodiumMg: 'Sodium' };
@@ -234,8 +247,8 @@
       var covered = count(totals[COVERAGE[f]]);
       var foods = count(totals.foods);
       var v = amountText(f, total, locale)
-        + (covered < foods ? ' · from ' + covered + ' of ' + foods + ' foods' : '');
-      return { label: LABEL[f], value: v, text: LABEL[f] + ' ' + v };
+        + (covered < foods ? ' · ' + t('from {covered} of {foods} foods', { covered: covered, foods: foods }) : '');
+      return { label: t(LABEL[f]), value: v, text: t(LABEL[f]) + ' ' + v };
     }).filter(Boolean);
   }
 
@@ -266,10 +279,12 @@
    *  is always said, because an average of two days and of seven otherwise
    *  read the same. */
   function averageLine(average, locale) {
-    var days = average.days === 1 ? '1 day' : average.days + ' days';
-    var partial = average.partialDays > 0 ? ', ' + average.partialDays + ' from only some foods' : '';
-    var v = amountText(average.field, average.perDay, locale) + ' a day · ' + days + partial;
-    return { label: LABEL[average.field], value: v, text: LABEL[average.field] + ' ' + v };
+    var days = tn(average.days, '{n} day', '{n} days');
+    var partial = average.partialDays > 0
+      ? ', ' + t('{n} from only some foods', { n: average.partialDays }) : '';
+    var v = t('{amount} a day', { amount: amountText(average.field, average.perDay, locale) })
+      + ' · ' + days + partial;
+    return { label: t(LABEL[average.field]), value: v, text: t(LABEL[average.field]) + ' ' + v };
   }
 
   /** "Sat fat 3.1 g · Sugar 12 g · Sodium 540 mg" for what one stored food
@@ -280,7 +295,7 @@
     if (!(isFinite(servings) && servings > 0)) servings = 1;
     var d = details(entry);
     return FIELDS.filter(function (f) { return d[f] != null; })
-      .map(function (f) { return SHORT[f] + ' ' + amountText(f, d[f] * servings, locale); })
+      .map(function (f) { return t(SHORT[f]) + ' ' + amountText(f, d[f] * servings, locale); })
       .join(' · ');
   }
 

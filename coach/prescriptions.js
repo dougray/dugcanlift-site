@@ -45,6 +45,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var Sides = global.CoachSides;
 
   /* Bits 1-2 of flags. Bit 0 is SHARE-FORMAT's warmup bit: a coach does not
@@ -94,7 +101,7 @@
   /** "drop", "rest-pause", or "" for a straight set. */
   function kindLabel(set) {
     var k = kindOf(set);
-    return k === DROP ? 'drop' : k === REST_PAUSE ? 'rest-pause' : '';
+    return k === DROP ? t('drop') : k === REST_PAUSE ? t('rest-pause') : '';
   }
 
   /** A set with its kind removed, for an exercise's first set, which has no
@@ -227,7 +234,7 @@
       var letter = letters(g - 1);
       seen[g] = (seen[g] || 0) + 1;
       return {
-        group: (sizes[g] >= 3 ? 'Circuit ' : 'Superset ') + letter,
+        group: sizes[g] >= 3 ? t('Circuit {letter}', { letter: letter }) : t('Superset {letter}', { letter: letter }),
         member: letter + seen[g],
         first: seen[g] === 1,
         size: sizes[g],
@@ -430,15 +437,17 @@
   function prescriptionText(set) {
     var bits = [];
     if (set.weightLb != null && set.reps != null) bits.push(num(set.weightLb) + ' × ' + set.reps);
-    else if (set.reps != null) bits.push(set.reps + ' reps');
+    else if (set.reps != null) bits.push(t('{n} reps', { n: set.reps }));
     else if (set.weightLb != null) bits.push(num(set.weightLb) + ' lb');
     if (set.distanceM != null) bits.push(num(set.distanceM) + ' m');
     if (set.durationSec != null) {
       var minutes = Math.floor(set.durationSec / 60);
       bits.push(minutes ? minutes + ':' + pad2(set.durationSec % 60) : set.durationSec + 's');
     }
-    if (set.rpe != null) bits.push('@' + set.rpe);
-    return bits.join(' · ') || 'as written';
+    // Through effort.js: "@8", or "RIR 2" when the coach reads effort as
+    // RIR. The stored and sent value is RPE either way.
+    if (set.rpe != null) bits.push(global.CoachEffort.inline(set.rpe, global.CoachEffort.scale()));
+    return bits.join(' · ') || t('as written');
   }
 
   /* " drop", " rest-pause", or nothing for a straight set. */
@@ -477,7 +486,7 @@
    */
   function summary(exercise) {
     var sets = (exercise && exercise.sets) || [];
-    if (!sets.length) return 'no sets yet';
+    if (!sets.length) return t('no sets yet');
     var each = exercise.eachSide === true;
     var plain = sets.filter(function (s) { return !Sides.of(s); });
     if (!each || !plain.length) return listText(sets, setText);
@@ -507,7 +516,7 @@
       if (g.text + g.kind === same) return ' + ' + g.count + ' ' + label;
       return ' + ' + (g.count > 1 ? g.count + ' × ' : '') + g.text + ' ' + label + g.kind;
     });
-    return plainText + ' each side' + extras.join('');
+    return plainText + ' ' + t('each side') + extras.join('');
   }
 
   /* ---------------- the link envelope ---------------- */

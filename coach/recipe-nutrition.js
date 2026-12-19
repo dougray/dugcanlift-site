@@ -33,6 +33,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var FORM_KEYS = ['calories', 'proteinG', 'carbsG', 'fatG', 'fiberG'];
   var DETAIL_KEYS = ['saturatedFatG', 'sugarG', 'sodiumMg'];
   // The four that are always numbers on a recipe with nutrition: zeros when
@@ -132,10 +139,11 @@
   var ESTIMATED_SUFFIX = ' · estimated';
 
   function cardMacroLine(n, trim) {
-    if (!hasMacros(n)) return 'Macros not set';
-    var line = trim(n.calories) + ' kcal  P ' + trim(n.proteinG)
-      + '  C ' + trim(n.carbsG) + '  F ' + trim(n.fatG);
-    return isEstimated(n) ? line + ESTIMATED_SUFFIX : line;
+    if (!hasMacros(n)) return t('Macros not set');
+    var line = t('{kcal} kcal  P {protein}  C {carbs}  F {fat}', {
+      kcal: trim(n.calories), protein: trim(n.proteinG), carbs: trim(n.carbsG), fat: trim(n.fatG),
+    });
+    return isEstimated(n) ? line + t(ESTIMATED_SUFFIX) : line;
   }
 
   /* The recipe editor's line under the macros, Coach iPhone's
@@ -149,7 +157,7 @@
     if (!r || !isEstimated(r.nutritionPerServing)) return null;
     var source = typeof r.sourceTranscript === 'string' && r.sourceTranscript.trim()
       ? r.sourceTranscript : null;
-    return { note: ESTIMATED_NOTE, source: source };
+    return { note: t(ESTIMATED_NOTE), source: source };
   }
 
   global.CoachRecipeNutrition = {

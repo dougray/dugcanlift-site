@@ -14,8 +14,8 @@ import { createHash } from 'node:crypto';
 // order: plan-day-totals.js reads CoachDough's roundText.
 const win = {};
 const load = (file) => new Function('window', readFileSync(`coach/${file}`, 'utf8')).call(win, win);
-['sides.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js', 'road-picks.js',
-  'dough.js', 'shopping.js', 'plan-day-totals.js'].forEach(load);
+['sides.js', 'dough.js', 'effort.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js', 'road-picks.js',
+  'shopping.js', 'plan-day-totals.js'].forEach(load);
 const T = win.CoachPlanDayTotals;
 
 const FIXTURE = 'plan-day-totals-cases';

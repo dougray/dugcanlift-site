@@ -4,8 +4,8 @@
  * link turns into -- including saturated fat, sugar and sodium, whose rules
  * live in nutrients.js -- without a DOM (share-import.test.mjs).
  *
- * Needs CoachRoute (route.js), CoachNutrients (nutrients.js) and CoachSides
- * (sides.js) loaded first.
+ * Needs CoachRoute (route.js), CoachNutrients (nutrients.js), CoachSides
+ * (sides.js) and CoachTape (tape.js) loaded first.
  */
 (function (global) {
   'use strict';
@@ -37,6 +37,13 @@
     if (raw.fo) day.focus = raw.fo;
     if (raw.bw != null) day.bodyweightLb = raw.bw;
     if (raw.st != null) day.steps = raw.st;
+    // Tape measurements, inches, under the backup's site names. A `tm` that is
+    // not an object, a code nobody knows, or a value that is not a number
+    // above 0 drops only itself, and a day holding only tape is still a day.
+    if ('tm' in raw) {
+      const tape = global.CoachTape.fromWire(raw.tm);
+      if (tape) day.tape = tape;
+    }
     if (Array.isArray(raw.o)) {
       const outdoor = global.CoachRoute.readDay(raw.o);
       if (outdoor.length) day.outdoor = outdoor;

@@ -1,0 +1,204 @@
+{
+  "about": "Effort as RPE or RIR: the cases every build's Effort is checked against (Swift and Kotlin kits, LIFT web, Coach web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md, rule 4, never regenerated from code. RIR = 10 - RPE, rounded to 2 decimals half away from zero (on the value's shortest decimal string), trailing zeros dropped. An RPE outside 0 to 10 keeps its RPE text and label in either scale. label: RPE / RIR. text: the number. inline: @8 (RPE) or RIR 2. labeled: RPE 8 or RIR 2. typed: what is stored from a typed value; a typed RIR stores 10 - RIR, rounded to 2 decimals; outside 0 to 10 is refused (null).",
+  "labels": {
+    "rpe": "RPE",
+    "rir": "RIR"
+  },
+  "display": [
+    {
+      "rpe": 10,
+      "scale": "rpe",
+      "text": "10",
+      "inline": "@10",
+      "labeled": "RPE 10"
+    },
+    {
+      "rpe": 8,
+      "scale": "rpe",
+      "text": "8",
+      "inline": "@8",
+      "labeled": "RPE 8"
+    },
+    {
+      "rpe": 8.5,
+      "scale": "rpe",
+      "text": "8.5",
+      "inline": "@8.5",
+      "labeled": "RPE 8.5"
+    },
+    {
+      "rpe": 6,
+      "scale": "rpe",
+      "text": "6",
+      "inline": "@6",
+      "labeled": "RPE 6"
+    },
+    {
+      "rpe": 0,
+      "scale": "rpe",
+      "text": "0",
+      "inline": "@0",
+      "labeled": "RPE 0"
+    },
+    {
+      "rpe": 7.3,
+      "scale": "rpe",
+      "text": "7.3",
+      "inline": "@7.3",
+      "labeled": "RPE 7.3"
+    },
+    {
+      "rpe": 10,
+      "scale": "rir",
+      "text": "0",
+      "inline": "RIR 0",
+      "labeled": "RIR 0"
+    },
+    {
+      "rpe": 8,
+      "scale": "rir",
+      "text": "2",
+      "inline": "RIR 2",
+      "labeled": "RIR 2"
+    },
+    {
+      "rpe": 8.5,
+      "scale": "rir",
+      "text": "1.5",
+      "inline": "RIR 1.5",
+      "labeled": "RIR 1.5"
+    },
+    {
+      "rpe": 6,
+      "scale": "rir",
+      "text": "4",
+      "inline": "RIR 4",
+      "labeled": "RIR 4"
+    },
+    {
+      "rpe": 0,
+      "scale": "rir",
+      "text": "10",
+      "inline": "RIR 10",
+      "labeled": "RIR 10"
+    },
+    {
+      "rpe": 7.3,
+      "scale": "rir",
+      "text": "2.7",
+      "inline": "RIR 2.7",
+      "labeled": "RIR 2.7"
+    },
+    {
+      "rpe": 9.25,
+      "scale": "rir",
+      "text": "0.75",
+      "inline": "RIR 0.75",
+      "labeled": "RIR 0.75"
+    },
+    {
+      "rpe": 10.5,
+      "scale": "rpe",
+      "text": "10.5",
+      "inline": "@10.5",
+      "labeled": "RPE 10.5"
+    },
+    {
+      "rpe": 10.5,
+      "scale": "rir",
+      "text": "10.5",
+      "inline": "@10.5",
+      "labeled": "RPE 10.5"
+    },
+    {
+      "rpe": -1,
+      "scale": "rpe",
+      "text": "-1",
+      "inline": "@-1",
+      "labeled": "RPE -1"
+    },
+    {
+      "rpe": -1,
+      "scale": "rir",
+      "text": "-1",
+      "inline": "@-1",
+      "labeled": "RPE -1"
+    },
+    {
+      "rpe": 7.333,
+      "scale": "rpe",
+      "text": "7.33",
+      "inline": "@7.33",
+      "labeled": "RPE 7.33"
+    },
+    {
+      "rpe": 7.333,
+      "scale": "rir",
+      "text": "2.67",
+      "inline": "RIR 2.67",
+      "labeled": "RIR 2.67"
+    }
+  ],
+  "typed": [
+    {
+      "typed": 0,
+      "scale": "rir",
+      "expect": 10
+    },
+    {
+      "typed": 2,
+      "scale": "rir",
+      "expect": 8
+    },
+    {
+      "typed": 2.5,
+      "scale": "rir",
+      "expect": 7.5
+    },
+    {
+      "typed": 2.7,
+      "scale": "rir",
+      "expect": 7.3
+    },
+    {
+      "typed": 10,
+      "scale": "rir",
+      "expect": 0
+    },
+    {
+      "typed": 11,
+      "scale": "rir",
+      "expect": null
+    },
+    {
+      "typed": -1,
+      "scale": "rir",
+      "expect": null
+    },
+    {
+      "typed": 0,
+      "scale": "rpe",
+      "expect": 0
+    },
+    {
+      "typed": 8,
+      "scale": "rpe",
+      "expect": 8
+    },
+    {
+      "typed": 2.5,
+      "scale": "rpe",
+      "expect": 2.5
+    },
+    {
+      "typed": 11,
+      "scale": "rpe",
+      "expect": null
+    },
+    {
+      "typed": -1,
+      "scale": "rpe",
+      "expect": null
+    }
+  ]
+}

@@ -1,0 +1,2584 @@
+{
+  "{n} recipes": {
+    "one": "{n} receta",
+    "other": "{n} recetas",
+    "reviewed": false
+  },
+  "Add a client first.": {
+    "text": "Primero agrega un cliente.",
+    "reviewed": false
+  },
+  "Could not save — this device is out of storage for the app. Removing a client you no longer coach will free some.": {
+    "text": "No se pudo guardar: este dispositivo no tiene más espacio para la app. Quitar a un cliente que ya no entrenas liberará algo.",
+    "reviewed": false
+  },
+  "This browser is too old to open LIFT links. Safari 16.4, Chrome 103 or anything newer will work.": {
+    "text": "Este navegador es demasiado antiguo para abrir enlaces de LIFT. Funciona con Safari 16.4, Chrome 103 o cualquier versión más reciente.",
+    "reviewed": false
+  },
+  "That doesn't look like a LIFT link.": {
+    "text": "Eso no parece un enlace de LIFT.",
+    "reviewed": false
+  },
+  "This link was made by a newer version of LIFT (format {version}). Reload this page to update.": {
+    "text": "Este enlace lo creó una versión más reciente de LIFT (formato {version}). Vuelve a cargar esta página para actualizar.",
+    "reviewed": false
+  },
+  "That link is missing the part that says who it is from.": {
+    "text": "A ese enlace le falta la parte que dice de quién es.",
+    "reviewed": false
+  },
+  "today": {
+    "text": "hoy",
+    "reviewed": false
+  },
+  "yesterday": {
+    "text": "ayer",
+    "reviewed": false
+  },
+  "{n} days ago": {
+    "text": "hace {n} días",
+    "reviewed": false
+  },
+  "{n} weeks ago": {
+    "text": "hace {n} semanas",
+    "reviewed": false
+  },
+  "level": {
+    "text": "sin cambio",
+    "reviewed": false
+  },
+  "{n} servings": {
+    "one": "{n} porción",
+    "other": "{n} porciones",
+    "reviewed": false
+  },
+  "Today": {
+    "text": "Hoy",
+    "reviewed": false
+  },
+  "Tomorrow": {
+    "text": "Mañana",
+    "reviewed": false
+  },
+  "Not enough logged yet to chart.": {
+    "text": "Todavía no hay suficientes registros para graficar.",
+    "reviewed": false
+  },
+  "{n} clients have logged nothing in a week: {names}.": {
+    "one": "Un cliente no ha registrado nada en una semana: {names}.",
+    "other": "{n} clientes no han registrado nada en una semana: {names}.",
+    "reviewed": false
+  },
+  "logged {ago}": {
+    "text": "registró {ago}",
+    "reviewed": false
+  },
+  "nothing logged": {
+    "text": "nada registrado",
+    "reviewed": false
+  },
+  "sessions": {
+    "text": "sesiones",
+    "reviewed": false
+  },
+  "sets": {
+    "text": "series",
+    "reviewed": false
+  },
+  "volume": {
+    "text": "volumen",
+    "reviewed": false
+  },
+  "kcal/day": {
+    "text": "kcal/día",
+    "reviewed": false
+  },
+  "protein days on target": {
+    "text": "días con la proteína en el objetivo",
+    "reviewed": false
+  },
+  "About {size}": {
+    "text": "Aproximadamente {size}",
+    "reviewed": false
+  },
+  "{name}'s route": {
+    "text": "Ruta de {name}",
+    "reviewed": false
+  },
+  "This asks for the area around your client's route.": {
+    "text": "Esto pide el área alrededor de la ruta de tu cliente.",
+    "reviewed": false
+  },
+  "Delete {name}?": {
+    "text": "¿Eliminar {name}?",
+    "reviewed": false
+  },
+  "Last route": {
+    "text": "Última ruta",
+    "reviewed": false
+  },
+  "Distance": {
+    "text": "Distancia",
+    "reviewed": false
+  },
+  "Time": {
+    "text": "Tiempo",
+    "reviewed": false
+  },
+  "Pace": {
+    "text": "Ritmo",
+    "reviewed": false
+  },
+  "The first and last 200 m are left off by the client's app.": {
+    "text": "La app del cliente deja fuera los primeros y los últimos 200 m.",
+    "reviewed": false
+  },
+  "Personal bests": {
+    "text": "Marcas personales",
+    "reviewed": false
+  },
+  "{n} activities": {
+    "one": "{n} actividad",
+    "other": "{n} actividades",
+    "reviewed": false
+  },
+  "Farthest": {
+    "text": "Más lejos",
+    "reviewed": false
+  },
+  "Longest": {
+    "text": "Más larga",
+    "reviewed": false
+  },
+  "Fastest pace": {
+    "text": "Ritmo más rápido",
+    "reviewed": false
+  },
+  "Recent": {
+    "text": "Recientes",
+    "reviewed": false
+  },
+  "Last logged {ago}.": {
+    "text": "Último registro {ago}.",
+    "reviewed": false
+  },
+  "Nothing logged yet.": {
+    "text": "Todavía no hay nada registrado.",
+    "reviewed": false
+  },
+  "History {from} – {to}.": {
+    "text": "Historial {from} – {to}.",
+    "reviewed": false
+  },
+  "Sessions": {
+    "text": "Sesiones",
+    "reviewed": false
+  },
+  "{week} this week · {month} in 4 weeks": {
+    "text": "{week} esta semana · {month} en 4 semanas",
+    "reviewed": false
+  },
+  "Working sets": {
+    "text": "Series efectivas",
+    "reviewed": false
+  },
+  "Volume": {
+    "text": "Volumen",
+    "reviewed": false
+  },
+  "{amount} this week": {
+    "text": "{amount} esta semana",
+    "reviewed": false
+  },
+  "Steps": {
+    "text": "Pasos",
+    "reviewed": false
+  },
+  "{n} a day": {
+    "text": "{n} al día",
+    "reviewed": false
+  },
+  "Goal {kcal} kcal · {protein}p / {fat}f / {carbs}c": {
+    "text": "Objetivo {kcal} kcal · {protein}p / {fat}g / {carbs}c",
+    "reviewed": false
+  },
+  "Nothing logged in the last eight weeks.": {
+    "text": "Nada registrado en las últimas ocho semanas.",
+    "reviewed": false
+  },
+  "Week": {
+    "text": "Semana",
+    "reviewed": false
+  },
+  "Sess": {
+    "text": "Ses.",
+    "reviewed": false
+  },
+  "Sets": {
+    "text": "Series",
+    "reviewed": false
+  },
+  "Vol {unit}": {
+    "text": "Vol. {unit}",
+    "reviewed": false
+  },
+  "Prot": {
+    "text": "Prot.",
+    "reviewed": false
+  },
+  "Logged": {
+    "text": "Registrado",
+    "reviewed": false
+  },
+  "Weekly volume ({unit})": {
+    "text": "Volumen semanal ({unit})",
+    "reviewed": false
+  },
+  "Days logged": {
+    "text": "Días registrados",
+    "reviewed": false
+  },
+  "{n} of the last 28": {
+    "text": "{n} de los últimos 28",
+    "reviewed": false
+  },
+  "Calories": {
+    "text": "Calorías",
+    "reviewed": false
+  },
+  "{n} a day vs {goal} target": {
+    "text": "{n} al día frente a un objetivo de {goal}",
+    "reviewed": false
+  },
+  "Protein": {
+    "text": "Proteína",
+    "reviewed": false
+  },
+  "{n} g vs {goal} g target": {
+    "text": "{n} g frente a un objetivo de {goal} g",
+    "reviewed": false
+  },
+  "{n} g a day": {
+    "text": "{n} g al día",
+    "reviewed": false
+  },
+  "Protein on target": {
+    "text": "Proteína en el objetivo",
+    "reviewed": false
+  },
+  "{pct}% of logged days": {
+    "text": "{pct}% de los días registrados",
+    "reviewed": false
+  },
+  "No food logged in the last four weeks.": {
+    "text": "No hay comida registrada en las últimas cuatro semanas.",
+    "reviewed": false
+  },
+  "Protein (g)": {
+    "text": "Proteína (g)",
+    "reviewed": false
+  },
+  "Calorie target": {
+    "text": "Objetivo de calorías",
+    "reviewed": false
+  },
+  "Latest day recorded, {date}": {
+    "text": "Último día registrado, {date}",
+    "reviewed": false
+  },
+  "Last 7 days, average": {
+    "text": "Últimos 7 días, promedio",
+    "reviewed": false
+  },
+  "Last 4 weeks, average": {
+    "text": "Últimas 4 semanas, promedio",
+    "reviewed": false
+  },
+  "One reading: {weight}. Trend needs a second.": {
+    "text": "Una lectura: {weight}. La tendencia necesita una segunda.",
+    "reviewed": false
+  },
+  "No bodyweight logged.": {
+    "text": "No hay peso corporal registrado.",
+    "reviewed": false
+  },
+  "Now": {
+    "text": "Ahora",
+    "reviewed": false
+  },
+  "{weight} on {date}": {
+    "text": "{weight} el {date}",
+    "reviewed": false
+  },
+  "Since {date}": {
+    "text": "Desde {date}",
+    "reviewed": false
+  },
+  "Bodyweight": {
+    "text": "Peso corporal",
+    "reviewed": false
+  },
+  "No training logged yet.": {
+    "text": "Todavía no hay entrenamiento registrado.",
+    "reviewed": false
+  },
+  "{side} estimated 1RM since {date}": {
+    "text": "1RM estimado ({side}) desde {date}",
+    "reviewed": false
+  },
+  "Estimated 1RM since {date}": {
+    "text": "1RM estimado desde {date}",
+    "reviewed": false
+  },
+  "Imbalance": {
+    "text": "Desequilibrio",
+    "reviewed": false
+  },
+  "Heaviest set": {
+    "text": "Serie más pesada",
+    "reviewed": false
+  },
+  "{set} on {date}": {
+    "text": "{set} el {date}",
+    "reviewed": false
+  },
+  "Date": {
+    "text": "Fecha",
+    "reviewed": false
+  },
+  "Side": {
+    "text": "Lado",
+    "reviewed": false
+  },
+  "Top set": {
+    "text": "Mejor serie",
+    "reviewed": false
+  },
+  "{n} reps": {
+    "text": "{n} reps",
+    "reviewed": false
+  },
+  "warm-up": {
+    "text": "calentamiento",
+    "reviewed": false
+  },
+  "Also logged": {
+    "text": "También registrado",
+    "reviewed": false
+  },
+  "Meals": {
+    "text": "Comidas",
+    "reviewed": false
+  },
+  "By day": {
+    "text": "Por día",
+    "reviewed": false
+  },
+  "By lift": {
+    "text": "Por levantamiento",
+    "reviewed": false
+  },
+  "{n} sets · {volume}": {
+    "text": "{n} series · {volume}",
+    "reviewed": false
+  },
+  "{kcal} kcal · {protein}g protein": {
+    "text": "{kcal} kcal · {protein} g de proteína",
+    "reviewed": false
+  },
+  "Food": {
+    "text": "Comida",
+    "reviewed": false
+  },
+  "{kcal} kcal, {protein}g protein": {
+    "text": "{kcal} kcal, {protein} g de proteína",
+    "reviewed": false
+  },
+  "{kcal} kcal · {protein}p / {fat}f / {carbs}c / {fiber} fiber": {
+    "text": "{kcal} kcal · {protein}p / {fat}g / {carbs}c / {fiber} fibra",
+    "reviewed": false
+  },
+  "Daily totals only — ask them to switch on itemized food in LIFT if you want the detail.": {
+    "text": "Solo totales diarios: pídele que active la comida detallada en LIFT si quieres el detalle.",
+    "reviewed": false
+  },
+  "{n} steps": {
+    "text": "{n} pasos",
+    "reviewed": false
+  },
+  "your coach": {
+    "text": "tu entrenador",
+    "reviewed": false
+  },
+  "<your email address>": {
+    "text": "<tu correo electrónico>",
+    "reviewed": false
+  },
+  "Hi — I use LIFT to keep an eye on your training and eating between sessions.\n\nOne-time setup, takes a minute:\n1. Open LIFT and go to Settings.\n2. Under \"Coach\", put in {email} and tap Save.\n\nFrom then on, whenever you want me to look at your training:\ntap \"Send to Coach\" on the home screen, then hit Send when your\nemail opens. It fills itself in — there is nothing to type or attach.\n\nOnce a week is plenty.\n\n— {name}": {
+    "text": "Hola: uso LIFT para seguir tu entrenamiento y tu alimentación entre sesiones.\n\nUna configuración única, toma un minuto:\n1. Abre LIFT y ve a Ajustes.\n2. En \"Coach\", escribe {email} y toca Guardar.\n\nA partir de ahí, cuando quieras que revise tu entrenamiento:\ntoca \"Enviar al entrenador\" en la pantalla de inicio y luego Enviar cuando se\nabra tu correo. Se llena solo: no hay nada que escribir ni adjuntar.\n\nUna vez por semana es suficiente.\n\n— {name}",
+    "reviewed": false
+  },
+  "{clients}, {recipes} and {workouts} stored here, {kb} KB. This lives in this browser only — clearing site data wipes it, so keep a backup.": {
+    "text": "{clients}, {recipes} y {workouts} guardados aquí, {kb} KB. Esto vive solo en este navegador: borrar los datos del sitio lo elimina, así que guarda una copia de seguridad.",
+    "reviewed": false
+  },
+  "{n} clients": {
+    "one": "{n} cliente",
+    "other": "{n} clientes",
+    "reviewed": false
+  },
+  "{n} workouts": {
+    "one": "{n} entrenamiento",
+    "other": "{n} entrenamientos",
+    "reviewed": false
+  },
+  "Nothing stored yet.": {
+    "text": "Todavía no hay nada guardado.",
+    "reviewed": false
+  },
+  "Sent {from} – {to}: {n} logged days, {training} with training.": {
+    "one": "Enviado {from} – {to}: {n} día registrado, {training} con entrenamiento.",
+    "other": "Enviado {from} – {to}: {n} días registrados, {training} con entrenamiento.",
+    "reviewed": false
+  },
+  "Already on your roster — last heard from {ago}. Days in this window will be replaced with what they just sent.": {
+    "text": "Ya está en tus clientes; su último envío fue {ago}. Los días de este periodo se reemplazarán con lo que acaba de enviar.",
+    "reviewed": false
+  },
+  "New client. They will be added to your roster.": {
+    "text": "Cliente nuevo. Se agregará a tus clientes.",
+    "reviewed": false
+  },
+  "Update {name}": {
+    "text": "Actualizar a {name}",
+    "reviewed": false
+  },
+  "Add to roster": {
+    "text": "Agregar a clientes",
+    "reviewed": false
+  },
+  "Couldn't read that link": {
+    "text": "No se pudo leer ese enlace",
+    "reviewed": false
+  },
+  "Mail apps sometimes break long links across lines. Copying the link from the bottom of the email and pasting it into the box on the Roster tab usually works.": {
+    "text": "Las apps de correo a veces parten los enlaces largos en varias líneas. Suele funcionar copiar el enlace del final del correo y pegarlo en el cuadro de la pestaña Clientes.",
+    "reviewed": false
+  },
+  "{n} planned meals": {
+    "one": "{n} comida planeada",
+    "other": "{n} comidas planeadas",
+    "reviewed": false
+  },
+  "{n} scheduled sessions": {
+    "one": "{n} sesión programada",
+    "other": "{n} sesiones programadas",
+    "reviewed": false
+  },
+  "{n} road picks": {
+    "one": "{n} elegido en ruta",
+    "other": "{n} elegidos en ruta",
+    "reviewed": false
+  },
+  "{n} sent plans": {
+    "one": "{n} plan enviado",
+    "other": "{n} planes enviados",
+    "reviewed": false
+  },
+  "{n} shopping items": {
+    "one": "{n} artículo de compras",
+    "other": "{n} artículos de compras",
+    "reviewed": false
+  },
+  "{n} shopping notes": {
+    "one": "{n} nota de compras",
+    "other": "{n} notas de compras",
+    "reviewed": false
+  },
+  ", plus {list}": {
+    "text": ", además de {list}",
+    "reviewed": false
+  },
+  "Restored {n} client(s){restored}.": {
+    "one": "Se restauró {n} cliente{restored}.",
+    "other": "Se restauraron {n} clientes{restored}.",
+    "reviewed": false
+  },
+  "That file isn't a LIFT Coach backup.": {
+    "text": "Ese archivo no es una copia de seguridad de LIFT Coach.",
+    "reviewed": false
+  },
+  "Copied": {
+    "text": "Copiado",
+    "reviewed": false
+  },
+  "Copy invite": {
+    "text": "Copiar invitación",
+    "reviewed": false
+  },
+  "Copying was blocked — select the text above and copy it by hand.": {
+    "text": "Se bloqueó la copia: selecciona el texto de arriba y cópialo a mano.",
+    "reviewed": false
+  },
+  "Sending me your training from LIFT": {
+    "text": "Cómo enviarme tu entrenamiento desde LIFT",
+    "reviewed": false
+  },
+  "System": {
+    "text": "Sistema",
+    "reviewed": false
+  },
+  "Light": {
+    "text": "Claro",
+    "reviewed": false
+  },
+  "Dark": {
+    "text": "Oscuro",
+    "reviewed": false
+  },
+  "No clients yet. A plan is addressed to one person, so add a client first.": {
+    "text": "Todavía no hay clientes. Un plan va dirigido a una persona, así que primero agrega un cliente.",
+    "reviewed": false
+  },
+  "Copy link": {
+    "text": "Copiar enlace",
+    "reviewed": false
+  },
+  "Copying was blocked by the browser.": {
+    "text": "El navegador bloqueó la copia.",
+    "reviewed": false
+  },
+  "{title} from {who}": {
+    "text": "{title} de {who}",
+    "reviewed": false
+  },
+  "{greeting},\n\n{what}. Open this on your phone and LIFT will keep it for you.\n\n{link}\n\nNothing in that link goes to a server.\n\n{who}\n": {
+    "text": "{greeting}:\n\n{what}. Abre esto en tu teléfono y LIFT lo guardará por ti.\n\n{link}\n\nNada de ese enlace va a un servidor.\n\n{who}\n",
+    "reviewed": false
+  },
+  "Hi": {
+    "text": "Hola",
+    "reviewed": false
+  },
+  "Total weight ({unit})": {
+    "text": "Peso total ({unit})",
+    "reviewed": false
+  },
+  "{n} servings · {each} each": {
+    "one": "{n} porción · {each} cada una",
+    "other": "{n} porciones · {each} cada una",
+    "reviewed": false
+  },
+  "Recipes": {
+    "text": "Recetas",
+    "reviewed": false
+  },
+  "Plan": {
+    "text": "Plan",
+    "reviewed": false
+  },
+  "Shopping": {
+    "text": "Compras",
+    "reviewed": false
+  },
+  "Road": {
+    "text": "En ruta",
+    "reviewed": false
+  },
+  "Dough": {
+    "text": "Masa",
+    "reviewed": false
+  },
+  "No recipes yet. Write the ones you actually give clients — the plan and their shopping list build themselves from here.": {
+    "text": "Todavía no hay recetas. Escribe las que de verdad les das a tus clientes: el plan y su lista de compras se arman desde aquí.",
+    "reviewed": false
+  },
+  "All": {
+    "text": "Todo",
+    "reviewed": false
+  },
+  "No recipe matches \"{query}\".": {
+    "text": "Ninguna receta coincide con \"{query}\".",
+    "reviewed": false
+  },
+  "{detail} a serving": {
+    "text": "{detail} por porción",
+    "reviewed": false
+  },
+  "{n} ingredients": {
+    "one": "{n} ingrediente",
+    "other": "{n} ingredientes",
+    "reviewed": false
+  },
+  "Cook": {
+    "text": "Cocina",
+    "reviewed": false
+  },
+  "Cook {name}": {
+    "text": "Cocinar {name}",
+    "reviewed": false
+  },
+  "Edit": {
+    "text": "Editar",
+    "reviewed": false
+  },
+  "Edit {name}": {
+    "text": "Editar {name}",
+    "reviewed": false
+  },
+  "Duplicate": {
+    "text": "Duplicar",
+    "reviewed": false
+  },
+  "Duplicate {name}": {
+    "text": "Duplicar {name}",
+    "reviewed": false
+  },
+  "Send": {
+    "text": "Enviar",
+    "reviewed": false
+  },
+  "The recipe \"{name}\"": {
+    "text": "La receta \"{name}\"",
+    "reviewed": false
+  },
+  "Share": {
+    "text": "Compartir",
+    "reviewed": false
+  },
+  "Share {name}": {
+    "text": "Compartir {name}",
+    "reviewed": false
+  },
+  "Print": {
+    "text": "Imprimir",
+    "reviewed": false
+  },
+  "Print {name}": {
+    "text": "Imprimir {name}",
+    "reviewed": false
+  },
+  "Add ingredients to the list": {
+    "text": "Agregar ingredientes a la lista",
+    "reviewed": false
+  },
+  "Add ingredients of {name} to the list": {
+    "text": "Agregar los ingredientes de {name} a la lista",
+    "reviewed": false
+  },
+  "Step {n} of {total}": {
+    "text": "Paso {n} de {total}",
+    "reviewed": false
+  },
+  "Remove {name}": {
+    "text": "Quitar {name}",
+    "reviewed": false
+  },
+  "Piece weight ({unit})": {
+    "text": "Peso por pieza ({unit})",
+    "reviewed": false
+  },
+  "Ounces": {
+    "text": "Onzas",
+    "reviewed": false
+  },
+  "Grams": {
+    "text": "Gramos",
+    "reviewed": false
+  },
+  "Plans go to this client only. Their app refuses a plan addressed to anyone else.": {
+    "text": "Los planes van solo a este cliente. Su app rechaza un plan dirigido a otra persona.",
+    "reviewed": false
+  },
+  "No recipes yet. The road picks you marked still go in the link.": {
+    "text": "Todavía no hay recetas. Los elegidos para la ruta que marcaste igual van en el enlace.",
+    "reviewed": false
+  },
+  "Write a recipe first — the plan is built from them.": {
+    "text": "Primero escribe una receta: el plan se arma con ellas.",
+    "reviewed": false
+  },
+  "Add": {
+    "text": "Agregar",
+    "reviewed": false
+  },
+  "Move": {
+    "text": "Mover",
+    "reviewed": false
+  },
+  "Remove": {
+    "text": "Quitar",
+    "reviewed": false
+  },
+  "Change": {
+    "text": "Cambiar",
+    "reviewed": false
+  },
+  "{n} meals": {
+    "one": "{n} comida",
+    "other": "{n} comidas",
+    "reviewed": false
+  },
+  "{n} sessions": {
+    "one": "{n} sesión",
+    "other": "{n} sesiones",
+    "reviewed": false
+  },
+  "{a} and {b}": {
+    "text": "{a} y {b}",
+    "reviewed": false
+  },
+  "{a}, {b} and {c}": {
+    "text": "{a}, {b} y {c}",
+    "reviewed": false
+  },
+  "Your week from {who}": {
+    "text": "Tu semana de {who}",
+    "reviewed": false
+  },
+  "{greeting},\n\nHere's your week — {contents}. Open this on your phone and LIFT will take it in, shopping list and all.\n\n{link}\n\nNothing in that link goes to a server. It travels in the part of the address browsers never send.\n\n{who}\n": {
+    "text": "{greeting}:\n\nAquí está tu semana: {contents}. Abre esto en tu teléfono y LIFT la recibirá, con la lista de compras incluida.\n\n{link}\n\nNada de ese enlace va a un servidor. Viaja en la parte de la dirección que los navegadores nunca envían.\n\n{who}\n",
+    "reviewed": false
+  },
+  "{greeting},\n\nHere's your week — {contents}. Open this on your phone and LIFT will take it in.\n\n{link}\n\nNothing in that link goes to a server. It travels in the part of the address browsers never send.\n\n{who}\n": {
+    "text": "{greeting}:\n\nAquí está tu semana: {contents}. Abre esto en tu teléfono y LIFT la recibirá.\n\n{link}\n\nNada de ese enlace va a un servidor. Viaja en la parte de la dirección que los navegadores nunca envían.\n\n{who}\n",
+    "reviewed": false
+  },
+  "Nothing planned for this client yet.": {
+    "text": "Todavía no hay nada planificado para este cliente.",
+    "reviewed": false
+  },
+  "{kb} KB — long enough that some mail apps will break it. Send fewer days, or fewer recipes with long ingredient lists.": {
+    "text": "{kb} KB: lo bastante largo para que algunas apps de correo lo rompan. Envía menos días, o menos recetas con listas de ingredientes largas.",
+    "reviewed": false
+  },
+  "{kb} KB — comfortably inside what an email will carry.": {
+    "text": "{kb} KB: cabe sin problema en un correo.",
+    "reviewed": false
+  },
+  "Copy plan link": {
+    "text": "Copiar enlace del plan",
+    "reviewed": false
+  },
+  "Copying was blocked by the browser. The link is:\n\n{link}": {
+    "text": "El navegador bloqueó la copia. El enlace es:\n\n{link}",
+    "reviewed": false
+  },
+  "No clients yet. Picks are made for one person, so add a client first.": {
+    "text": "Todavía no hay clientes. Los elegidos son para una persona, así que primero agrega un cliente.",
+    "reviewed": false
+  },
+  "Marked here, sent with the plan link. In LIFT they sit at the top of that place’s list, named as yours. The ranking underneath is unchanged, and nothing that fits is hidden.": {
+    "text": "Se marcan aquí y se envían con el enlace del plan. En LIFT aparecen arriba en la lista de ese lugar, con tu nombre. El orden de abajo no cambia y no se oculta nada que encaje.",
+    "reviewed": false
+  },
+  "The Road Food list could not load.": {
+    "text": "No se pudo cargar la lista de Road Food.",
+    "reviewed": false
+  },
+  "It is part of the app, so this is either a connection that dropped before it was cached or a bad install ({error}).": {
+    "text": "Es parte de la app, así que es una conexión que se cortó antes de guardarla o una instalación con fallas ({error}).",
+    "reviewed": false
+  },
+  "Try again": {
+    "text": "Intentar otra vez",
+    "reviewed": false
+  },
+  "Loading the Road Food list…": {
+    "text": "Cargando la lista de Road Food…",
+    "reviewed": false
+  },
+  "{summary} picked for {name}.": {
+    "text": "{summary} elegidos para {name}.",
+    "reviewed": false
+  },
+  "this client": {
+    "text": "este cliente",
+    "reviewed": false
+  },
+  "Nothing picked for {name} yet.": {
+    "text": "Todavía no hay nada elegido para {name}.",
+    "reviewed": false
+  },
+  "{n} more picks are not on the menus this copy has. They still travel; an app skips what it cannot find.": {
+    "one": "{n} elegido más no está en los menús que tiene esta copia. Igual se envía; una app omite lo que no encuentra.",
+    "other": "{n} elegidos más no están en los menús que tiene esta copia. Igual se envían; una app omite lo que no encuentra.",
+    "reviewed": false
+  },
+  "Clear these picks": {
+    "text": "Quitar estos elegidos",
+    "reviewed": false
+  },
+  "Clear every road pick for {name}?": {
+    "text": "¿Quitar todos los elegidos en ruta de {name}?",
+    "reviewed": false
+  },
+  "Gas station": {
+    "text": "Gasolinera",
+    "reviewed": false
+  },
+  "{picked} of {all} picked": {
+    "text": "{picked} de {all} elegidos",
+    "reviewed": false
+  },
+  "{n} items": {
+    "one": "{n} artículo",
+    "other": "{n} artículos",
+    "reviewed": false
+  },
+  "Pick all": {
+    "text": "Elegir todo",
+    "reviewed": false
+  },
+  "Clear": {
+    "text": "Borrar",
+    "reviewed": false
+  },
+  "kcal not listed": {
+    "text": "kcal sin indicar",
+    "reviewed": false
+  },
+  "protein not listed": {
+    "text": "proteína sin indicar",
+    "reviewed": false
+  },
+  "P {protein} g": {
+    "text": "P {protein} g",
+    "reviewed": false
+  },
+  "No clients yet. A shopping list is made for one person, so add a client first.": {
+    "text": "Todavía no hay clientes. Una lista de compras es para una persona, así que primero agrega un cliente.",
+    "reviewed": false
+  },
+  "What {name} needs for the week you planned. It goes with the plan link — you do not have to send this separately. Items you add and notes stay on this device; share or print the list to pass them on.": {
+    "text": "Lo que {name} necesita para la semana que planificaste. Va con el enlace del plan: no tienes que enviarla aparte. Los artículos que agregas y las notas se quedan en este dispositivo; comparte o imprime la lista para pasarlos.",
+    "reviewed": false
+  },
+  "Nothing planned for this client, so there is nothing to buy yet.": {
+    "text": "No hay nada planificado para este cliente, así que todavía no hay nada que comprar.",
+    "reviewed": false
+  },
+  "Note": {
+    "text": "Nota",
+    "reviewed": false
+  },
+  "Note on {name}": {
+    "text": "Nota sobre {name}",
+    "reviewed": false
+  },
+  "Add a note": {
+    "text": "Agregar una nota",
+    "reviewed": false
+  },
+  "Shopping list - {name}": {
+    "text": "Lista de compras - {name}",
+    "reviewed": false
+  },
+  "Shopping list": {
+    "text": "Lista de compras",
+    "reviewed": false
+  },
+  "Adds to {name}'s shopping list.": {
+    "text": "Se agrega a la lista de compras de {name}.",
+    "reviewed": false
+  },
+  "Servings of {name}": {
+    "text": "Porciones de {name}",
+    "reviewed": false
+  },
+  "servings": {
+    "text": "porciones",
+    "reviewed": false
+  },
+  "Workouts": {
+    "text": "Entrenamientos",
+    "reviewed": false
+  },
+  "No workouts yet. Build one and you can schedule it across a client’s week as often as you like.": {
+    "text": "Todavía no hay entrenamientos. Arma uno y podrás programarlo en la semana de un cliente tantas veces como quieras.",
+    "reviewed": false
+  },
+  "{n} exercises": {
+    "one": "{n} ejercicio",
+    "other": "{n} ejercicios",
+    "reviewed": false
+  },
+  "{n} sets": {
+    "one": "{n} serie",
+    "other": "{n} series",
+    "reviewed": false
+  },
+  "The workout \"{name}\"": {
+    "text": "El entrenamiento \"{name}\"",
+    "reviewed": false
+  },
+  "Side for set {n}": {
+    "text": "Lado de la serie {n}",
+    "reviewed": false
+  },
+  "Type of set {n}": {
+    "text": "Tipo de la serie {n}",
+    "reviewed": false
+  },
+  "Each side": {
+    "text": "Por lado",
+    "reviewed": false
+  },
+  "Every set is done on both sides": {
+    "text": "Cada serie se hace con los dos lados",
+    "reviewed": false
+  },
+  "Count these sets once for each side": {
+    "text": "Contar estas series una vez por cada lado",
+    "reviewed": false
+  },
+  "Superset with next": {
+    "text": "Superserie con el siguiente",
+    "reviewed": false
+  },
+  "Done round by round with the next exercise, then the rest": {
+    "text": "Se hace ronda por ronda con el siguiente ejercicio, y luego el resto",
+    "reviewed": false
+  },
+  "Do this and the next exercise back to back, then rest": {
+    "text": "Haz este ejercicio y el siguiente seguidos, luego descansa",
+    "reviewed": false
+  },
+  "Set {n} {name}": {
+    "text": "Serie {n} {name}",
+    "reviewed": false
+  },
+  "Add set": {
+    "text": "Agregar serie",
+    "reviewed": false
+  },
+  "Set a side": {
+    "text": "Elegir un lado",
+    "reviewed": false
+  },
+  "Mark a set as left or right only": {
+    "text": "Marcar una serie como solo izquierda o solo derecha",
+    "reviewed": false
+  },
+  "Drop / rest-pause": {
+    "text": "Descendente / descanso-pausa",
+    "reviewed": false
+  },
+  "Mark a set as a drop set or rest-pause": {
+    "text": "Marcar una serie como descendente o descanso-pausa",
+    "reviewed": false
+  },
+  "Note for this exercise (optional)": {
+    "text": "Nota para este ejercicio (opcional)",
+    "reviewed": false
+  },
+  "Loading the exercise library…": {
+    "text": "Cargando la biblioteca de ejercicios…",
+    "reviewed": false
+  },
+  "Could not load the exercise library ({error}). You can still type an exercise name by hand.": {
+    "text": "No se pudo cargar la biblioteca de ejercicios ({error}). Igual puedes escribir el nombre de un ejercicio a mano.",
+    "reviewed": false
+  },
+  "Nothing matches that.": {
+    "text": "Nada coincide con eso.",
+    "reviewed": false
+  },
+  "One link carries this client’s meals and training together — sending from here or from Cook produces the same link.": {
+    "text": "Un solo enlace lleva juntas las comidas y el entrenamiento de este cliente: enviar desde aquí o desde Cocina produce el mismo enlace.",
+    "reviewed": false
+  },
+  "Build a workout first — the week is scheduled from them.": {
+    "text": "Primero arma un entrenamiento: la semana se programa a partir de ellos.",
+    "reviewed": false
+  },
+  "Add another": {
+    "text": "Agregar otro",
+    "reviewed": false
+  },
+  "Rest.": {
+    "text": "Descanso.",
+    "reviewed": false
+  },
+  "This workout has been deleted — remove it or rebuild it before sending.": {
+    "text": "Este entrenamiento se eliminó: quítalo o vuelve a armarlo antes de enviar.",
+    "reviewed": false
+  },
+  "{exercises}, {sets}": {
+    "text": "{exercises}, {sets}",
+    "reviewed": false
+  },
+  "about {kb} KB of email. That is long enough that some mail apps will break it — send fewer days.": {
+    "text": "unos {kb} KB de correo. Es lo bastante largo para que algunas apps de correo lo rompan: envía menos días.",
+    "reviewed": false
+  },
+  "about {kb} KB of email.": {
+    "text": "unos {kb} KB de correo.",
+    "reviewed": false
+  },
+  "Give the workout a name so you can find it in the week.": {
+    "text": "Ponle un nombre al entrenamiento para encontrarlo en la semana.",
+    "reviewed": false
+  },
+  "Add at least one exercise.": {
+    "text": "Agrega al menos un ejercicio.",
+    "reviewed": false
+  },
+  "It is scheduled {n} times; those days will be emptied too.": {
+    "one": "Está programado {n} vez; ese día también quedará vacío.",
+    "other": "Está programado {n} veces; esos días también quedarán vacíos.",
+    "reviewed": false
+  },
+  "Delete \"{name}\"?": {
+    "text": "¿Eliminar \"{name}\"?",
+    "reviewed": false
+  },
+  "Recipe": {
+    "text": "Receta",
+    "reviewed": false
+  },
+  "Ingredients": {
+    "text": "Ingredientes",
+    "reviewed": false
+  },
+  "Packaged & barcodes": {
+    "text": "Empacados y códigos de barras",
+    "reviewed": false
+  },
+  "Chicken breast, oats, olive oil…": {
+    "text": "Pechuga de pollo, avena, aceite de oliva…",
+    "reviewed": false
+  },
+  "Brand name, or a barcode": {
+    "text": "Marca o código de barras",
+    "reviewed": false
+  },
+  "Searching…": {
+    "text": "Buscando…",
+    "reviewed": false
+  },
+  "Could not load the ingredient database ({error}).": {
+    "text": "No se pudo cargar la base de datos de ingredientes ({error}).",
+    "reviewed": false
+  },
+  "Could not reach Open Food Facts ({error}).": {
+    "text": "No se pudo conectar con Open Food Facts ({error}).",
+    "reviewed": false
+  },
+  "Nothing found for that.": {
+    "text": "No se encontró nada.",
+    "reviewed": false
+  },
+  "Servings": {
+    "text": "Porciones",
+    "reviewed": false
+  },
+  "Add grams": {
+    "text": "Agregar gramos",
+    "reviewed": false
+  },
+  "Add servings": {
+    "text": "Agregar porciones",
+    "reviewed": false
+  },
+  "{n} looked-up ingredients · {total} kcal for the whole recipe, {each} a serving.": {
+    "one": "{n} ingrediente buscado · {total} kcal para toda la receta, {each} por porción.",
+    "other": "{n} ingredientes buscados · {total} kcal para toda la receta, {each} por porción.",
+    "reviewed": false
+  },
+  "Nothing in that reads as a recipe. Paste the ingredients and steps as text.": {
+    "text": "Nada de eso parece una receta. Pega los ingredientes y los pasos como texto.",
+    "reviewed": false
+  },
+  "The text did not say how many this serves; set it before sending.": {
+    "text": "El texto no decía cuántas porciones rinde; indícalo antes de enviar.",
+    "reviewed": false
+  },
+  "Recipe catalog": {
+    "text": "Catálogo de recetas",
+    "reviewed": false
+  },
+  "The recipe catalog could not be opened. It is part of the app, so this is a connection that dropped before it was kept on this device ({error}).": {
+    "text": "No se pudo abrir el catálogo de recetas. Es parte de la app, así que es una conexión que se cortó antes de guardarlo en este dispositivo ({error}).",
+    "reviewed": false
+  },
+  "Opening the catalog…": {
+    "text": "Abriendo el catálogo…",
+    "reviewed": false
+  },
+  "Credits": {
+    "text": "Créditos",
+    "reviewed": false
+  },
+  "Add recipe": {
+    "text": "Agregar receta",
+    "reviewed": false
+  },
+  "This book states no yield, so the macros are for the whole dish. Set how many it serves before sending it to anyone.": {
+    "text": "Este libro no indica el rendimiento, así que los macros son del plato completo. Indica cuántas porciones rinde antes de enviarla a alguien.",
+    "reviewed": false
+  },
+  "This book states no yield. Set how many it serves before sending it to anyone.": {
+    "text": "Este libro no indica el rendimiento. Indica cuántas porciones rinde antes de enviarla a alguien.",
+    "reviewed": false
+  },
+  "Ingredients ({n})": {
+    "text": "Ingredientes ({n})",
+    "reviewed": false
+  },
+  "as written": {
+    "text": "tal como está escrito",
+    "reviewed": false
+  },
+  "Method ({n})": {
+    "text": "Preparación ({n})",
+    "reviewed": false
+  },
+  "Macros": {
+    "text": "Macros",
+    "reviewed": false
+  },
+  "Source": {
+    "text": "Fuente",
+    "reviewed": false
+  },
+  "None.": {
+    "text": "Ninguno.",
+    "reviewed": false
+  },
+  "Per serving at {servings}.": {
+    "text": "Por porción con {servings}.",
+    "reviewed": false
+  },
+  "Per serving, as published.": {
+    "text": "Por porción, según lo publicado.",
+    "reviewed": false
+  },
+  "This browser is too old to open recipe links. Safari 16.4, Chrome 103 or anything newer will work.": {
+    "text": "Este navegador es demasiado antiguo para abrir enlaces de recetas. Funciona con Safari 16.4, Chrome 103 o cualquier versión más reciente.",
+    "reviewed": false
+  },
+  "That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to Coach again.": {
+    "text": "No se pudo leer ese enlace de receta, así que no se agregó nada. Abre la página de la receta y toca Send to Coach otra vez.",
+    "reviewed": false
+  },
+  "That page has no recipe Coach can read. Copy the recipe text and use Paste a recipe instead.": {
+    "text": "Esa página no tiene una receta que Coach pueda leer. Copia el texto de la receta y usa Pegar una receta.",
+    "reviewed": false
+  },
+  "From {host}. Check it, then Save.": {
+    "text": "De {host}. Revísala y luego toca Guardar.",
+    "reviewed": false
+  },
+  "The page did not say how many this serves; set it before saving.": {
+    "text": "La página no decía para cuántas porciones rinde; indícalo antes de guardar.",
+    "reviewed": false
+  },
+  "The bookmark could not be loaded. Reload Coach and try again ({error}).": {
+    "text": "No se pudo cargar el marcador. Vuelve a cargar Coach e inténtalo otra vez ({error}).",
+    "reviewed": false
+  },
+  "Drag it to your bookmarks bar, or tap Copy and save it as a bookmark. It works on a recipe page, not here.": {
+    "text": "Arrástralo a tu barra de marcadores, o toca Copiar y guárdalo como marcador. Funciona en la página de una receta, no aquí.",
+    "reviewed": false
+  },
+  "Copy": {
+    "text": "Copiar",
+    "reviewed": false
+  },
+  "Copying was blocked. Select all of the text below and copy it.": {
+    "text": "Se bloqueó la copia. Selecciona todo el texto de abajo y cópialo.",
+    "reviewed": false
+  },
+  "{n} booked sessions": {
+    "one": "{n} sesión reservada",
+    "other": "{n} sesiones reservadas",
+    "reviewed": false
+  },
+  ", and the {meals} and {sessions} you made for them": {
+    "text": ", y las {meals} y {sessions} que preparaste para esta persona",
+    "reviewed": false
+  },
+  ", and the {things} you made for them": {
+    "text": ", y las {things} que preparaste para esta persona",
+    "reviewed": false
+  },
+  "Their {n} logged days will be removed from this device{also}. Your recipes and workouts stay. A backup file you saved earlier still has them. This can't be undone.": {
+    "one": "Su {n} día registrado se quitará de este dispositivo{also}. Tus recetas y entrenamientos se quedan. Una copia de seguridad que guardaste antes todavía los tiene. Esto no se puede deshacer.",
+    "other": "Sus {n} días registrados se quitarán de este dispositivo{also}. Tus recetas y entrenamientos se quedan. Una copia de seguridad que guardaste antes todavía los tiene. Esto no se puede deshacer.",
+    "reviewed": false
+  },
+  "Remove {name}?": {
+    "text": "¿Quitar a {name}?",
+    "reviewed": false
+  },
+  "Flour": {
+    "text": "Harina",
+    "reviewed": false
+  },
+  "Water": {
+    "text": "Agua",
+    "reviewed": false
+  },
+  "Salt": {
+    "text": "Sal",
+    "reviewed": false
+  },
+  "Olive oil": {
+    "text": "Aceite de oliva",
+    "reviewed": false
+  },
+  "Sugar": {
+    "text": "Azúcar",
+    "reviewed": false
+  },
+  "{n} pieces · {each} each · {total} of dough": {
+    "one": "{n} pieza · {each} cada una · {total} de masa",
+    "other": "{n} piezas · {each} cada una · {total} de masa",
+    "reviewed": false
+  },
+  "{style} dough, {pieces} × {weight}": {
+    "text": "Masa {style}, {pieces} × {weight}",
+    "reviewed": false
+  },
+  "Per serving: {kcal} kcal, {protein} g protein, {carbs} g carbs, {fat} g fat": {
+    "text": "Por porción: {kcal} kcal, {protein} g de proteína, {carbs} g de carbohidratos, {fat} g de grasa",
+    "reviewed": false
+  },
+  "note: {note}": {
+    "text": "nota: {note}",
+    "reviewed": false
+  },
+  "{name} hasn't sent a goal, so there is nothing to aim at.": {
+    "text": "{name} no ha enviado un objetivo, así que no hay nada a qué apuntar.",
+    "reviewed": false
+  },
+  "None of your recipes has macros yet.": {
+    "text": "Ninguna de tus recetas tiene macros todavía.",
+    "reviewed": false
+  },
+  "Picks from your recipes to come close to {name}'s goal each day. Nothing is planned until you add it.": {
+    "text": "Elige de tus recetas para acercarse al objetivo de {name} cada día. No se planifica nada hasta que lo agregues.",
+    "reviewed": false
+  },
+  "Add {n} meals to the plan": {
+    "one": "Agregar {n} comida al plan",
+    "other": "Agregar {n} comidas al plan",
+    "reviewed": false
+  },
+  "Already planned: {name}": {
+    "text": "Ya planificado: {name}",
+    "reviewed": false
+  },
+  "Change {day} {meal}": {
+    "text": "Cambiar {day} {meal}",
+    "reviewed": false
+  },
+  "Remove {name} from the suggestions": {
+    "text": "Quitar {name} de las sugerencias",
+    "reviewed": false
+  },
+  "{kcal} kcal per 100 g · P {protein} C {carbs} F {fat}": {
+    "text": "{kcal} kcal por 100 g · P {protein} C {carbs} G {fat}",
+    "reviewed": false
+  },
+  "{kcal} kcal per serving · P {protein} C {carbs} F {fat}": {
+    "text": "{kcal} kcal por porción · P {protein} C {carbs} G {fat}",
+    "reviewed": false
+  },
+  "from {covered} of {foods} foods": {
+    "text": "de {covered} de {foods} alimentos",
+    "reviewed": false
+  },
+  "{n} days": {
+    "one": "{n} día",
+    "other": "{n} días",
+    "reviewed": false
+  },
+  "{n} from only some foods": {
+    "text": "{n} con solo algunos alimentos",
+    "reviewed": false
+  },
+  "{amount} a day": {
+    "text": "{amount} al día",
+    "reviewed": false
+  },
+  "{value} of {goal}": {
+    "text": "{value} de {goal}",
+    "reviewed": false
+  },
+  "from {covered} of {all} meals": {
+    "text": "de {covered} de {all} comidas",
+    "reviewed": false
+  },
+  "Protein {protein} · Carbs {carbs} · Fat {fat}": {
+    "text": "Proteína {protein} · Carbohidratos {carbs} · Grasa {fat}",
+    "reviewed": false
+  },
+  "{from} to {to}": {
+    "text": "{from} a {to}",
+    "reviewed": false
+  },
+  "left": {
+    "text": "izquierda",
+    "reviewed": false
+  },
+  "right": {
+    "text": "derecha",
+    "reviewed": false
+  },
+  "{weight} by {reps}": {
+    "text": "{weight} por {reps}",
+    "reviewed": false
+  },
+  "Both": {
+    "text": "Ambos",
+    "reviewed": false
+  },
+  "no equipment": {
+    "text": "sin equipo",
+    "reviewed": false
+  },
+  "L {left}/{askedLeft} · R {right}/{askedRight}": {
+    "text": "I {left}/{askedLeft} · D {right}/{askedRight}",
+    "reviewed": false
+  },
+  "left {left} of {askedLeft}, right {right} of {askedRight}": {
+    "text": "izquierda {left} de {askedLeft}, derecha {right} de {askedRight}",
+    "reviewed": false
+  },
+  "{n} both": {
+    "text": "{n} ambos",
+    "reviewed": false
+  },
+  "each side": {
+    "text": "por lado",
+    "reviewed": false
+  },
+  "Asked {asked} · logged {logged}": {
+    "text": "Pedido {asked} · registrado {logged}",
+    "reviewed": false
+  },
+  "Asked": {
+    "text": "Pedido",
+    "reviewed": false
+  },
+  "Asked {n} sets · logged {logged}": {
+    "one": "Pedida {n} serie · registradas {logged}",
+    "other": "Pedidas {n} series · registradas {logged}",
+    "reviewed": false
+  },
+  "not logged": {
+    "text": "sin registrar",
+    "reviewed": false
+  },
+  "Food logged that day, not itemized": {
+    "text": "Comida registrada ese día, sin detallar",
+    "reviewed": false
+  },
+  "No food logged that day": {
+    "text": "No se registró comida ese día",
+    "reviewed": false
+  },
+  "{n} foods logged that day": {
+    "one": "{n} alimento registrado ese día",
+    "other": "{n} alimentos registrados ese día",
+    "reviewed": false
+  },
+  "{n} not tied to a meal": {
+    "one": "{n} sin comida asignada",
+    "other": "{n} sin asignar a una comida",
+    "reviewed": false
+  },
+  "Nothing logged at {meal}": {
+    "text": "Nada registrado en {meal}",
+    "reviewed": false
+  },
+  "Logged at {meal}": {
+    "text": "Registrado en: {meal}",
+    "reviewed": false
+  },
+  "Booked {n} days, {range}": {
+    "one": "Reservado {n} día, {range}",
+    "other": "Reservados {n} días, {range}",
+    "reviewed": false
+  },
+  "{n} meals booked": {
+    "one": "{n} comida reservada",
+    "other": "{n} comidas reservadas",
+    "reviewed": false
+  },
+  "no log covering them": {
+    "text": "ningún registro los cubre",
+    "reviewed": false
+  },
+  "logged {n}": {
+    "text": "registrados {n}",
+    "reviewed": false
+  },
+  "{n} training days, {logged} logged": {
+    "one": "{n} día de entrenamiento, {logged} registrados",
+    "other": "{n} días de entrenamiento, {logged} registrados",
+    "reviewed": false
+  },
+  "{n} outside the log they sent": {
+    "text": "{n} fuera del registro que enviaron",
+    "reviewed": false
+  },
+  "{n} other days logged": {
+    "one": "{n} otro día registrado",
+    "other": "{n} otros días registrados",
+    "reviewed": false
+  },
+  "logged": {
+    "text": "registrado",
+    "reviewed": false
+  },
+  "outside the log they sent": {
+    "text": "fuera del registro que enviaron",
+    "reviewed": false
+  },
+  "not booked": {
+    "text": "sin reservar",
+    "reviewed": false
+  },
+  "Move {name}": {
+    "text": "Mover {name}",
+    "reviewed": false
+  },
+  "Moved {name} to {day}, {meal}.": {
+    "text": "Se movió {name} a {day}, {meal}.",
+    "reviewed": false
+  },
+  "drop": {
+    "text": "descendente",
+    "reviewed": false
+  },
+  "rest-pause": {
+    "text": "descanso-pausa",
+    "reviewed": false
+  },
+  "Circuit {letter}": {
+    "text": "Circuito {letter}",
+    "reviewed": false
+  },
+  "Superset {letter}": {
+    "text": "Superserie {letter}",
+    "reviewed": false
+  },
+  "no sets yet": {
+    "text": "todavía sin series",
+    "reviewed": false
+  },
+  "Untitled": {
+    "text": "Sin título",
+    "reviewed": false
+  },
+  "Week of {date}": {
+    "text": "Semana del {date}",
+    "reviewed": false
+  },
+  "from {coach}": {
+    "text": "de {coach}",
+    "reviewed": false
+  },
+  "Nothing is booked this week.": {
+    "text": "No hay nada reservado esta semana.",
+    "reviewed": false
+  },
+  "{name} – week of {date}": {
+    "text": "{name} – semana del {date}",
+    "reviewed": false
+  },
+  "{kcal} kcal per serving": {
+    "text": "{kcal} kcal por porción",
+    "reviewed": false
+  },
+  "Macros for the whole dish": {
+    "text": "Macros del plato completo",
+    "reviewed": false
+  },
+  "No macros": {
+    "text": "Sin macros",
+    "reviewed": false
+  },
+  "{kcal} kcal · P {protein} · C {carbs} · F {fat}": {
+    "text": "{kcal} kcal · P {protein} · C {carbs} · G {fat}",
+    "reviewed": false
+  },
+  "Macros not set": {
+    "text": "Macros sin definir",
+    "reviewed": false
+  },
+  "{kcal} kcal  P {protein}  C {carbs}  F {fat}": {
+    "text": "{kcal} kcal  P {protein}  C {carbs}  G {fat}",
+    "reviewed": false
+  },
+  "{items} at {places}": {
+    "text": "{items} en {places}",
+    "reviewed": false
+  },
+  "{n} places": {
+    "one": "{n} lugar",
+    "other": "{n} lugares",
+    "reviewed": false
+  },
+  "Published {published} · checked {checked}": {
+    "text": "Publicado {published} · revisado {checked}",
+    "reviewed": false
+  },
+  "Published {date}": {
+    "text": "Publicado {date}",
+    "reviewed": false
+  },
+  "Checked {date}": {
+    "text": "Revisado {date}",
+    "reviewed": false
+  },
+  "Added {n} items to the list": {
+    "one": "Se agregó {n} artículo a la lista",
+    "other": "Se agregaron {n} artículos a la lista",
+    "reviewed": false
+  },
+  "L": {
+    "text": "I",
+    "reviewed": false
+  },
+  "R": {
+    "text": "D",
+    "reviewed": false
+  },
+  "Left": {
+    "text": "Izquierda",
+    "reviewed": false
+  },
+  "Right": {
+    "text": "Derecha",
+    "reviewed": false
+  },
+  "L {left} · R {right}": {
+    "text": "I {left} · D {right}",
+    "reviewed": false
+  },
+  "Needs {min} sessions a side · {left} left, {right} right so far": {
+    "text": "Necesita {min} sesiones por lado · {left} izquierda, {right} derecha hasta ahora",
+    "reviewed": false
+  },
+  "Left ahead by {pct}%": {
+    "text": "Izquierda adelante por {pct}%",
+    "reviewed": false
+  },
+  "Right ahead by {pct}%": {
+    "text": "Derecha adelante por {pct}%",
+    "reviewed": false
+  },
+  "Sides level": {
+    "text": "Lados parejos",
+    "reviewed": false
+  },
+  "Mean estimated 1RM of the last {min} sessions each": {
+    "text": "Media del 1RM estimado de las últimas {min} sesiones de cada lado",
+    "reviewed": false
+  },
+  "gap closing": {
+    "text": "la brecha se cierra",
+    "reviewed": false
+  },
+  "gap widening": {
+    "text": "la brecha se abre",
+    "reviewed": false
+  },
+  "gap steady": {
+    "text": "la brecha se mantiene",
+    "reviewed": false
+  },
+  "Roster": {
+    "text": "Clientes",
+    "reviewed": false
+  },
+  "Client": {
+    "text": "Cliente",
+    "reviewed": false
+  },
+  "Train": {
+    "text": "Entrenar",
+    "reviewed": false
+  },
+  "Connect": {
+    "text": "Conectar",
+    "reviewed": false
+  },
+  "Not now": {
+    "text": "Ahora no",
+    "reviewed": false
+  },
+  "No clients yet.": {
+    "text": "Todavía no hay clientes.",
+    "reviewed": false
+  },
+  "When a client taps <b>Send to Coach</b> in LIFT, you get an email with a button. Tap it and they land here.": {
+    "text": "Cuando un cliente toca <b>Enviar al entrenador</b> en LIFT, recibes un correo con un botón. Tócalo y llega aquí.",
+    "reviewed": false
+  },
+  "How to connect a client": {
+    "text": "Cómo conectar a un cliente",
+    "reviewed": false
+  },
+  "Load a sample client": {
+    "text": "Cargar un cliente de ejemplo",
+    "reviewed": false
+  },
+  "Paste a link": {
+    "text": "Pegar un enlace",
+    "reviewed": false
+  },
+  "If tapping the button in the email didn't open the app, paste the link from the bottom of the email here.": {
+    "text": "Si tocar el botón del correo no abrió la app, pega aquí el enlace del final del correo.",
+    "reviewed": false
+  },
+  "Open it": {
+    "text": "Abrirlo",
+    "reviewed": false
+  },
+  "No client open.": {
+    "text": "No hay ningún cliente abierto.",
+    "reviewed": false
+  },
+  "Pick someone from the roster to see their week.": {
+    "text": "Elige a alguien de tus clientes para ver su semana.",
+    "reviewed": false
+  },
+  "Week by week": {
+    "text": "Semana a semana",
+    "reviewed": false
+  },
+  "Training volume": {
+    "text": "Volumen de entrenamiento",
+    "reviewed": false
+  },
+  "Fuel against goal": {
+    "text": "Alimentación frente al objetivo",
+    "reviewed": false
+  },
+  "Tape measurements": {
+    "text": "Medidas con cinta",
+    "reviewed": false
+  },
+  "Lift progression": {
+    "text": "Progreso por levantamiento",
+    "reviewed": false
+  },
+  "Outdoor": {
+    "text": "Al aire libre",
+    "reviewed": false
+  },
+  "Booked": {
+    "text": "Reservado",
+    "reviewed": false
+  },
+  "Remove this client": {
+    "text": "Quitar este cliente",
+    "reviewed": false
+  },
+  "New recipe": {
+    "text": "Nueva receta",
+    "reviewed": false
+  },
+  "From the catalog": {
+    "text": "Del catálogo",
+    "reviewed": false
+  },
+  "Paste a recipe": {
+    "text": "Pegar una receta",
+    "reviewed": false
+  },
+  "Import from a photo": {
+    "text": "Importar desde una foto",
+    "reviewed": false
+  },
+  "Send recipes from your browser": {
+    "text": "Enviar recetas desde tu navegador",
+    "reviewed": false
+  },
+  "Couldn't read that recipe": {
+    "text": "No se pudo leer esa receta",
+    "reviewed": false
+  },
+  "OK": {
+    "text": "OK",
+    "reviewed": false
+  },
+  "Search the catalog": {
+    "text": "Buscar en el catálogo",
+    "reviewed": false
+  },
+  "Ships with Coach and is kept on this device once opened. Nothing is added to your library until you tap Add.": {
+    "text": "Viene con Coach y se guarda en este dispositivo una vez abierto. No se agrega nada a tu biblioteca hasta que tocas Agregar.",
+    "reviewed": false
+  },
+  "Done": {
+    "text": "Listo",
+    "reviewed": false
+  },
+  "Back": {
+    "text": "Atrás",
+    "reviewed": false
+  },
+  "For a recipe written out as text — a video caption, an email, a card off the fridge. Nothing is sent anywhere; this reads what you paste and fills the recipe form, which you then check.": {
+    "text": "Para una receta escrita como texto: el texto de un video, un correo, una tarjeta del refrigerador. No se envía nada a ningún lado; esto lee lo que pegas y llena el formulario de la receta, que luego revisas.",
+    "reviewed": false
+  },
+  "A recipe website's address will not work here. Use Send recipes from your browser for a website instead.": {
+    "text": "La dirección de un sitio de recetas no funciona aquí. Para un sitio web, usa Enviar recetas desde tu navegador.",
+    "reviewed": false
+  },
+  "Read it": {
+    "text": "Leerla",
+    "reviewed": false
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "reviewed": false
+  },
+  "Save this as a bookmark once. On any recipe page, tap the bookmark and the recipe opens here for you to check. Coach never visits the page.": {
+    "text": "Guarda esto como marcador una vez. En cualquier página de receta, toca el marcador y la receta se abre aquí para que la revises. Coach nunca visita la página.",
+    "reviewed": false
+  },
+  "On a computer, drag it to your bookmarks bar.": {
+    "text": "En una computadora, arrástralo a tu barra de marcadores.",
+    "reviewed": false
+  },
+  "The bookmark's address": {
+    "text": "La dirección del marcador",
+    "reviewed": false
+  },
+  "<strong>On a phone</strong>": {
+    "text": "<strong>En un teléfono</strong>",
+    "reviewed": false
+  },
+  "On a phone": {
+    "text": "En un teléfono",
+    "reviewed": false
+  },
+  "Tap Copy.": {
+    "text": "Toca Copiar.",
+    "reviewed": false
+  },
+  "Bookmark any page.": {
+    "text": "Guarda cualquier página como marcador.",
+    "reviewed": false
+  },
+  "Edit the bookmark. Name it Send to Coach, and paste over its address.": {
+    "text": "Edita el marcador. Llámalo Send to Coach y pega sobre su dirección.",
+    "reviewed": false
+  },
+  "On a recipe page, type Send to Coach in the address bar and tap the bookmark.": {
+    "text": "En una página de receta, escribe Send to Coach en la barra de direcciones y toca el marcador.",
+    "reviewed": false
+  },
+  "Coach on iPhone can share a recipe from Safari instead.": {
+    "text": "Coach en iPhone puede compartir una receta desde Safari.",
+    "reviewed": false
+  },
+  "Search your recipes": {
+    "text": "Buscar en tus recetas",
+    "reviewed": false
+  },
+  "Add all to the list": {
+    "text": "Agregar todo a la lista",
+    "reviewed": false
+  },
+  "Name": {
+    "text": "Nombre",
+    "reviewed": false
+  },
+  "Tags": {
+    "text": "Etiquetas",
+    "reviewed": false
+  },
+  "Add tag": {
+    "text": "Agregar etiqueta",
+    "reviewed": false
+  },
+  "Total weight (g)": {
+    "text": "Peso total (g)",
+    "reviewed": false
+  },
+  "The whole finished dish. Optional — with it, a serving has a weight your client can put on a scale, which a count never gives them.": {
+    "text": "Todo el plato terminado. Opcional: con él, una porción tiene un peso que tu cliente puede poner en una báscula, algo que un conteo nunca le da.",
+    "reviewed": false
+  },
+  "Look an ingredient up": {
+    "text": "Buscar un ingrediente",
+    "reviewed": false
+  },
+  "Ingredients come from USDA FoodData Central, bundled and searched offline. Packaged looks up brands and barcodes on Open Food Facts, the same database LIFT uses. Adding one writes the line and totals the macros for you.": {
+    "text": "Los ingredientes vienen de USDA FoodData Central, incluidos y buscados sin conexión. Envasados busca marcas y códigos de barras en Open Food Facts, la misma base de datos que usa LIFT. Agregar uno escribe la línea y suma los macros por ti.",
+    "reviewed": false
+  },
+  "Search": {
+    "text": "Buscar",
+    "reviewed": false
+  },
+  "Ingredients, one per line": {
+    "text": "Ingredientes, uno por línea",
+    "reviewed": false
+  },
+  "Method, one step per line": {
+    "text": "Preparación, un paso por línea",
+    "reviewed": false
+  },
+  "Macros per serving": {
+    "text": "Macros por porción",
+    "reviewed": false
+  },
+  "Leave blank if you don't know them. Blank stays unknown — it will not log as zero on your client's phone. Looking ingredients up above fills these in; typing over them wins.": {
+    "text": "Déjalos en blanco si no los sabes. En blanco queda como desconocido: no se registrará como cero en el teléfono de tu cliente. Buscar ingredientes arriba los llena; lo que escribas encima tiene prioridad.",
+    "reviewed": false
+  },
+  "Protein g": {
+    "text": "Proteína g",
+    "reviewed": false
+  },
+  "Carbs g": {
+    "text": "Carbohidratos g",
+    "reviewed": false
+  },
+  "Fat g": {
+    "text": "Grasa g",
+    "reviewed": false
+  },
+  "Fiber g": {
+    "text": "Fibra g",
+    "reviewed": false
+  },
+  "Saturated fat, sugar and sodium per serving": {
+    "text": "Grasa saturada, azúcar y sodio por porción",
+    "reviewed": false
+  },
+  "Optional, and tracked rather than targeted. Blank stays unknown. A looked-up figure fills in only when every ingredient you looked up recorded it.": {
+    "text": "Opcional, y se registra sin fijar un objetivo. En blanco queda como desconocido. Una cifra buscada solo se llena cuando todos los ingredientes que buscaste la tenían.",
+    "reviewed": false
+  },
+  "Sat fat g": {
+    "text": "Grasa sat. g",
+    "reviewed": false
+  },
+  "Sugar g": {
+    "text": "Azúcar g",
+    "reviewed": false
+  },
+  "Sodium mg": {
+    "text": "Sodio mg",
+    "reviewed": false
+  },
+  "Save": {
+    "text": "Guardar",
+    "reviewed": false
+  },
+  "Delete recipe": {
+    "text": "Eliminar receta",
+    "reviewed": false
+  },
+  "Planning for": {
+    "text": "Planeando para",
+    "reviewed": false
+  },
+  "Fill this week": {
+    "text": "Llenar esta semana",
+    "reviewed": false
+  },
+  "Meals to fill": {
+    "text": "Comidas por llenar",
+    "reviewed": false
+  },
+  "Suggest": {
+    "text": "Sugerir",
+    "reviewed": false
+  },
+  "Email it": {
+    "text": "Enviarlo por correo",
+    "reviewed": false
+  },
+  "Pick a recipe to place it.": {
+    "text": "Elige una receta para colocarla.",
+    "reviewed": false
+  },
+  "Day": {
+    "text": "Día",
+    "reviewed": false
+  },
+  "Meal": {
+    "text": "Comida",
+    "reviewed": false
+  },
+  "Shopping for": {
+    "text": "Compras para",
+    "reviewed": false
+  },
+  "Add an item": {
+    "text": "Agregar un artículo",
+    "reviewed": false
+  },
+  "Group by aisle": {
+    "text": "Agrupar por pasillo",
+    "reviewed": false
+  },
+  "Clear ticks": {
+    "text": "Quitar marcas",
+    "reviewed": false
+  },
+  "Ticked items you added are removed.": {
+    "text": "Se quitan los artículos marcados que agregaste.",
+    "reviewed": false
+  },
+  "Picking for": {
+    "text": "Eligiendo para",
+    "reviewed": false
+  },
+  "Style": {
+    "text": "Estilo",
+    "reviewed": false
+  },
+  "Pieces": {
+    "text": "Piezas",
+    "reviewed": false
+  },
+  "Diameter": {
+    "text": "Diámetro",
+    "reviewed": false
+  },
+  "A size sets a suggested piece weight. You can change it.": {
+    "text": "Un tamaño fija un peso sugerido por pieza. Puedes cambiarlo.",
+    "reviewed": false
+  },
+  "Piece weight (g)": {
+    "text": "Peso por pieza (g)",
+    "reviewed": false
+  },
+  "Yeast": {
+    "text": "Levadura",
+    "reviewed": false
+  },
+  "Fermentation": {
+    "text": "Fermentación",
+    "reviewed": false
+  },
+  "Edit percentages": {
+    "text": "Editar porcentajes",
+    "reviewed": false
+  },
+  "Each is a share of the flour's weight, which is 100%. A blank field counts as 0.": {
+    "text": "Cada uno es una parte del peso de la harina, que es el 100%. Un campo en blanco cuenta como 0.",
+    "reviewed": false
+  },
+  "Water %": {
+    "text": "Agua %",
+    "reviewed": false
+  },
+  "Salt %": {
+    "text": "Sal %",
+    "reviewed": false
+  },
+  "Olive oil %": {
+    "text": "Aceite de oliva %",
+    "reviewed": false
+  },
+  "Sugar %": {
+    "text": "Azúcar %",
+    "reviewed": false
+  },
+  "Yeast %": {
+    "text": "Levadura %",
+    "reviewed": false
+  },
+  "Use the style's percentages": {
+    "text": "Usar los porcentajes del estilo",
+    "reviewed": false
+  },
+  "Ingredient": {
+    "text": "Ingrediente",
+    "reviewed": false
+  },
+  "Baker's %": {
+    "text": "% de panadero",
+    "reviewed": false
+  },
+  "Save as recipe": {
+    "text": "Guardar como receta",
+    "reviewed": false
+  },
+  "Send to": {
+    "text": "Enviar a",
+    "reviewed": false
+  },
+  "Whose list": {
+    "text": "Lista de quién",
+    "reviewed": false
+  },
+  "New workout": {
+    "text": "Nuevo entrenamiento",
+    "reviewed": false
+  },
+  "Add an exercise": {
+    "text": "Agregar un ejercicio",
+    "reviewed": false
+  },
+  "Delete workout": {
+    "text": "Eliminar entrenamiento",
+    "reviewed": false
+  },
+  "Print or save as PDF": {
+    "text": "Imprimir o guardar como PDF",
+    "reviewed": false
+  },
+  "Appearance": {
+    "text": "Apariencia",
+    "reviewed": false
+  },
+  "System follows your device's light or dark setting.": {
+    "text": "Sistema sigue el ajuste claro u oscuro de tu dispositivo.",
+    "reviewed": false
+  },
+  "Language": {
+    "text": "Idioma",
+    "reviewed": false
+  },
+  "System follows your browser's language. Spanish is a first translation, still being checked.": {
+    "text": "Sistema sigue el idioma de tu navegador. El español es una primera traducción que todavía se está revisando.",
+    "reviewed": false
+  },
+  "Training": {
+    "text": "Entrenamiento",
+    "reviewed": false
+  },
+  "Show effort as RIR": {
+    "text": "Mostrar el esfuerzo como RIR",
+    "reviewed": false
+  },
+  "RIR is reps in reserve: how many more they could have done. Coach shows it as 10 − RPE and still saves and sends RPE, so you and your clients read the same log.": {
+    "text": "RIR son las repeticiones en reserva: cuántas más podrían haber hecho. Coach lo muestra como 10 − RPE y sigue guardando y enviando RPE, así que tú y tus clientes leen el mismo registro.",
+    "reviewed": false
+  },
+  "Your details": {
+    "text": "Tus datos",
+    "reviewed": false
+  },
+  "Only used to write the invite below. Stays on this device.": {
+    "text": "Solo se usan para escribir la invitación de abajo. Se quedan en este dispositivo.",
+    "reviewed": false
+  },
+  "Your name": {
+    "text": "Tu nombre",
+    "reviewed": false
+  },
+  "The address clients send logs to": {
+    "text": "La dirección a la que los clientes envían sus registros",
+    "reviewed": false
+  },
+  "Invite a client": {
+    "text": "Invitar a un cliente",
+    "reviewed": false
+  },
+  "Send this to a client once. After that it's one tap on their end, every time.": {
+    "text": "Envía esto a un cliente una vez. Después, es un toque de su lado, cada vez.",
+    "reviewed": false
+  },
+  "How it works": {
+    "text": "Cómo funciona",
+    "reviewed": false
+  },
+  "Your client taps <b>Send to Coach</b> in LIFT.": {
+    "text": "Tu cliente toca <b>Enviar al entrenador</b> en LIFT.",
+    "reviewed": false
+  },
+  "Their mail app opens already filled in — they just hit Send.": {
+    "text": "Su app de correo se abre ya llena: solo toca Enviar.",
+    "reviewed": false
+  },
+  "You get <b>“LIFT log from …”</b> with a button and a 7-day summary.": {
+    "text": "Recibes <b>“LIFT log from …”</b> con un botón y un resumen de 7 días.",
+    "reviewed": false
+  },
+  "Tap the button. Their log opens here.": {
+    "text": "Toca el botón. Su registro se abre aquí.",
+    "reviewed": false
+  },
+  "The log travels inside the link itself, in the part after the <code>#</code> that browsers never send to a server. Nothing is stored online and there is no account — their numbers go from their phone, through your inbox, to this device.": {
+    "text": "El registro viaja dentro del propio enlace, en la parte después del <code>#</code> que los navegadores nunca envían a un servidor. No se guarda nada en línea y no hay cuenta: sus números van de su teléfono, por tu bandeja de entrada, a este dispositivo.",
+    "reviewed": false
+  },
+  "Maps": {
+    "text": "Mapas",
+    "reviewed": false
+  },
+  "Map licenses": {
+    "text": "Licencias del mapa",
+    "reviewed": false
+  },
+  "Street data is © <b>OpenStreetMap</b> contributors, available under the <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\" rel=\"noopener\">Open Database License</a>, and is served by <b>OpenFreeMap</b>.": {
+    "text": "Los datos de calles son © colaboradores de <b>OpenStreetMap</b>, disponibles bajo la <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\" rel=\"noopener\">Open Database License</a>, y los sirve <b>OpenFreeMap</b>.",
+    "reviewed": false
+  },
+  "The map is drawn by <b>MapLibre</b> GL JS, © 2023 MapLibre contributors, BSD 3-Clause (<a href=\"map/LICENSE-maplibre.txt\" target=\"_blank\">license text</a>).": {
+    "text": "El mapa lo dibuja <b>MapLibre</b> GL JS, © 2023 colaboradores de MapLibre, BSD 3-Clause (<a href=\"map/LICENSE-maplibre.txt\" target=\"_blank\">texto de la licencia</a>).",
+    "reviewed": false
+  },
+  "license text": {
+    "text": "texto de la licencia",
+    "reviewed": false
+  },
+  "Street names are set in <b>Noto Sans</b>, © 2022 The Noto Project Authors, SIL Open Font License 1.1 (<a href=\"map/fonts/OFL.txt\" target=\"_blank\">license text</a>).": {
+    "text": "Los nombres de calles usan <b>Noto Sans</b>, © 2022 The Noto Project Authors, SIL Open Font License 1.1 (<a href=\"map/fonts/OFL.txt\" target=\"_blank\">texto de la licencia</a>).",
+    "reviewed": false
+  },
+  "This device": {
+    "text": "Este dispositivo",
+    "reviewed": false
+  },
+  "Save a backup file": {
+    "text": "Guardar un archivo de copia de seguridad",
+    "reviewed": false
+  },
+  "Restore from a backup file": {
+    "text": "Restaurar desde un archivo de copia de seguridad",
+    "reviewed": false
+  },
+  "This recipe has no steps yet.": {
+    "text": "Esta receta todavía no tiene pasos.",
+    "reviewed": false
+  },
+  "Next": {
+    "text": "Siguiente",
+    "reviewed": false
+  },
+  "Search 600+ recipes": {
+    "text": "Buscar entre más de 600 recetas",
+    "reviewed": false
+  },
+  "Search by name or ingredient": {
+    "text": "Buscar por nombre o ingrediente",
+    "reviewed": false
+  },
+  "Beef chili": {
+    "text": "Chili con carne",
+    "reviewed": false
+  },
+  "Lower A": {
+    "text": "Tren inferior A",
+    "reviewed": false
+  },
+  "Squat, bench, hamstrings…": {
+    "text": "Sentadilla, press de banca, isquiotibiales…",
+    "reviewed": false
+  },
+  "Fewer servings": {
+    "text": "Menos porciones",
+    "reviewed": false
+  },
+  "More servings": {
+    "text": "Más porciones",
+    "reviewed": false
+  },
+  "Download streets": {
+    "text": "Descargar calles",
+    "reviewed": false
+  },
+  "Downloading streets": {
+    "text": "Descargando calles",
+    "reviewed": false
+  },
+  "Couldn't finish. Try again to pick up where it stopped.": {
+    "text": "No se pudo terminar. Vuelve a intentarlo para seguir donde se detuvo.",
+    "reviewed": false
+  },
+  "OpenStreetMap data from OpenFreeMap": {
+    "text": "Datos de OpenStreetMap de OpenFreeMap",
+    "reviewed": false
+  },
+  "OpenFreeMap learns which area you asked for, once.": {
+    "text": "OpenFreeMap se entera de qué área pediste, una sola vez.",
+    "reviewed": false
+  },
+  "Download": {
+    "text": "Descargar",
+    "reviewed": false
+  },
+  "Download streets for this route": {
+    "text": "Descargar las calles de esta ruta",
+    "reviewed": false
+  },
+  "Streets are drawn from areas you download. Nothing is sent while you look at a map.": {
+    "text": "Las calles se dibujan a partir de las áreas que descargas. No se envía nada mientras miras un mapa.",
+    "reviewed": false
+  },
+  "You can download it again later.": {
+    "text": "Puedes volver a descargarla más tarde.",
+    "reviewed": false
+  },
+  "Update": {
+    "text": "Actualizar",
+    "reviewed": false
+  },
+  "Delete": {
+    "text": "Eliminar",
+    "reviewed": false
+  },
+  "Not finished": {
+    "text": "Sin terminar",
+    "reviewed": false
+  },
+  "No streets downloaded.": {
+    "text": "No hay calles descargadas.",
+    "reviewed": false
+  },
+  "Run": {
+    "text": "Carrera",
+    "reviewed": false
+  },
+  "Walk": {
+    "text": "Caminata",
+    "reviewed": false
+  },
+  "Hike": {
+    "text": "Senderismo",
+    "reviewed": false
+  },
+  "Breakfast": {
+    "text": "Desayuno",
+    "reviewed": false
+  },
+  "Lunch": {
+    "text": "Almuerzo",
+    "reviewed": false
+  },
+  "Dinner": {
+    "text": "Cena",
+    "reviewed": false
+  },
+  "Snack": {
+    "text": "Refrigerio",
+    "reviewed": false
+  },
+  "Neapolitan": {
+    "text": "Napolitana",
+    "reviewed": false
+  },
+  "New York": {
+    "text": "Nueva York",
+    "reviewed": false
+  },
+  "Thin and crispy": {
+    "text": "Delgada y crujiente",
+    "reviewed": false
+  },
+  "Pan / Sicilian": {
+    "text": "En bandeja / siciliana",
+    "reviewed": false
+  },
+  "Sandwich loaf": {
+    "text": "Pan de molde",
+    "reviewed": false
+  },
+  "Instant dry yeast": {
+    "text": "Levadura seca instantánea",
+    "reviewed": false
+  },
+  "Active dry yeast": {
+    "text": "Levadura seca activa",
+    "reviewed": false
+  },
+  "Fresh yeast": {
+    "text": "Levadura fresca",
+    "reviewed": false
+  },
+  "Same day": {
+    "text": "El mismo día",
+    "reviewed": false
+  },
+  "Overnight": {
+    "text": "De un día para otro",
+    "reviewed": false
+  },
+  "Two to three days": {
+    "text": "De dos a tres días",
+    "reviewed": false
+  },
+  "Fermentation: same day, about 8 hours": {
+    "text": "Fermentación: el mismo día, unas 8 horas",
+    "reviewed": false
+  },
+  "Fermentation: overnight in the fridge, about 24 hours": {
+    "text": "Fermentación: de un día para otro en el refrigerador, unas 24 horas",
+    "reviewed": false
+  },
+  "Fermentation: in the fridge for two to three days": {
+    "text": "Fermentación: en el refrigerador de dos a tres días",
+    "reviewed": false
+  },
+  "Cover and leave at room temperature for about 8 hours.": {
+    "text": "Cubre y deja a temperatura ambiente unas 8 horas.",
+    "reviewed": false
+  },
+  "Cover and refrigerate for about 24 hours, then let it come to room temperature.": {
+    "text": "Cubre y refrigera unas 24 horas; luego deja que llegue a temperatura ambiente.",
+    "reviewed": false
+  },
+  "Cover and refrigerate for two to three days, then let it come to room temperature.": {
+    "text": "Cubre y refrigera de dos a tres días; luego deja que llegue a temperatura ambiente.",
+    "reviewed": false
+  },
+  "Mix the flour and water until no dry flour is left, then rest for 20 minutes.": {
+    "text": "Mezcla la harina y el agua hasta que no quede harina seca; luego deja reposar 20 minutos.",
+    "reviewed": false
+  },
+  "Add the rest of the ingredients and knead until smooth.": {
+    "text": "Agrega el resto de los ingredientes y amasa hasta que quede lisa.",
+    "reviewed": false
+  },
+  "Divide into {n} pieces and shape each one.": {
+    "text": "Divide en {n} piezas y forma cada una.",
+    "reviewed": false
+  },
+  "Shape the dough.": {
+    "text": "Forma la masa.",
+    "reviewed": false
+  },
+  "Shape and bake.": {
+    "text": "Forma y hornea.",
+    "reviewed": false
+  },
+  "Produce": {
+    "text": "Frutas y verduras",
+    "reviewed": false
+  },
+  "Meat & seafood": {
+    "text": "Carnes y mariscos",
+    "reviewed": false
+  },
+  "Dairy & eggs": {
+    "text": "Lácteos y huevos",
+    "reviewed": false
+  },
+  "Bakery": {
+    "text": "Panadería",
+    "reviewed": false
+  },
+  "Frozen": {
+    "text": "Congelados",
+    "reviewed": false
+  },
+  "Canned & jarred": {
+    "text": "Enlatados y en frasco",
+    "reviewed": false
+  },
+  "Pantry": {
+    "text": "Despensa",
+    "reviewed": false
+  },
+  "Spices": {
+    "text": "Especias",
+    "reviewed": false
+  },
+  "Drinks": {
+    "text": "Bebidas",
+    "reviewed": false
+  },
+  "Other": {
+    "text": "Otro",
+    "reviewed": false
+  },
+  "No ingredients": {
+    "text": "Sin ingredientes",
+    "reviewed": false
+  },
+  "Both sides": {
+    "text": "Ambos lados",
+    "reviewed": false
+  },
+  "Straight": {
+    "text": "Normal",
+    "reviewed": false
+  },
+  "Straight set": {
+    "text": "Serie normal",
+    "reviewed": false
+  },
+  "Drop": {
+    "text": "Descendente",
+    "reviewed": false
+  },
+  "Drop set: no rest before it": {
+    "text": "Serie descendente: sin descanso antes",
+    "reviewed": false
+  },
+  "Rest-pause": {
+    "text": "Descanso-pausa",
+    "reviewed": false
+  },
+  "Rest-pause: a short pause before it": {
+    "text": "Descanso-pausa: una pausa corta antes",
+    "reviewed": false
+  },
+  "Set": {
+    "text": "Serie",
+    "reviewed": false
+  },
+  "Reps": {
+    "text": "Reps",
+    "reviewed": false
+  },
+  "Type": {
+    "text": "Tipo",
+    "reviewed": false
+  },
+  "weight (lb)": {
+    "text": "peso (lb)",
+    "reviewed": false
+  },
+  "reps": {
+    "text": "reps",
+    "reviewed": false
+  },
+  "Barbell": {
+    "text": "Barra",
+    "reviewed": false
+  },
+  "Dumbbell": {
+    "text": "Mancuerna",
+    "reviewed": false
+  },
+  "Machine": {
+    "text": "Máquina",
+    "reviewed": false
+  },
+  "Cable": {
+    "text": "Polea",
+    "reviewed": false
+  },
+  "Body Only": {
+    "text": "Solo peso corporal",
+    "reviewed": false
+  },
+  "Kettlebells": {
+    "text": "Pesas rusas",
+    "reviewed": false
+  },
+  "Reading the photo…": {
+    "text": "Leyendo la foto…",
+    "reviewed": false
+  },
+  "Couldn't read any text in that photo. Try a clearer or closer one.": {
+    "text": "No se pudo leer texto en esa foto. Prueba con una más clara o más cercana.",
+    "reviewed": false
+  },
+  "Check the numbers. A photo can misread them.": {
+    "text": "Revisa los números. Una foto puede leerlos mal.",
+    "reviewed": false
+  },
+  "Split on the headings in the text — check it read them right.": {
+    "text": "Se dividió según los encabezados del texto: revisa que los haya leído bien.",
+    "reviewed": false
+  },
+  "The text labeled one section and this worked out the rest, so check the division.": {
+    "text": "El texto marcaba una sección y el resto se dedujo, así que revisa la división.",
+    "reviewed": false
+  },
+  "The text had no headings, so everything landed in Ingredients — cut any method steps out and paste them into Method.": {
+    "text": "El texto no tenía encabezados, así que todo quedó en Ingredientes: corta los pasos de preparación y pégalos en Preparación.",
+    "reviewed": false
+  },
+  "Only empty meals are filled. A recipe is used at most once a day and twice a week.": {
+    "text": "Solo se llenan las comidas vacías. Una receta se usa como máximo una vez al día y dos veces por semana.",
+    "reviewed": false
+  },
+  "A recipe tagged breakfast, lunch, dinner or snack is used only for that meal.": {
+    "text": "Una receta con la etiqueta breakfast, lunch, dinner o snack se usa solo para esa comida.",
+    "reviewed": false
+  },
+  "Saturated fat": {
+    "text": "Grasa saturada",
+    "reviewed": false
+  },
+  "Sat fat": {
+    "text": "Grasa sat.",
+    "reviewed": false
+  },
+  "Sodium": {
+    "text": "Sodio",
+    "reviewed": false
+  },
+  "This is what you shared. Whether it arrived, and whether they opened it, only they know.": {
+    "text": "Esto es lo que compartiste. Si llegó, y si lo abrieron, solo ellos lo saben.",
+    "reviewed": false
+  },
+  "A meal row says what the log holds at that meal. Whether it was this dish, only they know.": {
+    "text": "Una fila de comida dice lo que el registro tiene en esa comida. Si fue este plato, solo ellos lo saben.",
+    "reviewed": false
+  },
+  "Removed workout": {
+    "text": "Entrenamiento eliminado",
+    "reviewed": false
+  },
+  " · estimated": {
+    "text": " · estimado",
+    "reviewed": false
+  },
+  "Estimated from an import — check these before sending.": {
+    "text": "Estimados a partir de una importación: revísalos antes de enviar.",
+    "reviewed": false
+  },
+  "Neck": {
+    "text": "Cuello",
+    "reviewed": false
+  },
+  "Shoulders": {
+    "text": "Hombros",
+    "reviewed": false
+  },
+  "Chest": {
+    "text": "Pecho",
+    "reviewed": false
+  },
+  "Waist": {
+    "text": "Cintura",
+    "reviewed": false
+  },
+  "Hips": {
+    "text": "Cadera",
+    "reviewed": false
+  },
+  "Left arm": {
+    "text": "Brazo izquierdo",
+    "reviewed": false
+  },
+  "Right arm": {
+    "text": "Brazo derecho",
+    "reviewed": false
+  },
+  "Left forearm": {
+    "text": "Antebrazo izquierdo",
+    "reviewed": false
+  },
+  "Right forearm": {
+    "text": "Antebrazo derecho",
+    "reviewed": false
+  },
+  "Left thigh": {
+    "text": "Muslo izquierdo",
+    "reviewed": false
+  },
+  "Right thigh": {
+    "text": "Muslo derecho",
+    "reviewed": false
+  },
+  "Left calf": {
+    "text": "Pantorrilla izquierda",
+    "reviewed": false
+  },
+  "Right calf": {
+    "text": "Pantorrilla derecha",
+    "reviewed": false
+  }
+}

@@ -36,7 +36,19 @@
 (function (global) {
   'use strict';
 
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   const mine = (rows, clientId) =>
     (Array.isArray(rows) ? rows : []).filter((row) => row && row.clientId === clientId);
 
@@ -57,18 +69,25 @@
   /** The confirmation's body: what goes, in words, before anything does.
    *  Android says "routines"; this app calls the same thing a workout. */
   function confirmationText(imp) {
-    const planned = [];
-    if (imp.plannedMeals) planned.push(plural(imp.plannedMeals, 'planned meal', 'planned meals'));
-    if (imp.bookedSessions) planned.push(plural(imp.bookedSessions, 'booked session', 'booked sessions'));
-    const also = planned.length ? `, and the ${planned.join(' and ')} you made for them` : '';
-    return `Their ${plural(imp.loggedDays, 'logged day', 'logged days')} will be removed `
-      + `from this device${also}. Your recipes and workouts stay. A backup file you saved `
-      + `earlier still has them. This can't be undone.`;
+    const meals = imp.plannedMeals
+      ? tn(imp.plannedMeals, '{n} planned meal', '{n} planned meals') : null;
+    const sessions = imp.bookedSessions
+      ? tn(imp.bookedSessions, '{n} booked session', '{n} booked sessions') : null;
+    let also = '';
+    if (meals && sessions) also = t(', and the {meals} and {sessions} you made for them', { meals, sessions });
+    else if (meals || sessions) also = t(', and the {things} you made for them', { things: meals || sessions });
+    return tn(imp.loggedDays,
+      'Their {n} logged day will be removed from this device{also}. Your recipes and '
+        + 'workouts stay. A backup file you saved earlier still has them. This can\'t be undone.',
+      'Their {n} logged days will be removed from this device{also}. Your recipes and '
+        + 'workouts stay. A backup file you saved earlier still has them. This can\'t be undone.',
+      { also });
   }
 
   /** The whole dialog for a browser `confirm`, which has no title of its own:
    *  Android's title line, then its body. One dialog, naming the client. */
-  const confirmationPrompt = (imp) => `Remove ${imp.clientName}?\n\n${confirmationText(imp)}`;
+  const confirmationPrompt = (imp) =>
+    `${t('Remove {name}?', { name: imp.clientName })}\n\n${confirmationText(imp)}`;
 
   /** The stores as they should be after the removal, as new values for the
    *  caller to save. A meal or session belonging to nobody (`clientId` null)
