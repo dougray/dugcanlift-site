@@ -2095,6 +2095,10 @@
     "text": "Pasos",
     "reviewed": false
   },
+  "steps": {
+    "text": "pasos",
+    "reviewed": false
+  },
   "Per serving: {kcal} kcal, {protein} g protein, {carbs} g carbs, {fat} g fat": {
     "text": "Por porción: {kcal} kcal, {protein} g de proteína, {carbs} g de carbohidratos, {fat} g de grasa",
     "reviewed": false
