@@ -29,3 +29,18 @@ does not cover them.
   coach/map/fonts/
     Noto Sans Regular glyphs. SIL Open Font License 1.1; the text is
     coach/map/fonts/OFL.txt.
+
+LIFT Coach's import from a photo (coach/ocr/) reads pictures on the device
+with a vendored reader, fetched from this site only when a picture is picked.
+Each part carries its own license; the Apache License of this project does not
+cover them.
+
+  coach/ocr/tesseract.min.js, worker.min.js, tesseract-core-*.wasm.js
+    Tesseract.js 7.0.0 and tesseract.js-core 7.0.0. Apache License 2.0; the
+    text is coach/ocr/LICENSE-tesseract.txt, and the bundled third-party
+    notices are coach/ocr/tesseract.min.js.LICENSE.txt and
+    coach/ocr/worker.min.js.LICENSE.txt.
+
+  coach/ocr/eng.traineddata.gz
+    English data, tessdata_fast 4.1.0. Apache License 2.0; the text is
+    coach/ocr/LICENSE-tessdata.txt.
