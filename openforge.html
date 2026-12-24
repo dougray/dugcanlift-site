@@ -1,0 +1,209 @@
+---
+layout: openforge
+title: OpenForge
+permalink: /openforge/
+description: >-
+  Free 3D printing for beginners. Say what you need, snap a photo, scan it or bring a file.
+  OpenForge does the setup and sends it to your printer.
+image: /assets/images/openforge/card.png
+---
+<style>
+.openforge-page { background: #07090c; color: #efe7de; }
+.openforge-page .theme-toggle { display: none; }
+.of { --ember: #ff8a1f; --hot: #ff6a13; --gold: #ffb52e; --soft: #cfc3b8; --line: #3a2c20; --panel: #11141a;
+  font-family: -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+.of *, .of *::before { box-sizing: border-box; }
+.of h1, .of h2, .of h3 { font-family: inherit; color: #fff; text-transform: none; font-weight: 800; letter-spacing: -.025em; line-height: 1.08; margin: 0; text-wrap: balance; }
+.of h2 { font-size: clamp(1.9rem, 4.6vw, 3rem); }
+.of h3 { font-size: 1.3rem; letter-spacing: -.012em; }
+.of p, .of li { color: var(--soft); font-size: 1.08rem; line-height: 1.55; }
+.of p { margin: 0; }
+.of a { color: var(--gold); }
+.of-in { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+.of-hero { position: relative; text-align: center; padding: 26px 0 74px;
+  background: radial-gradient(620px 420px at 50% 190px, rgba(255,130,30,.30), transparent 70%), radial-gradient(1000px 760px at 50% 82%, rgba(255,96,10,.50), rgba(255,96,10,.12) 52%, transparent 74%), linear-gradient(#0b0d12, #0a0705); }
+.of-hero::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 240px; background: linear-gradient(transparent, #07090c); }
+.of-hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.of-hero .of-in { position: relative; }
+.of-logo { width: min(500px, 84vw); filter: drop-shadow(0 0 34px rgba(255,122,20,.45)); }
+.of-hero h1 { font-size: clamp(2.3rem, 6.6vw, 4.2rem); margin: 14px 0 16px; }
+.of-lede { font-size: clamp(1.1rem, 2.4vw, 1.4rem) !important; max-width: 34em; margin: 0 auto !important; text-wrap: balance; }
+.of .of-cta { display: inline-block; margin-top: 28px; padding: 15px 38px; border-radius: 40px; font-size: 1.25rem; font-weight: 800; color: #1c0c00; text-decoration: none;
+  background: linear-gradient(90deg, #ffb52e, #ff6a13); box-shadow: 0 0 46px rgba(255,120,20,.5); }
+.of .of-cta:hover { box-shadow: 0 0 64px rgba(255,120,20,.8); }
+.of a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+.of-phones { display: flex; justify-content: center; align-items: flex-start; height: clamp(400px, 56vw, 680px); margin: 0 -22px; padding: 56px 0 0;
+  -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); }
+.of-phones img { display: block; flex: none; width: clamp(170px, 27vw, 292px); height: auto; border-radius: clamp(26px, 4vw, 42px); border: 9px solid #000; box-shadow: 0 0 0 2px #5b4a3c, 0 34px 70px rgba(0,0,0,.75); }
+.of-phones .l { transform: rotate(-5deg); margin: 66px -10px 0 0; }
+.of-phones .r { transform: rotate(5deg); margin: 66px 0 0 -10px; }
+.of-phones .m { position: relative; z-index: 1; width: clamp(200px, 32vw, 346px); box-shadow: 0 0 0 2px #ff9a3c, 0 0 90px rgba(255,120,20,.55), 0 40px 90px rgba(0,0,0,.8); }
+
+.of-pills { list-style: none; margin: 0 auto; padding: 10px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 11px; }
+.of-pills li { margin: 0; padding: 8px 19px; border: 2px solid var(--c); border-radius: 30px; color: var(--t); font-weight: 700; font-size: 1.05rem; line-height: 1.35; background: #0e0c0a; }
+
+.of-sec { padding: clamp(64px, 9vw, 108px) 0 0; }
+.of-sec > .of-in > p:first-of-type { max-width: 38em; margin-top: 14px; }
+
+.of-steps { list-style: none; margin: 40px 0 0; padding: 0; }
+.of-steps > li { margin: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 22px; padding-bottom: 42px; position: relative; }
+.of-steps > li:not(:last-child)::before { content: ""; position: absolute; left: 31px; top: 64px; bottom: 0; width: 3px; background: linear-gradient(var(--hot), #3a2010); }
+.of-n { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 1.7rem; font-weight: 800; color: #1c0c00; background: linear-gradient(135deg, #ffb52e, #ff6a13); box-shadow: 0 0 30px rgba(255,120,20,.45); }
+.of-steps h3 { font-size: 1.7rem; padding-top: 14px; }
+.of-steps p { margin-top: 8px; max-width: 40em; }
+.of-ways { margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px 30px; }
+.of-ways dt { color: #fff; font-weight: 700; font-size: 1.1rem; }
+.of-ways dd { margin: 3px 0 0; color: var(--soft); line-height: 1.5; font-size: 1.02rem; }
+
+.of-farm { display: block; width: 100%; height: auto; margin-top: 36px; border-radius: 18px; border: 1px solid #6b4422; box-shadow: 0 0 90px rgba(255,110,20,.28); }
+.of-cap { font-size: .95rem !important; margin-top: 12px !important; color: #a99c90 !important; }
+.of-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 30px 48px; margin-top: 36px; }
+.of-two p { margin-top: 8px; }
+
+.of-private { margin-top: clamp(64px, 9vw, 108px); padding: clamp(48px, 7vw, 76px) 0; border-block: 1px solid var(--line); background: radial-gradient(700px 320px at 12% 50%, rgba(255,96,10,.22), transparent 72%), #0c0a09; }
+.of-private p { max-width: 38em; margin-top: 14px; }
+
+.of-makers { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.of-makers li { margin: 0; padding: 15px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 4px 24px; }
+.of-makers strong { color: #fff; }
+
+.of-end { text-align: center; padding: clamp(70px, 10vw, 120px) 0 clamp(80px, 11vw, 130px); margin-top: 40px; background: radial-gradient(760px 420px at 50% 78%, rgba(255,96,10,.42), transparent 72%); }
+.of-end p { max-width: 33em; margin: 14px auto 0; }
+.of-end p + p { font-size: 1rem; margin-top: 26px; }
+@media (max-width: 560px) {
+  .of-phones .l { margin-right: -74px; } .of-phones .r { margin-left: -74px; }
+  .of-steps > li { grid-template-columns: 46px minmax(0, 1fr); gap: 0 15px; }
+  .of-n { width: 46px; height: 46px; font-size: 1.3rem; }
+  .of-steps > li:not(:last-child)::before { left: 22px; top: 46px; }
+  .of-steps h3 { padding-top: 7px; font-size: 1.5rem; }
+  .of-makers li { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="of">
+  <section class="of-hero">
+    <canvas id="of-sparks" aria-hidden="true"></canvas>
+    <div class="of-in">
+      <img class="of-logo" src="/assets/images/openforge/logo.png" alt="OpenForge: design, print, make">
+      <h1>3D printing, minus the homework</h1>
+      <p class="of-lede">Say what you need, snap a photo, scan it or bring a file. OpenForge does the setup and sends it to your printer.</p>
+      <a class="of-cta" href="#beta">Beta coming soon</a>
+      <div class="of-phones">
+        <img class="l" src="/assets/images/openforge/make.jpg" loading="eager" alt="The Make screen, asking what you want to make">
+        <img class="m" src="/assets/images/openforge/check.jpg" loading="eager" alt="The Check it screen, showing a landing egret model on the printer's plate">
+        <img class="r" src="/assets/images/openforge/ready.jpg" loading="eager" alt="Ready to print: it fits the printer, takes about 20 minutes and 5 grams of plastic">
+      </div>
+      <ul class="of-pills" aria-label="What it does">
+        <li style="--t:#ffb52e;--c:#8a5f16">Describe it</li>
+        <li style="--t:#ff8a4a;--c:#8a4420">Photo to 3D</li>
+        <li style="--t:#ffd76a;--c:#8a7324">STL, 3MF, OBJ</li>
+        <li style="--t:#ff7a6b;--c:#8a3a32">Multi-color</li>
+        <li style="--t:#7fd1ff;--c:#2f6484">Live camera</li>
+        <li style="--t:#8fe3b4;--c:#2f7452">No account, no cloud</li>
+        <li style="--t:#e9e2da;--c:#6a6058">iPhone, Android, Mac, web</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="of-sec">
+    <div class="of-in">
+      <h2>From idea to printing in three steps</h2>
+      <p>You never have to learn a slicer to get your first print. OpenForge asks in plain words and picks the settings for your printer.</p>
+      <ol class="of-steps">
+        <li><span class="of-n" aria-hidden="true">1</span><div>
+          <h3>Choose what to make</h3>
+          <dl class="of-ways">
+            <div><dt>Describe it</dt><dd>Type or say "a hook for my backpack strap, about 6 cm".</dd></div>
+            <div><dt>From pictures</dt><dd>A picture or two, or a short video, becomes a 3D model.</dd></div>
+            <div><dt>Scan it</dt><dd>Walk around a real object and copy it.</dd></div>
+            <div><dt>Find a free model</dt><dd>Search Wikimedia Commons and NASA, and see each model's license before you print it.</dd></div>
+            <div><dt>Bring a file</dt><dd>Open an STL, 3MF or OBJ you already have.</dd></div>
+          </dl>
+        </div></li>
+        <li><span class="of-n" aria-hidden="true">2</span><div>
+          <h3>Check it</h3>
+          <p>See the model on your printer's plate. OpenForge tells you if it fits, how long it takes, how much plastic it uses and about what it costs to make.</p>
+        </div></li>
+        <li><span class="of-n" aria-hidden="true">3</span><div>
+          <h3>Print it</h3>
+          <p>One button sends it. Then watch the camera, see when it will be done, and pause or stop it from the couch.</p>
+        </div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="of-sec" style="padding-top:clamp(30px,5vw,56px)">
+    <div class="of-in">
+      <h2>Every printer on one screen</h2>
+      <p>Got more than one? See what each is printing and which finishes next, without hopping between apps. Different brands sit side by side.</p>
+      <img class="of-farm" src="/assets/images/openforge/farm.jpg" alt="My printers: one printing at 31 percent and two ready, each with its camera and temperatures">
+      <p class="of-cap">The real app, with pretend printers.</p>
+      <div class="of-two">
+        <div><h3>An empty spool only pauses</h3><p>Run out of filament and the print waits for a refill, so hours of work aren't lost.</p></div>
+        <div><h3>Print it again</h3><p>Your last few prints stay on the printer's page, one tap from another copy.</p></div>
+        <div><h3>Time-lapses</h3><p>One picture per layer, turned into a video you can share.</p></div>
+        <div><h3>All the controls, when you want them</h3><p>Temperatures, fans, speed and full slicer settings are there underneath, never in a beginner's way.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="of-private">
+    <div class="of-in">
+      <h2>It runs on your computer, not ours</h2>
+      <p>OpenForge lives on your own Mac, Linux computer or home server. The phone apps talk to that computer and nothing else of ours. Your models, photos and printers stay yours, and stored files are encrypted.</p>
+      <p>There is no account to make, no subscription, no ads and no tracking. <a href="/openforge/privacy/">Read the privacy policy</a>.</p>
+    </div>
+  </section>
+
+  <section class="of-sec">
+    <div class="of-in">
+      <h2>Printers it talks to</h2>
+      <p>OpenForge has printed for real on a Flashforge Creator 5. The rest are built and tested against simulated printers, and trying them on real ones is what the beta is for.</p>
+      <ul class="of-makers">
+        <li><strong>Flashforge</strong><span>Creator 5, AD5X, Adventurer 5M and 5M Pro</span></li>
+        <li><strong>Bambu Lab</strong><span>Print over your own network, or keep Bambu's app and cloud</span></li>
+        <li><strong>Creality</strong><span>K1, K2, K3 and i7</span></li>
+        <li><strong>Prusa</strong><span>Printers with PrusaLink</span></li>
+        <li><strong>Klipper and OctoPrint</strong><span>Almost anything they already run</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="of-end" id="beta">
+    <div class="of-in">
+      <h2>The beta is coming soon</h2>
+      <p>You'll need a 3D printer and a Mac or Linux computer to run OpenForge on. The phone apps are optional, and it's all free.</p>
+      <a class="of-cta" href="https://instagram.com/{{ site.instagram_username }}">Follow for the beta</a>
+      <p>Have a printer you want to see supported? <a href="/feedback/">Tell me about it</a>.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', '#0b0d12');
+  // Sparks off the nozzle, drawn once: they never move, so there is nothing to pause.
+  var canvas = document.getElementById('of-sparks'), drawn = 0;
+  function draw() {
+    var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2), seed = 7;
+    if (!w || w === drawn) return;
+    drawn = w;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    var c = canvas.getContext('2d');
+    var rnd = function () { return (seed = (seed * 16807) % 2147483647) / 2147483647; };
+    c.scale(dpr, dpr); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (var i = 0; i < 150; i++) {
+      var x = rnd() * w, y = h * (.2 + .7 * rnd()), l = 6 + rnd() * 24, a = -1.57 + (rnd() - .5) * 1.1, t = .8 + rnd() * 2;
+      if (y < h * .5 && Math.abs(x - w / 2) < Math.min(430, w * .43)) continue;
+      var x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l, g = c.createLinearGradient(x, y, x2, y2);
+      g.addColorStop(0, 'rgba(255,90,10,0)'); g.addColorStop(1, 'rgba(255,' + (170 + (rnd() * 70 | 0)) + ',90,' + (.35 + rnd() * .5) + ')');
+      c.strokeStyle = g; c.lineWidth = t; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+    }
+  }
+  window.addEventListener('load', draw);
+  window.addEventListener('resize', draw);
+})();
+</script>
