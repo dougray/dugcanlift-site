@@ -9,7 +9,7 @@ hide_title: true
 
 **OpenForge** (`com.dugcanlift.openforge`) for iPhone, iPad, Android, Mac and Linux
 
-Last updated: 11 December 2026
+Last updated: 24 December 2026
 
 ## The short version
 
@@ -66,6 +66,12 @@ happen if you choose them:
   printer maker's cloud (for example Bambu Lab's), that is between you and
   them, under their privacy policy. OpenForge just hands the job to their
   app.
+- **Finding free models.** If you open the Library, your OpenForge server
+  asks Wikimedia Commons and NASA (whose models are on GitHub) for models
+  matching your search, and downloads the one you pick. The phone apps load
+  the small pictures straight from those sites. As with any website, they
+  see the network address asking. OpenForge sends them its own name and, to
+  Wikimedia, the address of this page, and nothing about you.
 - **Models or tools you add yourself,** such as a local AI model, run on
   your own hardware.
 

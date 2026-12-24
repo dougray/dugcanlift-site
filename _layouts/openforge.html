@@ -1,0 +1,26 @@
+{%- comment -%}
+The OpenForge page: always dark, edge to edge, in the look of its flyer. The
+site's own header and footer stay, in their dark colours; the light/dark
+switch is hidden here because the page has one look. Styles are in
+openforge.html, so no other page loads them.
+{%- endcomment -%}
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: "en" }}" data-theme="dark">
+
+  {%- include head.html -%}
+
+  <body class="openforge-page">
+
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    {%- include header.html -%}
+
+    <main id="main-content" tabindex="-1">
+      {{ content }}
+    </main>
+
+    {%- include footer.html -%}
+
+  </body>
+
+</html>
