@@ -118,10 +118,15 @@ no map service involved.
 - *Writes:* a strength session, as a workout, when you finish it on the watch;
   an outdoor activity, as a workout with its distance and route, when you
   finish recording one.
+- *Reads, for the LIFT Face:* your step count for today, only to show it on the
+  LIFT Face and on the LIFT complications on your watch faces. The watch asks
+  for permission the first time, and you can say no and still use everything
+  else; the face then says to allow steps, and never shows a zero it does not
+  know. The count stays on the watch and is sent nowhere.
 
 **The web app and Wear OS** do not use Health Connect or Apple Health at all.
-The Wear OS watch's heart rate comes from its own sensor, as described under
-The watch apps.
+The Wear OS watch's heart rate comes from its own sensor, and its step count
+from its own step counter, as described under The watch apps.
 The web app's steps are the numbers you type in.
 
 Health data LIFT reads stays on your device and is never used for advertising.
@@ -289,6 +294,17 @@ connection, and the iPhone sends the watch your recent foods so they are quick
 to pick. The watch app makes no network requests of its own. It can also show
 your food log as QR codes for the web app to scan.
 
+The watch's first screen, the **LIFT Face**, and the LIFT complications you can
+put on Apple's own watch faces, show your day at a glance: calories and macros
+against your goals, your steps, and, while a workout runs, the current set and
+rest. To do that the iPhone sends the watch the day's food totals and your
+goals over the same watch connection, and the watch keeps the last seven days
+of the food you logged on the watch, your goals, and the running workout's
+state in storage shared only between the watch app and its complications (an
+App Group of its own; the iPhone app is not part of it). None of it leaves
+your watch and iPhone, and your steps are read as described under Health
+Connect and Apple Health.
+
 **Wear OS.** Makes no network requests: the watch app has no internet
 permission at all.
 
@@ -311,6 +327,18 @@ permission at all.
   rate around each set and the session's average and highest, and if you use
   LIFT Link they go to LIFT on your phone with the session. The watch asks for the Body sensors permission, or Heart rate on Wear
   OS 6 and later; say no and the session runs without it.
+- **The LIFT Face** shows your day at a glance on the watch face: calories and
+  macros against goals you set on the watch, your steps, and, while a workout
+  runs, the current set and rest. It is built from what the watch already holds
+  (the food you logged on the watch, your goals, and the running workout), and
+  your phone sends it nothing for this. The watch keeps the last seven days of
+  food totals for it. None of it leaves the watch.
+- **Steps** for the face are read from the watch's own step counter through
+  Wear OS's Health Services, not Health Connect, and only to show them on the
+  face. The watch asks for the Physical activity permission (Activity
+  recognition) from the Goals screen in LIFT, never from the face itself; say
+  no and the face says to allow steps and shows calories instead. The watch
+  keeps today's count and nothing else, and sends it nowhere.
 - **Vibrate** is the buzz at the end of a rest. Android grants it when you
   install; it asks you nothing.
 
