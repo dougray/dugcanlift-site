@@ -32,6 +32,7 @@ image: /assets/images/openforge/card.png
 .of .of-cta { display: inline-block; margin-top: 28px; padding: 15px 38px; border-radius: 40px; font-size: 1.25rem; font-weight: 800; color: #1c0c00; text-decoration: none;
   background: linear-gradient(90deg, #ffb52e, #ff6a13); box-shadow: 0 0 46px rgba(255,120,20,.5); }
 .of .of-cta:hover { box-shadow: 0 0 64px rgba(255,120,20,.8); }
+.of-under { margin-top: 14px !important; font-size: 1rem !important; }
 .of a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 
 .of-phones { display: flex; justify-content: center; align-items: flex-start; height: clamp(400px, 56vw, 680px); margin: 0 -22px; padding: 56px 0 0;
@@ -69,6 +70,16 @@ image: /assets/images/openforge/card.png
 .of-makers li { margin: 0; padding: 15px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 4px 24px; }
 .of-makers strong { color: #fff; }
 
+.of-get { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; margin-top: 36px; }
+.of-get > div { background: var(--panel); border: 1px solid #6b4422; border-radius: 22px; padding: 28px 28px 30px; box-shadow: 0 0 60px rgba(255,110,20,.16); }
+.of-get h3 { font-size: 1.7rem; }
+.of-get p { margin-top: 8px; }
+.of-get ol { margin: 18px 0 0; padding-left: 1.3em; }
+.of-get li { margin: 0 0 8px; font-size: 1.02rem; }
+.of-get .of-cta { margin-top: 20px; font-size: 1.12rem; padding: 14px 28px; }
+.of-get pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: #07090c; border: 1px solid var(--line); color: #ffd9a8; font-size: .92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.of-need { margin-top: 30px !important; }
+
 .of-end { text-align: center; padding: clamp(70px, 10vw, 120px) 0 clamp(80px, 11vw, 130px); margin-top: 40px; background: radial-gradient(760px 420px at 50% 78%, rgba(255,96,10,.42), transparent 72%); }
 .of-end p { max-width: 33em; margin: 14px auto 0; }
 .of-end p + p { font-size: 1rem; margin-top: 26px; }
@@ -89,7 +100,8 @@ image: /assets/images/openforge/card.png
       <img class="of-logo" src="/assets/images/openforge/logo.png" alt="OpenForge: design, print, make">
       <h1>3D printing, minus the homework</h1>
       <p class="of-lede">Say what you need, snap a photo, scan it or bring a file. OpenForge does the setup and sends it to your printer.</p>
-      <a class="of-cta" href="#beta">Beta coming soon</a>
+      <a class="of-cta" href="#download">Download OpenForge</a>
+      <p class="of-under">Free early beta for Mac and Linux</p>
       <div class="of-phones">
         <img class="l" src="/assets/images/openforge/make.jpg" loading="eager" alt="The Make screen, asking what you want to make">
         <img class="m" src="/assets/images/openforge/check.jpg" loading="eager" alt="The Check it screen, showing a landing egret model on the printer's plate">
@@ -171,11 +183,44 @@ image: /assets/images/openforge/card.png
     </div>
   </section>
 
+  <section class="of-sec" id="download">
+    <div class="of-in">
+      <h2>Download OpenForge</h2>
+      <p>One download is both the desktop app and the server. Install it on a computer that can stay on while you print.</p>
+      <div class="of-get">
+        <div>
+          <h3>Mac</h3>
+          <p>For Macs with an Apple chip (M1 or newer) on macOS 14 or later.</p>
+          <a class="of-cta" href="https://github.com/dougray/dugcanlift-site/releases/download/openforge/OpenForge-Mac.dmg">Download for Mac</a>
+          <p class="of-cap">700 MB, version 0.1.0. Checked by Apple.</p>
+          <ol>
+            <li>Open the file and drag OpenForge into Applications.</li>
+            <li>Open OpenForge. If your Mac asks whether you're sure, choose Open.</li>
+            <li>If it asks about your network, choose Allow, so your printer and phone can connect.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Linux</h3>
+          <p>For 64-bit PCs with a desktop from about 2024 on, like Ubuntu 24.04, Fedora 40 or Mint 22.</p>
+          <a class="of-cta" href="https://github.com/dougray/dugcanlift-site/releases/download/openforge/OpenForge-Linux-x86_64.AppImage">Download for Linux</a>
+          <p class="of-cap">330 MB, version 0.1.0.</p>
+          <ol>
+            <li>On Ubuntu or Mint, run this once in Terminal:<pre>sudo apt install libfuse2t64 libopengl0 libwebkit2gtk-4.1-0</pre></li>
+            <li>Right-click the file, choose Properties, and allow it to run as a program.</li>
+            <li>Double-click it. OpenForge opens in your web browser.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="of-need">This is an early test version, so stay near your printer for the first few prints. Keep OpenForge on your home network and never open it to the internet. There's no Windows version yet.</p>
+      <p class="of-cap">OpenForge comes with OrcaSlicer and OpenSCAD, unchanged and under their own licenses. Their source code is at <a href="https://github.com/OrcaSlicer/OrcaSlicer">OrcaSlicer</a> and <a href="https://openscad.org">OpenSCAD</a>.</p>
+    </div>
+  </section>
+
   <section class="of-end" id="beta">
     <div class="of-in">
-      <h2>The beta is coming soon</h2>
-      <p>You'll need a 3D printer and a Mac or Linux computer to run OpenForge on. The phone apps are optional, and it's all free.</p>
-      <a class="of-cta" href="https://instagram.com/{{ site.instagram_username }}">Follow for the beta</a>
+      <h2>Phone apps are coming next</h2>
+      <p>The iPhone and Android apps are still in testing. Until then, OpenForge works in the web browser on your computer.</p>
+      <a class="of-cta" href="https://instagram.com/{{ site.instagram_username }}">Follow for the phone apps</a>
       <p>Have a printer you want to see supported? <a href="/feedback/">Tell me about it</a>.</p>
     </div>
   </section>
