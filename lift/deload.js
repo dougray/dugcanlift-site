@@ -36,13 +36,22 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var LENGTH_DAYS = 7, SNOOZE_DAYS = 14, GAP_DAYS = 28, STALL_SESSIONS = 3;
   var ELIGIBLE_SESSIONS = 4, RECENT_DAYS = 14, KEPT_WEEKS = 8;
   var WEEKS_KEY = 'lift.deloadWeeks';
   var SNOOZE_KEY = 'lift.deloadSnoozedUntil';
   var ENABLED_KEY = 'lift.suggestsLighterWeek';
 
-  var t = function (v) { return global.LiftTrainNumbers.text(v); };
+  var num = function (v) { return global.LiftTrainNumbers.text(v); };
 
   /** Whole days from a to b, day keys read as UTC dates. */
   function daysBetween(a, b) {
@@ -58,9 +67,9 @@
   var hundredths = function (v) { return Math.sign(v) * Math.round(Math.abs(v) * 100); };
 
   function names(list) {
-    if (list.length <= 2) return list.join(' and ');
-    if (list.length === 3) return list[0] + ', ' + list[1] + ' and ' + list[2];
-    return list[0] + ', ' + list[1] + ' and ' + (list.length - 2) + ' more';
+    if (list.length <= 2) return list.join(t(' and '));
+    if (list.length === 3) return t('{a}, {b} and {c}', { a: list[0], b: list[1], c: list[2] });
+    return t('{a}, {b} and {n} more', { a: list[0], b: list[1], n: list.length - 2 });
   }
 
   /** `lifts`: [{name, sessions: [{dayKey, bestE1RM}] newest first}]. */
@@ -81,8 +90,8 @@
     if (stalled.length < 2 || stalled.length * 2 < eligible.length) return null;
     return {
       stalled: stalled,
-      lines: [names(stalled) + " haven't beaten their best in " + STALL_SESSIONS + ' sessions.',
-        'A lighter week is about 10% less weight and half the sets, for ' + LENGTH_DAYS + ' days.'],
+      lines: [t("{lifts} haven't beaten their best in {n} sessions.", { lifts: names(stalled), n: STALL_SESSIONS }),
+        t('A lighter week is about 10% less weight and half the sets, for {n} days.', { n: LENGTH_DAYS })],
     };
   }
 
@@ -95,8 +104,8 @@
   function sets(straight) { return Math.ceil(straight / 2); }
 
   function line(w, from, n, reps, unit) {
-    return 'Lighter week: ' + t(w) + ' ' + unit + ', ' + n + ' ' + (n === 1 ? 'set' : 'sets') + ' of ' + reps
-      + '. About 10% under ' + t(from) + ' ' + unit + '.';
+    return t('Lighter week: {weight} {unit}, {sets} of {reps}. About 10% under {from} {unit}.', {
+      weight: num(w), unit: unit, sets: tn('{count} set', '{count} sets', n), reps: reps, from: num(from) });
   }
 
   /* ---------------- the log, read ---------------- */
@@ -222,8 +231,9 @@
   /** "Lighter week until Tue, Dec 9", in the reader's own locale. */
   function untilText(week, locale) {
     var p = week.to.split('-').map(Number);
-    return 'Lighter week until ' + new Date(p[0], p[1] - 1, p[2])
-      .toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
+    if (locale === undefined && global.LiftI18n) locale = global.LiftI18n.dateLocale();
+    return t('Lighter week until {date}', { date: new Date(p[0], p[1] - 1, p[2])
+      .toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' }) });
   }
 
   global.LiftDeload = {
@@ -234,7 +244,7 @@
     WEEKS_KEY: WEEKS_KEY,
     SNOOZE_KEY: SNOOZE_KEY,
     ENABLED_KEY: ENABLED_KEY,
-    TITLE: 'A lighter week?',
+    TITLE: t('A lighter week?'),
     daysBetween: daysBetween,
     addDays: addDays,
     suggestion: suggestion,

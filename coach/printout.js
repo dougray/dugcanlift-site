@@ -28,6 +28,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var REMOVED_WORKOUT = 'Removed workout';
 
   /** "Back Squat (Barbell)": the name, and the equipment with each word's
@@ -64,9 +71,9 @@
         workouts: booked.map(function (session) {
           var workout = Object.prototype.hasOwnProperty.call(byId, session.workoutId)
             ? byId[session.workoutId] : null;
-          if (!workout) return { name: REMOVED_WORKOUT, exercises: [] };
+          if (!workout) return { name: t(REMOVED_WORKOUT), exercises: [] };
           return {
-            name: workout.name || 'Untitled',
+            name: workout.name || t('Untitled'),
             exercises: (workout.exercises || []).map(function (exercise) {
               var note = typeof exercise.note === 'string' && exercise.note.trim()
                 ? exercise.note : null;
@@ -89,10 +96,11 @@
   function lines(clientName, weekStart, coachName, printedDays, dayTitle) {
     var out = [];
     var line = function (text, style, before) { out.push({ text: text, style: style, before: before || 0 }); };
-    line(String(clientName || '').trim() || 'Plan', 'title');
+    line(String(clientName || '').trim() || t('Plan'), 'title');
     var coach = String(coachName || '').trim();
-    line('Week of ' + dayTitle(weekStart) + (coach ? ' · from ' + coach : ''), 'subtitle');
-    if (!printedDays.length) line('Nothing is booked this week.', 'body', 12);
+    line(t('Week of {date}', { date: dayTitle(weekStart) })
+      + (coach ? ' · ' + t('from {coach}', { coach: coach }) : ''), 'subtitle');
+    if (!printedDays.length) line(t('Nothing is booked this week.'), 'body', 12);
     printedDays.forEach(function (day) {
       line(dayTitle(day.dayKey), 'day', 16);
       day.workouts.forEach(function (workout) {
@@ -123,7 +131,7 @@
    *  which is the name a browser's Save as PDF offers. */
   function fileName(clientName, weekStart) {
     var safe = String(clientName || '').replace(/[\/\\:?*"<>|]/g, '');
-    return (safe || 'Plan') + ' – week of ' + weekStart + '.pdf';
+    return t('{name} – week of {date}', { name: safe || t('Plan'), date: weekStart }) + '.pdf';
   }
 
   global.CoachPrintout = {

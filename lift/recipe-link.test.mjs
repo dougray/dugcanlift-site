@@ -164,7 +164,7 @@ test('the panel and the messages use the shared wording, word for word', () => {
     "'Drag it to your bookmarks bar, or tap Copy and save it as a bookmark. It works on a recipe page, not here.'",
     "'That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to LIFT again.'",
     "'That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead.'",
-    '`From ${site}. Check it, then Save.`',
+    "'From {site}. Check it, then Save.'",
     "' The page did not say how many this serves; set it before saving.'",
   ].forEach((words) => assert.ok(app.includes(words), words));
 });

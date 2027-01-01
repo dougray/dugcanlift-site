@@ -25,7 +25,16 @@
 (function (global) {
   'use strict';
 
-  var ROUTINE_TITLE = 'Duplicate routine';
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
+  var ROUTINE_TITLE = t('Duplicate routine');
 
   /** A deep copy of stored data: everything here came out of JSON. */
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
@@ -60,10 +69,10 @@
   /** Said under the name only when the folder is a named one, a rotation. */
   function folderSentence(r) {
     var folder = String((r && r.folder) || '').trim();
-    return folder ? 'The copy joins the ' + folder + ' folder, so it takes a turn in its rotation.' : null;
+    return folder ? t('The copy joins the {folder} folder, so it takes a turn in its rotation.', { folder: folder }) : null;
   }
 
-  function actionName(name) { return 'Duplicate ' + name; }
+  function actionName(name) { return t('Duplicate {name}', { name: name }); }
 
   global.LiftDuplicate = {
     ROUTINE_TITLE: ROUTINE_TITLE,

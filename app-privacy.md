@@ -11,7 +11,7 @@ hide_title: true
 Apple Watch app, the Wear OS watch app, and the web app at
 [dugcanlift.com/lift](/lift/)
 
-Last updated: 5 December 2026
+Last updated: 7 December 2026
 
 Coach, the app a trainer uses to read what you send, has
 [its own privacy policy](/coach/privacy/).
@@ -22,8 +22,11 @@ Everything you enter stays on your device. There are no accounts, no analytics,
 no advertising, and no cloud sync, in any version. Nothing leaves your device
 unless you do something that sends it:
 
-- **Food search** sends the words you typed, or a barcode number, to Open Food
-  Facts (Android and web).
+- **Food search** sends the words you typed to Open Food Facts (Android and
+  web). Barcodes are looked up on your device, in a copy of USDA's branded foods
+  list; the web app downloads that list from dugcanlift.com the first time you
+  need it. Android versions up to 1.19 send the barcode number to Open Food
+  Facts instead.
 - **Downloading streets for a map** asks OpenFreeMap for the streets in an area
   you chose, when you tap Download. Nothing is sent while you look at a map.
 - **Send to Coach** puts your log into an email that you address and send
@@ -153,10 +156,15 @@ downloaded streets for the place, the route is drawn as a line on its own.
 - *Writes:* a strength session, as a workout, when you finish it on the watch;
   an outdoor activity, as a workout with its distance and route, when you
   finish recording one.
+- *Reads, for the LIFT Face:* your step count for today, only to show it on the
+  LIFT Face and on the LIFT complications on your watch faces. The watch asks
+  for permission the first time, and you can say no and still use everything
+  else; the face then says to allow steps, and never shows a zero it does not
+  know. The count stays on the watch and is sent nowhere.
 
 **The web app and Wear OS** do not use Health Connect or Apple Health at all.
-The Wear OS watch's heart rate comes from its own sensor, as described under
-The watch apps.
+The Wear OS watch's heart rate comes from its own sensor, and its step count
+from its own step counter, as described under The watch apps.
 The web app's steps are the numbers you type in.
 
 Health data LIFT reads stays on your device and is never used for advertising.
@@ -217,18 +225,25 @@ a photo in LIFT, or deleting LIFT, removes them.
 
 ### Food search (Android and web)
 
-When you search for a food or look up a barcode, that search term or barcode
-number is sent to Open Food Facts, an open, volunteer-maintained food database.
-The web app does the same when you look up an ingredient for a recipe.
+When you search for a food by name, the words you typed are sent to Open Food
+Facts, an open, volunteer-maintained food database. The web app does the same
+when you search for a packaged ingredient for a recipe.
 
-What is sent: the text you typed, or the barcode number. What is **not** sent:
-your food log, your workouts, your goal, your weight, any identifier for you or
-your device, or anything else.
+What is sent: the text you typed. What is **not** sent: your food log, your
+workouts, your goal, your weight, any identifier for you or your device, or
+anything else. A number that is not a valid barcode is searched like any other
+words.
+
+**Barcodes are not sent.** LIFT looks them up on your device: first among foods
+you have entered yourself, then in a copy of USDA's branded foods list. The web
+app downloads that whole list from dugcanlift.com the first time you need it, so
+the request says nothing about what you scanned or typed. Android versions up to
+1.19 send the barcode number to Open Food Facts instead.
 
 **The Android app** talks to Open Food Facts directly:
 
 - Name search: `https://search.openfoodfacts.org`
-- Barcode lookup: `https://world.openfoodfacts.org`
+- Barcode lookup, versions up to 1.19 only: `https://world.openfoodfacts.org`
 
 **The web app takes one extra hop.** Browsers refuse to let a web page call
 Open Food Facts directly, so the web app sends your search term to a small
@@ -250,8 +265,8 @@ Open Food Facts has its own privacy policy, at
 <https://world.openfoodfacts.org/privacy>. We have no affiliation with them and
 no access to their logs.
 
-**The iPhone app** searches a food database built into the app, so a food search
-there sends nothing at all.
+**The iPhone app** searches food databases built into the app, so a food search
+or a barcode there sends nothing at all.
 
 ### Street map downloads
 
@@ -345,6 +360,17 @@ connection, and the iPhone sends the watch your recent foods so they are quick
 to pick. The watch app makes no network requests of its own. It can also show
 your food log as QR codes for the web app to scan.
 
+The watch's first screen, the **LIFT Face**, and the LIFT complications you can
+put on Apple's own watch faces, show your day at a glance: calories and macros
+against your goals, your steps, and, while a workout runs, the current set and
+rest. To do that the iPhone sends the watch the day's food totals and your
+goals over the same watch connection, and the watch keeps the last seven days
+of the food you logged on the watch, your goals, and the running workout's
+state in storage shared only between the watch app and its complications (an
+App Group of its own; the iPhone app is not part of it). None of it leaves
+your watch and iPhone, and your steps are read as described under Health
+Connect and Apple Health.
+
 **Wear OS.** Makes no network requests: the watch app has no internet
 permission at all.
 
@@ -367,6 +393,18 @@ permission at all.
   rate around each set and the session's average and highest, and if you use
   LIFT Link they go to LIFT on your phone with the session. The watch asks for the Body sensors permission, or Heart rate on Wear
   OS 6 and later; say no and the session runs without it.
+- **The LIFT Face** shows your day at a glance on the watch face: calories and
+  macros against goals you set on the watch, your steps, and, while a workout
+  runs, the current set and rest. It is built from what the watch already holds
+  (the food you logged on the watch, your goals, and the running workout), and
+  your phone sends it nothing for this. The watch keeps the last seven days of
+  food totals for it. None of it leaves the watch.
+- **Steps** for the face are read from the watch's own step counter through
+  Wear OS's Health Services, not Health Connect, and only to show them on the
+  face. The watch asks for the Physical activity permission (Activity
+  recognition) from the Goals screen in LIFT, never from the face itself; say
+  no and the face says to allow steps and shows calories instead. The watch
+  keeps today's count and nothing else, and sends it nowhere.
 - **Vibrate** is the buzz at the end of a rest. Android grants it when you
   install; it asks you nothing.
 

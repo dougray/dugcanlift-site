@@ -35,6 +35,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var SEARCH_LIMIT = 40;
   var DEFAULT_SERVINGS = 4;
   var MIN_SERVINGS = 1;
@@ -133,20 +140,22 @@
    *  browsing eye never reads a whole-pot figure as a portion. */
   function macroSummary(r) {
     var per = num(r.caloriesPerServing);
-    if (per != null) return whole(per) + ' kcal per serving';
-    if (needsServings(r)) return 'Macros for the whole dish';
-    return 'No macros';
+    if (per != null) return t('{kcal} kcal per serving', { kcal: whole(per) });
+    if (needsServings(r)) return t('Macros for the whole dish');
+    return t('No macros');
   }
 
   function rowLine(r) {
-    return macroSummary(r) + ' · ' + r.ingredients.length + ' ingredients';
+    return macroSummary(r) + ' · ' + t('{n} ingredients', { n: r.ingredients.length });
   }
 
   /** "690 kcal · P 32 · C 62 · F 34", or null when there are no macros. */
   function macroLine(facts) {
     if (!facts) return null;
-    return whole(facts.calories) + ' kcal · P ' + whole(facts.proteinG)
-      + ' · C ' + whole(facts.carbsG) + ' · F ' + whole(facts.fatG);
+    return t('{kcal} kcal · P {protein} · C {carbs} · F {fat}', {
+      kcal: whole(facts.calories), protein: whole(facts.proteinG),
+      carbs: whole(facts.carbsG), fat: whole(facts.fatG),
+    });
   }
 
   /* ---------------- browse and search ---------------- */

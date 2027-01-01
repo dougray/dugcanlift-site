@@ -260,6 +260,10 @@ function buildRecipeShoppingList(recipe, servings) {
  * which spelling names a line, or what counts as unparsed. */
 function aggregateShopping(portions) {
   const amounts = {}, names = {}, unparsed = {};
+  // The ingredients behind each line, as parsed: what the aisle rule reads
+  // (shopping.js aisleOfLine) -- whether any had an item, and whether any was
+  // measured in cans or jars, which files "1 can (14 oz) tomatoes" as canned.
+  const sources = {};
 
   portions.forEach(({ recipe, servings }) => {
     const factor = servings / (recipe.servings > 0 ? recipe.servings : 1);
@@ -269,6 +273,7 @@ function aggregateShopping(portions) {
       const key = name.trim().toLowerCase();
       if (!key) return;
       if (!names[key]) names[key] = name;
+      (sources[key] = sources[key] || []).push(ing);
 
       if (ing.qty != null && ing.unit) {
         amounts[key] = amounts[key] || {};
@@ -285,5 +290,6 @@ function aggregateShopping(portions) {
     displayName: names[key],
     amounts: amounts[key] || {},
     unparsed: unparsed[key] || [],
+    ingredients: sources[key],
   }));
 }

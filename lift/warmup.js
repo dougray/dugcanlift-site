@@ -28,6 +28,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var PERCENTS = [[4, 5], [6, 3], [8, 2]]; // tenths of W, reps
   var ENABLED_KEY = 'lift.suggestsWarmups';
   var STEP_LB = 5;
@@ -50,9 +59,9 @@
 
   function line(steps, working, unit) {
     if (!steps.length) return null;
-    var t = global.LiftTrainNumbers.text;
-    return 'Warmups for ' + t(working) + ' ' + unit + ': '
-      + steps.map(function (s) { return t(s.weight) + ' x ' + s.reps; }).join(' · ');
+    var num = global.LiftTrainNumbers.text;
+    return t('Warmups for {weight} {unit}: ', { weight: num(working), unit: unit })
+      + steps.map(function (s) { return num(s.weight) + ' x ' + s.reps; }).join(' · ');
   }
 
   /* ---------------- roundDown, from a gym ---------------- */

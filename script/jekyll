@@ -14,6 +14,10 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# The one file the built site needs that is not in the repository. A no-op once
+# it is there. pages.yml runs the same script.
+node script/fetch-branded-foods.mjs >/dev/null
+
 if command -v rbenv >/dev/null 2>&1; then
   exec rbenv exec bundle exec jekyll "$@"
 fi

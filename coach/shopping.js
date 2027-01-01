@@ -37,6 +37,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   var ADDED = 'added:';
 
   // A date nobody could have meant -- not a number, or past the range a Date
@@ -44,6 +57,8 @@
   var MAX_EPOCH_MS = 8.64e15;
 
   function dough() { return global.CoachDough; }
+
+  function aisles() { return global.LiftAisles; }
 
   function list(value) { return Array.isArray(value) ? value : []; }
 
@@ -98,8 +113,50 @@
 
   /** "Added 1 item to the list" / "Added 3 items to the list". */
   function addedMessage(n) {
-    return 'Added ' + n + ' ' + (n === 1 ? 'item' : 'items') + ' to the list';
+    return tn(n, 'Added {n} item to the list', 'Added {n} items to the list');
   }
+
+  /* ---------------- aisles ---------------- */
+
+  /* Which aisle a line is shopped in. The rules are the kit's
+   * (cook/aisles.js, LiftAisles, checked against the kit's aisles-cases.json,
+   * the same in all six Cook builds); this is the one place in Coach web that
+   * feeds them, and the screen, Share and Print all read the answer from the
+   * row. Nothing is stored: the aisle is worked out each time the list is
+   * drawn, so a better table needs no migration.
+   *
+   * Derived: the line's key, when any ingredient behind it had a parsed item;
+   * a can or jar unit on any of them files it as canned whatever its name
+   * ("1 can (14 oz) tomatoes" is not produce); a line nothing parsed is
+   * Other. Added: what the parser reads in the typed text -- the whole text,
+   * or the "Name, amounts" shape Add ingredients writes; nothing read is
+   * Other. Notes never decide an aisle. "Other is fine, a wrong aisle is
+   * not." */
+  function aisleOfLine(line) {
+    return aisles().aisleForLine(line.key, line.ingredients || []);
+  }
+
+  /** `parse` is parser.js's parseIngredient; without it nothing reads. */
+  function aisleOfText(text, parse) {
+    return typeof parse === 'function' ? aisles().aisleForAddedText(text, parse) : 'other';
+  }
+
+  /** The list in sections, for the screen and for Share and Print. Grouped:
+   *  one section per aisle that has a line, in the aisles' own order, each
+   *  keeping the list's order inside it. Not grouped: one section, no
+   *  heading. Grouping moves lines and changes nothing on them -- not a
+   *  tick, an amount or a note. */
+  function sections(rowsShown, grouped) {
+    var all = rowsShown || [];
+    if (!grouped) return [{ aisle: null, title: null, rows: all }];
+    return aisles().group(all).map(function (section) {
+      return { aisle: section.aisle, title: section.title, rows: section.lines };
+    });
+  }
+
+  /** "Group by aisle" is on unless this device turned it off: the stored
+   *  value is the string 'false' or nothing (coach.shoppingByAisle). */
+  function groupingOn(stored) { return stored !== 'false'; }
 
   /* ---------------- the list on screen ---------------- */
 
@@ -123,8 +180,10 @@
    *  derived lines and the added ones together, sorted by lowercased name.
    *  When two names are equal the derived line comes first, then added lines
    *  by `addedAt`. A note on a derived line the plan no longer produces is
-   *  simply not shown -- it is kept, and comes back with the line. */
-  function rows(derived, items, notes, ticks, clientId) {
+   *  simply not shown -- it is kept, and comes back with the line. Each row
+   *  carries its aisle; `parse` is parser.js's parseIngredient, which reads
+   *  an added line's item (without it every added line is Other). */
+  function rows(derived, items, notes, ticks, clientId, parse) {
     var ticked = ticksFor(ticks, clientId);
     var out = (derived || []).map(function (line) {
       return {
@@ -137,6 +196,7 @@
         checked: ticked.indexOf(line.key) !== -1,
         sortName: String(line.displayName).toLowerCase(),
         addedAt: -Infinity,
+        aisle: aisleOfLine(line),
       };
     });
     itemsFor(items, clientId).forEach(function (item) {
@@ -152,6 +212,7 @@
         checked: ticked.indexOf(key) !== -1,
         sortName: String(item.text).toLowerCase(),
         addedAt: validDate(item.addedAt) ? item.addedAt : 0,
+        aisle: aisleOfText(item.text, parse),
       });
     });
     // Array.prototype.sort is stable, so equal names and times keep the
@@ -174,10 +235,15 @@
     return parts.join(' + ');
   }
 
-  /** The list as plain text, for Share and Print: the kit's ShoppingListText
-   *  with grouping off, the lines in the order the screen shows them. */
-  function text(rowsShown) {
-    return dough().shoppingListText([{ aisle: null, lines: rowsShown }], false);
+  /** The list as plain text, for Share and Print: the kit's
+   *  ShoppingListText, following the "Group by aisle" switch -- grouped, one
+   *  section per aisle with a line, headed by the aisle's title; not grouped,
+   *  the lines in the order the screen shows them. */
+  function text(rowsShown, grouped) {
+    var parts = sections(rowsShown, !!grouped).map(function (section) {
+      return { aisle: section.title ? t(section.title) : section.title, lines: section.rows };
+    });
+    return dough().shoppingListText(parts, !!grouped);
   }
 
   /* ---------------- ticks ---------------- */
@@ -372,6 +438,10 @@
     itemsFor: itemsFor,
     ticksFor: ticksFor,
     rows: rows,
+    aisleOfLine: aisleOfLine,
+    aisleOfText: aisleOfText,
+    sections: sections,
+    groupingOn: groupingOn,
     detail: detail,
     text: text,
     setTick: setTick,

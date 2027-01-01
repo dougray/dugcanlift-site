@@ -19,10 +19,20 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
   var DRAG_TYPE = 'application/x-dugcanlift-meal';
 
-  function slotLabel(meal) { return meal.charAt(0) + meal.slice(1).toLowerCase(); }
+  // "Dinner": the English word is the table's key (Breakfast, Lunch, Dinner, Snack).
+  function slotLabel(meal) { return t(meal.charAt(0) + meal.slice(1).toLowerCase()); }
 
   function canMove(meal) { return !!meal && !meal.loggedFoodEntryId; }
 
@@ -42,10 +52,11 @@
 
   /** "Moved Turkey chili to Tue, Dec 8, dinner." -- the day as the plan shows it. */
   function announcement(name, dayLabel, meal) {
-    return 'Moved ' + name + ' to ' + dayLabel + ', ' + String(meal).toLowerCase() + '.';
+    var m = String(meal).toLowerCase();
+    return t('Moved {name} to {day}, {meal}.', { name: name, day: dayLabel, meal: t(m.charAt(0).toUpperCase() + m.slice(1)).toLowerCase() });
   }
 
-  function title(name) { return 'Move ' + name; }
+  function title(name) { return t('Move {name}', { name: name }); }
 
   /** True while a drag carries a meal; the id itself is readable only on drop. */
   function carriesMeal(transfer) {

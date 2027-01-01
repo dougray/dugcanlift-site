@@ -122,7 +122,7 @@ test('the editor field stops at 40 characters, and the words are the spec\'s', (
   assert.match(html, /<label for="r-tag-input">Tags<\/label>/);
   assert.match(html, /placeholder="Add tag"/);
   assert.match(html, />Add tag<\/button>/);
-  assert.match(slice('function renderRecipeTagChips() {', '\n}\n'), /label: 'All'/);
+  assert.match(slice('function renderRecipeTagChips() {', '\n}\n'), /label: t\('All'\)/);
 });
 
 test('the chip row is not remembered: a section change clears it, as it clears the search', () => {

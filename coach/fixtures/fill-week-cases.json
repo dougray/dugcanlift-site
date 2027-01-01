@@ -1,0 +1,690 @@
+{
+  "about": "Fill my week: the cases every build's FillWeek.suggest and FillWeek.summary are checked against (Swift and Kotlin kits, LIFT web, Coach web). Written by hand from the LIFT superproject's spec docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md, section 19, before any port; never regenerated from code. Figures are {calories, proteinG, carbsG, fatG}; a recipe's perServing is per serving, a planned meal's figures are already scaled. JSON has no non-finite numbers, so a figure may be the string \"NaN\", \"Infinity\" or \"-Infinity\", which a port reads as that double. Each case's why holds the arithmetic: T is a slot's target, d its distance.",
+  "cases": [
+    {
+      "id": "closer-recipe-wins",
+      "why": "Dinner only, goal 600 kcal (other figures 0, left out). T 600. Alpha 1 = 610 is 10 over; Bravo's nearest is 1.5 = 675, 75 over. Alpha at 1.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 600, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 610, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "two-servings-for-a-large-target",
+      "why": "Goal 1000, dinner only, T 1000. Alpha 480: 0.5 = 240, 1 = 480, 1.5 = 720, 2 = 960 (40 under, the nearest). Alpha at 2.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 480, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "servings": 2}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "a-planned-meal-lowers-the-target",
+      "why": "Breakfast is planned (600 kcal), so only dinner is empty and asked. Goal 1000, running 600, T 400. Alpha 1 = 400 exactly (d 0); Bravo 0.5 = 350 is 50 under. Alpha at 1. Without the planned meal T would be 1000 and Bravo 1.5 = 1050 would win.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["breakfast", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 400, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 700, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-07", "slot": "breakfast", "recipeId": "oats", "figures": {"calories": 600, "proteinG": 0, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "the-calorie-goal-already-reached",
+      "why": "Dinner is planned at 1100 kcal against a goal of 1000. Breakfast and lunch are empty, but the running calories are already at or above the goal before each, so both are left and counted.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["breakfast", "lunch", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 300, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-07", "slot": "dinner", "recipeId": "roast", "figures": {"calories": 1100, "proteinG": 0, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 2, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Nothing to suggest.", "2 meals left empty: their days already reach the calorie goal."]
+      }
+    },
+    {
+      "id": "the-goal-reached-exactly-by-a-pick",
+      "why": "Goal 1000, lunch and dinner. Lunch: k 2, T 500; Dumplings 0.5 = 1000 (500 over) is the nearest. Running is now 1000, at the goal, so dinner is left for the goal.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["lunch", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "dumplings", "name": "Dumplings", "perServing": {"calories": 2000, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "lunch", "recipeId": "dumplings", "servings": 0.5}],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 1, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day.", "1 meal left empty: its day already reaches the calorie goal."]
+      }
+    },
+    {
+      "id": "twice-a-week",
+      "why": "Dinner on three days, goal 500. Alpha 1 is exact on days 1 and 2. On day 3 Alpha has been used twice, so Bravo: 1 = 450 (50 under) beats 1.5 = 675. A planned Alpha on 2026-12-20 is outside the days and does not count.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07", "2026-12-08", "2026-12-09"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-20", "slot": "dinner", "recipeId": "alpha", "figures": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "servings": 1},
+          {"day": "2026-12-08", "slot": "dinner", "recipeId": "alpha", "servings": 1},
+          {"day": "2026-12-09", "slot": "dinner", "recipeId": "bravo", "servings": 1}
+        ],
+        "counts": {"slotsAsked": 3, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 3 meals for 3 days."]
+      }
+    },
+    {
+      "id": "twice-a-week-counts-what-is-planned",
+      "why": "Alpha is already planned for dinner on day 1, so day 1 asks nothing and Alpha has one use. Day 2: Alpha 1 exact (second use). Day 3: Alpha is used up, Bravo 1 = 450.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07", "2026-12-08", "2026-12-09"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "figures": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-08", "slot": "dinner", "recipeId": "alpha", "servings": 1},
+          {"day": "2026-12-09", "slot": "dinner", "recipeId": "bravo", "servings": 1}
+        ],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 2 meals for 2 days."]
+      }
+    },
+    {
+      "id": "once-a-day",
+      "why": "Goal 1000, lunch and dinner. Lunch: k 2, T 500, Alpha 1 exact. Dinner: running 500, k 1, T 500; Alpha is on the day already, so Bravo: 1.5 = 450 (50 under) beats 2 = 600 (100 over).",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["lunch", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 300, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "lunch", "recipeId": "alpha", "servings": 1},
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1.5}
+        ],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 2 meals for 1 day."]
+      }
+    },
+    {
+      "id": "once-a-day-counts-a-planned-meal",
+      "why": "Alpha is planned for breakfast (200 kcal), a slot not chosen. It still counts: running 200, goal 700, dinner T 500, and Alpha is on the day, so not a candidate even though 1 = 500 is exact. Bravo 1 = 450.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 700, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-07", "slot": "breakfast", "recipeId": "alpha", "figures": {"calories": 200, "proteinG": 0, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "meal-tags-restrict-a-slot",
+      "why": "A recipe carries breakfast and one carries dinner, so each of those slots takes only its tagged recipes, and Chili (no meal tag) is never eligible. Breakfast: k 2, T 500, Oats 1 = 450 (50 under). Dinner: running 450, T 550, Steak 1 = 600 (50 over) beats 0.5 = 300.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["breakfast", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "oats", "name": "Oats", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["breakfast"]},
+        {"id": "chili", "name": "Chili", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "steak", "name": "Steak", "perServing": {"calories": 600, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["dinner"]}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "breakfast", "recipeId": "oats", "servings": 1},
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "steak", "servings": 1}
+        ],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 2 meals for 1 day."]
+      }
+    },
+    {
+      "id": "a-dinner-tag-stays-out-of-breakfast",
+      "why": "No recipe carries breakfast, so breakfast takes only recipes with no meal tag: Porridge. Steak (dinner) would be exact at 1 = 500 but is not eligible. T 500: Porridge 1.5 = 450 (50 under) beats 2 = 600.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["breakfast"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "steak", "name": "Steak", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["dinner"]},
+        {"id": "porridge", "name": "Porridge", "perServing": {"calories": 300, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "breakfast", "recipeId": "porridge", "servings": 1.5}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "meal-tag-case-is-ignored",
+      "why": "\"BreakFast\" is the breakfast tag and \"Dinner\" the dinner tag, ignoring case. Breakfast takes only Oats; Toast (no meal tag) is out because a breakfast-tagged recipe exists. T 500: Oats 1.5 = 450.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["breakfast"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "steak", "name": "Steak", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["Dinner"]},
+        {"id": "oats", "name": "Oats", "perServing": {"calories": 300, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["BreakFast"]},
+        {"id": "toast", "name": "Toast", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "breakfast", "recipeId": "oats", "servings": 1.5}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "the-chip",
+      "why": "Chip \"quick\" (matched ignoring case): the pool is Alpha alone; Bravo would be exact but does not pass the chip. Curry passes the chip with no macros and is counted; Dal has no macros but does not pass the chip, so it is not. T 500: Alpha 1 = 450.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": "quick",
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["Quick"]},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "curry", "name": "Curry", "perServing": null, "tags": ["quick"]},
+        {"id": "dal", "name": "Dal", "perServing": null, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 1, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day.", "1 recipe has no macros, so it was not used."]
+      }
+    },
+    {
+      "id": "a-recipe-without-macros-is-never-picked",
+      "why": "Alpha has no macros: never a candidate, never zero, counted once. T 500: Bravo 1 = 450.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": null, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 1, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day.", "1 recipe has no macros, so it was not used."]
+      }
+    },
+    {
+      "id": "all-zero-macros-are-no-macros",
+      "why": "Zero is the all-zero \"macros not set\" shape: no nutrition, like the two nulls. Three are counted. T 500: Dal 1 = 450.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "zero", "name": "Zero", "perServing": {"calories": 0, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "none", "name": "None", "perServing": null, "tags": []},
+        {"id": "missing", "name": "Missing", "perServing": null, "tags": []},
+        {"id": "dal", "name": "Dal", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "dal", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 3, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day.", "3 recipes have no macros, so they were not used."]
+      }
+    },
+    {
+      "id": "a-day-before-today",
+      "why": "Today is 2026-12-08, so 2026-12-07 is skipped and counted. 2026-12-08 (today) is filled: Alpha 1 exact.",
+      "today": "2026-12-08",
+      "days": ["2026-12-07", "2026-12-08"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-08", "slot": "dinner", "recipeId": "alpha", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 1},
+        "summary": ["Suggested 1 meal for 1 day.", "1 day before today was skipped."]
+      }
+    },
+    {
+      "id": "two-days-before-today",
+      "why": "Today is 2026-12-09: two days skipped, today filled with Alpha 1.",
+      "today": "2026-12-09",
+      "days": ["2026-12-07", "2026-12-08", "2026-12-09"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-09", "slot": "dinner", "recipeId": "alpha", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 2},
+        "summary": ["Suggested 1 meal for 1 day.", "2 days before today were skipped."]
+      }
+    },
+    {
+      "id": "a-goal-figure-of-zero-is-left-out",
+      "why": "Goal carbs and fat are 0, so only calories and protein count (dividing by a 0 goal would be NaN or infinite). T 1000 kcal, 100 g protein. Alpha 1: cal 0, protein ((0-100)/100)^2 = 1, so d 1; its 500 g carbs do not count. Bravo 1: cal ((900-1000)/1000)^2 = 0.01, protein 0, d 0.01. Bravo 0.5: 0.3025 + 0.25; 1.5: 0.1225 + 0.25. Bravo at 1.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 1000, "proteinG": 100, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 1000, "proteinG": 0, "carbsG": 500, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 900, "proteinG": 100, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "all-four-figures-count",
+      "why": "Goal 2000 kcal, 150 P, 200 C, 60 F; T is the goal. Alpha 1 is exact on calories and fat but protein (-100/150)^2 = 0.444 and carbs (100/200)^2 = 0.25: d 0.694. Bravo 1: calories (-200/2000)^2 = 0.01, carbs (-20/200)^2 = 0.01: d 0.02. Every half or double serving is far worse. Bravo at 1.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 2000, "proteinG": 150, "carbsG": 200, "fatG": 60},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 2000, "proteinG": 50, "carbsG": 300, "fatG": 60}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 1800, "proteinG": 150, "carbsG": 180, "fatG": 60}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "tie-goes-to-fewer-uses",
+      "why": "Two recipes, both 500, goal 500, dinner on two days. Day 1: a tie at d 0, uses 0 and 0, servings 1 and 1, so the name decides: \"bean stew\" before \"zucchini bake\". Day 2: Bean stew has one use, Zucchini bake none, so fewer uses wins before the name is reached.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07", "2026-12-08"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "zucchini", "name": "Zucchini bake", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bean", "name": "Bean stew", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "bean", "servings": 1},
+          {"day": "2026-12-08", "slot": "dinner", "recipeId": "zucchini", "servings": 1}
+        ],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 2 meals for 2 days."]
+      }
+    },
+    {
+      "id": "tie-goes-to-servings-nearer-one",
+      "why": "Alpha 400, T 500: 1 = 400 and 1.5 = 600 are both 100 away, d (0.2)^2 each, exactly. Same recipe, same uses, so servings nearer 1 wins: 1.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 400, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "tie-goes-to-fewer-servings",
+      "why": "T 600. Zed 0.5 = 600 and Abe 1.5 = 600 are both exact (d 0); no use yet; both are 0.5 from 1; so fewer servings wins: Zed at 0.5, though \"abe\" would win on the name.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 600, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "abe", "name": "Abe", "perServing": {"calories": 400, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "zed", "name": "Zed", "perServing": {"calories": 1200, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "zed", "servings": 0.5}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "tie-goes-to-the-name-lowercased",
+      "why": "Both 500, both exact at 1. Lowercased, \"apple crumble\" comes before \"banana bread\"; compared as typed, \"B\" (66) would come before \"a\" (97). The ids point the other way, so a port that skipped the name would fail.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "a1", "name": "Banana bread", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "z1", "name": "apple crumble", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "z1", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "tie-names-compare-by-code-point",
+      "why": "Both exact. Lowercased, the fullwidth A (U+FF21) is U+FF41, before U+1F600 by code point; by UTF-16 code unit the emoji (0xD83D...) would come first. So \"Ａ bowl\" wins, though its id sorts last.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "1", "name": "😀 bowl", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "2", "name": "Ａ bowl", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "2", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "tie-goes-to-the-id-lowercased",
+      "why": "Same figures, same name. Lowercased, \"a-1\" comes before \"b-2\"; as typed \"B-2\" would come first.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "B-2", "name": "Soup", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "a-1", "name": "Soup", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "a-1", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day."]
+      }
+    },
+    {
+      "id": "nothing-to-fill",
+      "why": "Dinner, the only meal chosen, is already planned. No empty slot is asked.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-07", "slot": "dinner", "recipeId": "alpha", "figures": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [],
+        "counts": {"slotsAsked": 0, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Nothing to suggest: every meal you picked is already planned."]
+      }
+    },
+    {
+      "id": "no-candidate-at-all",
+      "why": "The only recipe has no macros, so the pool is empty: lunch and dinner are both left for no recipe.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["lunch", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": null, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 2, "leftGoalReached": 0, "recipesWithoutMacros": 1, "daysSkipped": 0},
+        "summary": ["Nothing to suggest.", "2 meals left empty: no recipe was left for them.", "1 recipe has no macros, so it was not used."]
+      }
+    },
+    {
+      "id": "one-slot-runs-out-of-recipes",
+      "why": "Goal 2000. Lunch: k 2, T 1000, Alpha 2 = 1000 exact. Dinner: Alpha is on the day and there is nothing else, so it is left for no recipe.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["lunch", "dinner"],
+      "goal": {"calories": 2000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "lunch", "recipeId": "alpha", "servings": 2}],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 1, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day.", "1 meal left empty: no recipe was left for it."]
+      }
+    },
+    {
+      "id": "a-non-finite-figure-reads-as-zero",
+      "why": "The planned bars' Infinity calories read 0, so the running total is 0, not over the goal, and T is 500. Alpha's NaN calories read 0 (it has nutrition through its 20 g protein; protein's goal is 0 so it is left out): d ((0-500)/500)^2 = 1 at every serving. Cloud has only NaN and Infinity: no nutrition, counted. Bravo 1 = 450, d 0.01.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": "NaN", "proteinG": 20, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "cloud", "name": "Cloud", "perServing": {"calories": "NaN", "proteinG": "Infinity", "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [
+        {"day": "2026-12-07", "slot": "breakfast", "recipeId": "bars", "figures": {"calories": "Infinity", "proteinG": 10, "carbsG": 0, "fatG": 0}}
+      ],
+      "expect": {
+        "picks": [{"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1}],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 1, "daysSkipped": 0},
+        "summary": ["Suggested 1 meal for 1 day.", "1 recipe has no macros, so it was not used."]
+      }
+    },
+    {
+      "id": "a-three-slot-day-re-targets",
+      "why": "Goal 1500; slots given out of order, filled breakfast, lunch, dinner. Breakfast: k 3, T 500; Eggs 1.5 = 480 (20 under) beats Pasta 0.5 = 450 and Wrap 1 = 600. Lunch: running 480, k 2, T 510; Eggs is on the day; Pasta 0.5 = 450 (60 under) beats Wrap 1 = 600 (90 over). Dinner: running 930, k 1, T 570; Wrap 1 = 600 (30 over) beats 0.5 = 300.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner", "lunch", "breakfast"],
+      "goal": {"calories": 1500, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "eggs", "name": "Eggs", "perServing": {"calories": 320, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "wrap", "name": "Wrap", "perServing": {"calories": 600, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "pasta", "name": "Pasta", "perServing": {"calories": 900, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "breakfast", "recipeId": "eggs", "servings": 1.5},
+          {"day": "2026-12-07", "slot": "lunch", "recipeId": "pasta", "servings": 0.5},
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "wrap", "servings": 1}
+        ],
+        "counts": {"slotsAsked": 3, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 3 meals for 1 day."]
+      }
+    },
+    {
+      "id": "no-goal",
+      "why": "No goal: nothing is picked and no slot is counted as left. The empty slot is still counted as asked, so the summary is the plain line.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": null,
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Nothing to suggest."]
+      }
+    },
+    {
+      "id": "a-goal-of-zero-calories-is-no-goal",
+      "why": "Calories not above 0 is no goal, whatever the other figures say.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner"],
+      "goal": {"calories": 0, "proteinG": 150, "carbsG": 200, "fatG": 60},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 40, "carbsG": 50, "fatG": 15}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [],
+        "counts": {"slotsAsked": 1, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Nothing to suggest."]
+      }
+    },
+    {
+      "id": "two-days-two-meals",
+      "why": "Goal 1000, lunch and dinner on two days. Each lunch: k 2, T 500, Alpha 1 exact (its second use on day 2). Each dinner: T 500, Alpha is on the day, Bravo 1 = 450 beats 1.5 = 675.",
+      "today": "2026-12-07",
+      "days": ["2026-12-07", "2026-12-08"],
+      "slots": ["lunch", "dinner"],
+      "goal": {"calories": 1000, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "alpha", "name": "Alpha", "perServing": {"calories": 500, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []},
+        {"id": "bravo", "name": "Bravo", "perServing": {"calories": 450, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "lunch", "recipeId": "alpha", "servings": 1},
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "bravo", "servings": 1},
+          {"day": "2026-12-08", "slot": "lunch", "recipeId": "alpha", "servings": 1},
+          {"day": "2026-12-08", "slot": "dinner", "recipeId": "bravo", "servings": 1}
+        ],
+        "counts": {"slotsAsked": 4, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 4 meals for 2 days."]
+      }
+    },
+    {
+      "id": "a-snack-tag",
+      "why": "Nuts carries snack; nothing carries dinner, so dinner takes only recipes with no meal tag: Curry. Dinner: k 2, T 400, Curry 0.5 = 300 (100 under) beats 1 = 600 (200 over). Snack: running 300, T 500, Nuts 2 = 400 (100 under).",
+      "today": "2026-12-07",
+      "days": ["2026-12-07"],
+      "slots": ["dinner", "snack"],
+      "goal": {"calories": 800, "proteinG": 0, "carbsG": 0, "fatG": 0},
+      "chip": null,
+      "recipes": [
+        {"id": "nuts", "name": "Nuts", "perServing": {"calories": 200, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": ["snack"]},
+        {"id": "curry", "name": "Curry", "perServing": {"calories": 600, "proteinG": 0, "carbsG": 0, "fatG": 0}, "tags": []}
+      ],
+      "planned": [],
+      "expect": {
+        "picks": [
+          {"day": "2026-12-07", "slot": "dinner", "recipeId": "curry", "servings": 0.5},
+          {"day": "2026-12-07", "slot": "snack", "recipeId": "nuts", "servings": 2}
+        ],
+        "counts": {"slotsAsked": 2, "leftNoRecipe": 0, "leftGoalReached": 0, "recipesWithoutMacros": 0, "daysSkipped": 0},
+        "summary": ["Suggested 2 meals for 1 day."]
+      }
+    }
+  ]
+}

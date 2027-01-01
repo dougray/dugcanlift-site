@@ -26,6 +26,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   /** The stored shape: strings, trimmed, no blanks, no duplicates, in the
    *  order the coach ticked them. Anything else in the array is dropped
    *  rather than failing -- a picks list is not worth losing a backup over. */
@@ -133,8 +146,10 @@
     });
     if (!n) return '';
     var placeCount = Object.keys(places).length;
-    return n + (n === 1 ? ' item at ' : ' items at ')
-      + placeCount + (placeCount === 1 ? ' place' : ' places');
+    return t('{items} at {places}', {
+      items: tn(n, '{n} item', '{n} items'),
+      places: tn(placeCount, '{n} place', '{n} places'),
+    });
   }
 
   /* ---------------- how old a place's numbers are ---------------- */
@@ -208,9 +223,9 @@
   function dateLine(chain, locale) {
     var published = documentText(chain && chain.publishedOn, locale);
     var checked = dayText(chain && chain.checkedOn, locale);
-    if (published && checked) return 'Published ' + published + ' · checked ' + checked;
-    if (published) return 'Published ' + published;
-    if (checked) return 'Checked ' + checked;
+    if (published && checked) return t('Published {published} · checked {checked}', { published: published, checked: checked });
+    if (published) return t('Published {date}', { date: published });
+    if (checked) return t('Checked {date}', { date: checked });
     return '';
   }
 

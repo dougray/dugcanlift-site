@@ -414,6 +414,9 @@ table.grid tr.side-sub td { padding-top: 0; text-align: left; }
  * width rather than into the label. */
 .statline span:last-child { text-align: right; }
 
+/* A tape reading: plain text, never colored (tape.js). */
+.tapeline { margin: 6px 0; }
+
 /* Saturated fat, sugar and sodium: a quiet heading per block, no bars. */
 .nutrient-heading {
   margin: 14px 0 0;
@@ -561,6 +564,10 @@ table.grid th {
 table.grid th:first-child, table.grid td:first-child { text-align: left; }
 table.grid tr:last-child td { border-bottom: none; }
 table.grid td.under { color: var(--accent-text); }
+
+/* The dough table's headings wrap: Spanish "% de panadero" on one line pushed
+ * the whole page sideways at 375px. */
+#dough-table th { white-space: normal; }
 
 /* The prescription editor's number fields. At phone width the card sits
  * inside the form's card, and the general 12px input padding plus the grid's
@@ -885,6 +892,26 @@ canvas.route {
 }
 
 .roadpicktext { flex: 1; }
+
+/* A setting that is on or off: the whole row is the label. */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  font-size: 17px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+  text-transform: none;
+}
+.toggle input[type=checkbox] {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .roadpicktext .muted { font-size: 14px; }
 
 /* The shopping list. A line is its tick and text, as a road pick is, with
@@ -933,6 +960,100 @@ canvas.route {
 @media (min-width: 520px) {
   .shopactions { margin-left: 0; }
 }
+
+/* "Group by aisle", above the list it changes, and an aisle's heading
+   inside it. The heading is a quiet label: grouping moves lines and changes
+   nothing about them. */
+.switchrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 4px 8px;
+  font-size: 16px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+  text-transform: none;
+}
+.switchrow input[type=checkbox] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#shop-list .aislehead {
+  margin: 18px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#shop-list .aislehead:first-child { margin-top: 0; }
+#shop-list .aislehead + .shoprow { border-top: none; padding-top: 4px; }
+
+/* Cook mode: the whole screen, one step in large type, Back / Ingredients /
+   Next along the bottom where a thumb is. A long step scrolls inside its own
+   box rather than being cut off, and the buttons never move. */
+#cook-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px)
+           calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px);
+}
+#cook-mode.hidden { display: none !important; }
+body.cooking { overflow: hidden; }
+.cm-head { display: flex; align-items: center; gap: 12px; }
+.cm-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+/* Focus lands on the title so a screen reader starts at the recipe's name;
+   it is not a control, so it draws no ring. */
+.cm-head h2:focus { outline: none; }
+.cm-head button { flex: 0 0 auto; }
+#cm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  max-width: 46rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 0;
+  touch-action: pan-y;
+}
+.cm-label { margin: 0 0 12px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.cm-step { margin: 0; font-size: clamp(22px, 4.2vw, 32px); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+#cm-ingredients {
+  flex: 0 1 auto;
+  max-height: 45vh;
+  overflow-y: auto;
+  max-width: 46rem;
+  width: 100%;
+  margin: 0 auto 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--card-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+#cm-ingredients.hidden { display: none !important; }
+.cm-servings { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
+.cm-servings button { width: 48px; padding: 8px 0; font-size: 20px; }
+#cm-ingredient-list { margin: 0; padding-left: 20px; font-size: 18px; }
+#cm-ingredient-list li { margin: 4px 0; overflow-wrap: anywhere; }
+.cm-foot { display: flex; gap: 12px; max-width: 46rem; width: 100%; margin: 0 auto; }
+.cm-foot button { flex: 1 1 0; min-width: 0; padding: 14px 8px; }
+
+/* A recipe's tags: chips above the list to filter by, and in the editor the
+   recipe's own, each with a remove button. */
+#recipe-tags { margin: 4px 0 4px; flex-wrap: wrap; }
+.tagchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.tagchips .chip { display: inline-flex; align-items: center; gap: 6px; }
+.tagadd { margin-top: 0; align-items: center; }
+.tagadd > input { flex: 1 1 auto; min-width: 0; }
+.tagadd > button { flex: 0 0 auto; }
+.recipetags { margin: 4px 0 0; }
 
 /* Booked -- what the coach sent, beside what the client logged.
  *
@@ -994,3 +1115,56 @@ canvas.route {
   #printout .print-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
     font-family: inherit; font-size: 11pt; line-height: 1.35; }
 }
+
+/* Cook week tools. A planned meal can be dragged onto any meal of the week;
+ * the slot under the drag is outlined in the accent, with no words. Move on
+ * each meal does the same without a drag. */
+#plan-days .planmeal[draggable=true] { cursor: grab; }
+.planrow.droptarget {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Fill this week: the meals to fill as four ticks, then the review, a day at
+ * a time, in the plan's own row shape. */
+.fillset { border: none; padding: 0; margin: 14px 0 0; }
+.fillset legend, .filllabel {
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0;
+  margin: 0 0 6px;
+}
+.filllabel { margin-top: 14px; }
+.fillslots { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.fillslot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 44px;
+  font-size: 17px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+}
+.fillslot input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+#fill-summary p { margin: 6px 0; }
+.fillday { padding: 12px 0; border-top: 1px solid var(--rule); }
+.fillday:first-child { border-top: none; }
+/* The meal's name sits level with its first line, not halfway down it. */
+.fillday .planrow { align-items: baseline; }
+.planrow > .fillmeals { display: flex; flex-direction: column; gap: 8px; flex: 1 1 14rem; min-width: 0; }
+/* A meal line's basis is a width in the plan's rows; in this column it would
+   be a height. */
+.fillmeals > .planmeal { flex: none; }
+.fillmeals > .muted { margin: 0; }
+.planmeal select.fillservings { width: auto; flex: 0 0 auto; padding-top: 8px; padding-bottom: 8px; }
+
+/* Add all to the list: a recipe a line, its servings beside it. */
+.addallrow { align-items: center; flex-wrap: wrap; }
+.addallrow > span:first-child { flex: 1 1 10rem; }
+.addallrow > input[type=number] { flex: 0 0 6rem; width: 6rem; }
+.addallrow > .muted { flex: 0 0 auto; }

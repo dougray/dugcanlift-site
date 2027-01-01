@@ -1086,7 +1086,9 @@ input:focus, select:focus, textarea:focus {
 }
 .home-h2 + .home-lede { margin-top: -0.6rem; }
 
-.live-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.live-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; }
+.live-cards > * { grid-column: span 2; }
+.live-cards > :nth-child(n + 4) { grid-column: span 3; } // five cards: three, then two wider ones
 .live-card { padding: 1.6rem; gap: 0.9rem; }
 .live-card .app-card-title { font-size: 1.6rem; }
 .live-where {
@@ -1208,6 +1210,7 @@ input:focus, select:focus, textarea:focus {
 
 @media screen and (max-width: 900px) {
   .app-pair, .tool-rows, .post-cards, .live-cards, .help-cards, .beta-lanes { grid-template-columns: minmax(0, 1fr); }
+  .live-cards > :nth-child(n) { grid-column: auto; }
   .home-collage { height: 26rem; flex-basis: 100%; max-width: 24rem; }
 }
 @media screen and (max-width: 600px) {
