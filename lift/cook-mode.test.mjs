@@ -170,14 +170,14 @@ test('"Group by aisle" is on unless this device turned it off, and is never in a
   assert.equal(LiftShopping.groupsByAisle(storage('false')), false);
   assert.equal(LiftShopping.GROUP_KEY, 'lift.shoppingByAisle');
   assert.ok(!read('lift/backup.js').includes('shoppingByAisle'));
-  assert.match(slice('function renderShopping() {', '\n}\n'), /switchRow\('Group by aisle'/);
+  assert.match(slice('function renderShopping() {', '\n}\n'), /switchRow\(t\('Group by aisle'\)/);
 });
 
 /* ---------------- cook mode ---------------- */
 
 test('Cook is on every recipe card and opens cook mode', () => {
   const card = slice('function renderRecipes() {', '\n}\n');
-  assert.match(card, /el\('button', 'ghost', 'Cook'\)/);
+  assert.match(card, /el\('button', 'ghost', t\('Cook'\)\)/);
   assert.match(card, /openCookMode\(r\.id\)/);
 });
 

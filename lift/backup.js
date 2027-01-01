@@ -49,6 +49,19 @@
  *      keeps its tags and gains the file's; nothing is ever removed. A file
  *      written before tags restores unchanged. Tags never reach a plan, a
  *      total or the shopping list.
+ *
+ *   9. A drink's volume is `food[].amountMl`: a number above 0, milliliters
+ *      always, only on an entry logged from a per-100 ml product, with
+ *      `servings: 1` and figures that are the totals for that volume, never
+ *      beside `amountGrams`, and omitted otherwise -- never `0`, `null` or a
+ *      string. Read and written so; a file that spells it any other way reads as
+ *      an entry with no volume, which is how a drink logged before the field
+ *      reads, and is not failed. See food-amount.js.
+ *
+ *   8. A food's figures are for one serving and `servings` multiplies them. An
+ *      iPhone record under `ext.ios.food` with no `quantity` is from a build
+ *      that wrote its typed amount as `servings` (140 for 140 g) beside
+ *      figures that were already totals, so it is read as one serving.
  */
 (function (global) {
   'use strict';
@@ -63,9 +76,10 @@
   var NEVER_BACKED_UP = ['shopping'];
 
   /** Sections this build stores but writes only when it has some: the
-   *  shopping list's added items and notes (rule 5). Never kept as unknown
-   *  sections, or a stale copy would ride back out over the device's own. */
-  var OPTIONAL = ['shoppingItems', 'shoppingNotes', 'tape'];
+   *  shopping list's added items and notes (rule 5) and the foods remembered
+   *  against barcodes (remembered.js). Never kept as unknown sections, or a
+   *  stale copy would ride back out over the device's own. */
+  var OPTIONAL = ['shoppingItems', 'shoppingNotes', 'tape', 'rememberedBarcodes'];
 
   var handled = function (k) {
     return STORED.indexOf(k) !== -1 || NEVER_BACKED_UP.indexOf(k) !== -1 || OPTIONAL.indexOf(k) !== -1;
@@ -280,6 +294,59 @@
   }
 
   /**
+   * Rule 8. Returns the arriving food with an older iPhone record read as one
+   * serving. Two things are changed in place:
+   *
+   * - `ext.ios.food[id]` gains `quantity`, which is what a newer iPhone writes,
+   *   so the preserved `ext` no longer claims the old meaning for a record
+   *   whose servings may be changed here later.
+   * - `held`, this device's own food: an untouched copy of an old record, from
+   *   a restore made before this rule, is repaired. One changed since is the
+   *   person's, and is left alone.
+   */
+  function foodFromIos(food, held, ext) {
+    var section = ext && ext.ios && ext.ios.food;
+    var at = new Map();
+    (held || []).forEach(function (h, i) { if (h && h.id != null) at.set(idKey(h.id), i); });
+    return (food || []).map(function (e) {
+      var extras = e && extrasFor(section, e.id);
+      if (!extras || extras.quantity !== undefined) return e;
+      var wrote = typeof e.servings === 'number' && isFinite(e.servings) && e.servings > 0 ? e.servings : 1;
+      var i = at.get(idKey(e.id));
+      if (i !== undefined && held[i].servings === e.servings && held[i].calories === e.calories) {
+        held[i] = Object.assign({}, held[i], { servings: 1 });
+      }
+      if (i === undefined || held[i].servings === 1) extras.quantity = wrote;
+      return Object.assign({}, e, { servings: 1 });
+    });
+  }
+
+  /** Whether `entry` has an `amountMl` the format allows, as it stands. */
+  function amountMlHeld(entry) {
+    if (!entry || typeof entry !== 'object' || !('amountMl' in entry)) return null;
+    var ml = entry.amountMl;
+    return typeof ml === 'number' && isFinite(ml) && ml > 0
+      && !(Number(entry.amountGrams) > 0)
+      && (entry.servings == null || Number(entry.servings) === 1);
+  }
+
+  /**
+   * Rule 9. The food with `amountMl` only where the format allows it: a number
+   * above 0, `servings` 1, no `amountGrams`. Anywhere else the key is left out
+   * rather than the record refused. New objects where one changes; the file's
+   * own are left as they were, and the same array's other records are shared.
+   */
+  function foodAmountMl(food) {
+    return (food || []).map(function (e) {
+      var held = amountMlHeld(e);
+      if (held === null || held) return e;
+      var copy = Object.assign({}, e);
+      delete copy.amountMl;
+      return copy;
+    });
+  }
+
+  /**
    * The same for recipes, from `ext.ios.recipes`, into nutritionPerServing. A
    * recipe with no macros has nowhere to hold them -- nutrition cannot exist
    * without calories -- so it is left as it is.
@@ -355,6 +422,8 @@
     unknownSections: unknownSections,
     buildData: buildData,
     foodWithIosDetails: foodWithIosDetails,
+    foodFromIos: foodFromIos,
+    foodAmountMl: foodAmountMl,
     recipesWithIosDetails: recipesWithIosDetails,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

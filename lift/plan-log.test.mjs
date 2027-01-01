@@ -1008,9 +1008,10 @@ test('the words a coach reads and the words a lifter reads are the same words', 
   const coach = readFileSync('coach/plan-log.js', 'utf8');
   // The meal clause and the slots are Coach's too: a booked dinner is the same
   // fact read by two people, and `2 meals booked` is how Coach says it.
-  ['not logged', 'not booked', "'Asked '", "'Logged'", 'Asked \' + plural(',
-    "'meal booked', 'meals booked'", "'Breakfast', 'Lunch', 'Dinner', 'Snack'",
-    "'serving', 'servings'", "out.push('Meals')"]
+  ['not logged', 'not booked', "t('Asked')", "t('Logged')",
+    "'Asked {asked} · logged {logged}'", "'Asked {n} sets · logged {logged}'",
+    "'{n} meal booked', '{n} meals booked'", "'Breakfast', 'Lunch', 'Dinner', 'Snack'",
+    "'{n} serving', '{n} servings'", "out.push(t('Meals'))"]
     .forEach((phrase) => assert.ok(coach.includes(phrase),
       `${phrase} is no longer Coach’s wording -- the two have drifted`));
 });

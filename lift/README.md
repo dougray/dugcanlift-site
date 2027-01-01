@@ -2,6 +2,50 @@
 
 A progressive web app for tracking food and training, served from `/lift/`.
 
+## Barcodes
+
+A typed barcode is answered in the browser and never sent anywhere: what the
+person entered before (`remembered.js`), then USDA's branded foods
+(`branded-foods.js`), then "enter it once". Names still go to Open Food Facts, and
+are also searched in the same database once it is on the device (below).
+
+The database (47 MB, 21 MB gzipped) is in no repository. `branded-foods.json`,
+dugcanlift-kit's bytes, names a release asset and both its hashes;
+`node script/fetch-branded-foods.mjs` puts it in `foods-db/` (gitignored),
+where Jekyll copies it into the site. The page downloads it from this site on
+the first barcode, checks it, keeps it in the `lift-branded-foods` cache (not
+the shell's, so an app update leaves it) and reads single pages of it with
+`sqlite-read.js`, a read-only reader that `sqlite-read.test.mjs` checks against
+SQLite itself. A new release: copy the kit's new `branded-foods.json` here.
+
+There is no camera scanning on the web. A drink is listed per 100 ml, so it is
+logged in ml or fl oz and carries `amountMl` (BACKUP-FORMAT) in place of
+`amountGrams`: milliliters always, `servings` 1, the figures the totals for that
+volume. Its amount can be corrected, and the figures rescale by new over old as a
+weighed entry's do (`food-amount.js`). Its name still ends in the volume, so a
+build that does not know the field reads what was poured. A name that ends in
+the amount logged, a volume or a weight ("Oats, 40 g", as Android writes it),
+follows a corrected amount (`savedName`); any other size in a name is left. A drink logged before
+that has no `amountMl` and edits by servings as it did. A remembered food cannot
+be a drink: it is per 100 g.
+
+### Name search (`name-search.js`)
+
+A name typed into the food search is also looked up in the same file, and
+nothing is sent for it: remembered foods first, then USDA's. It is read only
+when the file is already on the device: a name search never starts the 21 MB
+download by itself, and offers it instead. The `search` table is FTS5
+(contentless, `detail=none`, `unicode61 remove_diacritics 2`); `sqlite-read.js`
+has no SQL, so `name-search.js` reads the index's own files: `search_idx` to the
+leaf page a word starts on, then that page and the few after it, each a
+`search_data` row. Every word but the last must be a whole word and the last
+may be a start, as LIFT iPhone's FTS5 search does. At most 1,500 matches are ranked (by code,
+when more match), a name that starts with what was typed first, then the shorter
+name, and the best 25 are shown. `name-search.test.mjs` checks the reader against
+SQLite's own `MATCH` on the real file. Measured on it, in a browser, a search
+takes 10 to 220 ms and reads 0.1 to 3.2 MB of the 47; a scan of `products`
+instead reads all 34 MB and takes about 2 s.
+
 ## Left and right (`sides.js`)
 
 A set may record a side. **Absent means both**, which is what every set logged
@@ -819,3 +863,65 @@ A port of LIFT iOS's `ProgressRules.swift` and `ProgressPhotoStore` (lift-ios
   byte of the original's metadata behind, location included. The screen says
   in its own words that photos stay in this browser. A before/after view lays
   one over the other with a slider.
+
+## Street maps (`map/`)
+
+A run's route is drawn over streets when the person has downloaded the streets
+around it, and as the plain canvas line otherwise. Nothing is asked of any
+server while a map is on screen: tiles come from Cache Storage, and the styles,
+fonts and library from this site. The one request is the download the person
+starts in Home -> Maps, to OpenFreeMap, from `map.js`'s marked download section
+and nowhere else.
+
+**`lift/map/` is dugcanlift-kit's `map/` folder at tag 1.18.1, copied byte for byte** -- the
+kit's `web/` files (`map.js`, `maplibre-gl.js`, `maplibre-gl.css`,
+`LICENSE-maplibre.txt`, `VENDOR.md`) flattened into `lift/map/`, where `map.js`
+looks for its stylesheet, styles and fonts, beside `style-light.json`,
+`style-dark.json`, `tile-size-sample.json` (the measured tile sizes behind
+`typicalBytes`, evidence only: nothing loads it), `fonts/` (all 256 glyph ranges, 251 of them empty files: a
+map may ask for any) and `map-files.sha256`. `map.test.mjs` hashes every file
+against the manifest, so a file edited here, or a copy taken without the
+manifest, fails. **Never edit a file in `lift/map/`**, and never re-write the
+manifest by hand: change it in the kit, run `node map/write-checksum.mjs`
+there, and copy the folder over with the manifest. Coach web carries the same
+files.
+
+- **MapLibre GL JS 5.24.0** is a classic script (6.x is ES modules only, which
+  needs a dynamic `import(`). It is 1 MB (275 KB gzipped), so it is **not a
+  startup script** and not in the install bundle: `app.js` adds the tag the first time a route is drawn with a
+  finished area in the store (`loadMapEngine`), and until it arrives, and for
+  good with no WebGL, the route is the plain line. `map.js` (38 KB) is the only
+  map script in `index.html`. The library's worker is built from a Blob inside
+  it, so it requests nothing; if a Content-Security-Policy is ever added it
+  needs `worker-src blob:`.
+- **The no-network rule**: no `lift/*.js` other than `jsqr.js` may contain
+  `openfreemap` or a `fetch(` of an absolute address. `lift/map/map.js` may, and
+  the vendored `maplibre-gl.js` (which contains `fetch(` and `XMLHttpRequest`)
+  is exempt **by its pinned hash**, from `VENDOR.md`, and nothing else in the
+  folder is: any other script there fails `map.test.mjs`. That is also why the
+  credits links to OpenFreeMap and OpenStreetMap are written in `index.html`.
+- **What an update keeps.** Tiles are in the Cache Storage cache
+  `lift-map-tiles`, which `sw.js` never writes. The engine and the glyph ranges
+  (1 MB and up to 256 small files) are **not in `SHELL`**: one 404 there would
+  fail the whole install, and every install would pay for files most people
+  never use. `sw.js` serves `/lift/map/*` that is not in the shell cache-first
+  from a map-owned cache, `lift-map-assets-<first 8 hex of the engine's
+  sha256>`, filled the first time a map asks and kept across shell bumps; a
+  miss while offline is a 404, never the shell page. A new engine is a new
+  cache name, and `cachesToDelete` prunes the old one. `SHELL` holds `map.js`,
+  the css, the two styles and the licence texts. **Cache Storage is per
+  origin and www.dugcanlift.com also serves `/coach/`**, so an update deletes
+  only `lift-` caches (old shells and old asset caches): never `lift-map-tiles`,
+  never anything of Coach's. `map.test.mjs` runs all of it through the real
+  `sw.js`. The area index is `lift.mapAreas` in localStorage; neither it nor a
+  tile is in a backup. Bump `CACHE` for any change to the shell's map files, and
+  update `MAP_ASSETS` in `sw.js` when the engine changes (the test says if they
+  disagree).
+- **Home -> Maps** lists the areas (size, date) with **Update** and **Delete**,
+  an unfinished one with **Try again**, and **Download streets around here**
+  (the browser asks where you are only on that tap) and **...around your last
+  run**. The words are `LiftMap.copy`'s, LIFT iPhone's. Update downloads the
+  area again and removes the old one only once the new one has finished.
+- **Licenses** are under Maps -> Credits and licenses: OpenStreetMap (ODbL
+  1.0), OpenFreeMap, MapLibre GL JS (BSD-3-Clause, `map/LICENSE-maplibre.txt`)
+  and Noto Sans (OFL 1.1, `map/fonts/OFL.txt`); `NOTICE` carries them too.

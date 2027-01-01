@@ -15,6 +15,13 @@
  * `trimNum` itself and a second top-level declaration would stop it loading.
  */
 
+/* Words on screen go through i18n.js's LiftI18n; without it (the node tests)
+ * English. The table's own words (a style's name, a step) are their own keys,
+ * so the saved text, the fixtures and the English screen are unchanged. */
+const doughT = (s, v) => (typeof LiftI18n !== 'undefined' ? LiftI18n.t(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? String(v[k]) : m)));
+const doughTn = (one, other, n, v) => (typeof LiftI18n !== 'undefined' ? LiftI18n.tn(one, other, n, v)
+  : doughT(n === 1 ? one : other, Object.assign({ count: n }, v)));
+
 const DOUGH_GRAMS_PER_OUNCE = 28.349523125;
 
 /* The shared table, copied from fixtures/dough-cases.json. dough.test.mjs
@@ -183,27 +190,28 @@ function doughRows(input) {
   const row = (name, ingredient, percent, isYeast = false) =>
     ({ name, ingredient, grams: flour * percent / 100, percent, isYeast });
   const out = [
-    { name: 'Flour', ingredient: 'bread flour', grams: flour, percent: 100, isYeast: false },
-    row('Water', 'water', p.hydration),
-    row('Salt', 'salt', p.salt),
-    row(type.name, type.ingredient, p.yeast, true),
+    { name: doughT('Flour'), ingredient: 'bread flour', grams: flour, percent: 100, isYeast: false },
+    row(doughT('Water'), 'water', p.hydration),
+    row(doughT('Salt'), 'salt', p.salt),
+    row(doughT(type.name), type.ingredient, p.yeast, true),
   ];
-  if (p.oil > 0) out.push(row('Olive oil', 'olive oil', p.oil));
-  if (p.sugar > 0) out.push(row('Sugar', 'sugar', p.sugar));
+  if (p.oil > 0) out.push(row(doughT('Olive oil'), 'olive oil', p.oil));
+  if (p.sugar > 0) out.push(row(doughT('Sugar'), 'sugar', p.sugar));
   return out;
 }
 
 const doughTotalGrams = (input) => input.pieces * input.pieceGrams;
 
 function doughSummary(input, unit) {
-  const noun = input.pieces === 1 ? 'piece' : 'pieces';
-  return `${input.pieces} ${noun} · ${doughAmountText(input.pieceGrams, unit, false)} each · `
-    + `${doughAmountText(doughTotalGrams(input), unit, false)} of dough`;
+  return doughTn('{count} piece · {each} each · {total} of dough', '{count} pieces · {each} each · {total} of dough',
+    input.pieces, { each: doughAmountText(input.pieceGrams, unit, false),
+      total: doughAmountText(doughTotalGrams(input), unit, false) });
 }
 
 function doughRecipeTitle(input, unit) {
   const style = doughById(DOUGH_STYLES, input.style);
-  return `${style.name} dough, ${input.pieces} × ${doughAmountText(input.pieceGrams, unit, false)}`;
+  return doughT('{style} dough, {pieces} × {weight}',
+    { style: doughT(style.name), pieces: input.pieces, weight: doughAmountText(input.pieceGrams, unit, false) });
 }
 
 function doughText(input, unit) {
@@ -213,7 +221,7 @@ function doughText(input, unit) {
     doughSummary(input, unit),
     ...doughRows(input).map((r) =>
       `${r.name} ${doughAmountText(r.grams, unit, r.isYeast)} · ${doughPercentText(r.percent, r.isYeast)}`),
-    ferment.line,
+    doughT(ferment.line),
   ].join('\n');
 }
 
@@ -232,11 +240,11 @@ function doughSteps(input) {
   const ferment = doughById(DOUGH_FERMENTATIONS, input.fermentation);
   const s = DOUGH_STEPS;
   return [
-    s.mix,
-    s.knead,
-    input.pieces === 1 ? s.divideOne : s.divide.replace('{n}', String(input.pieces)),
-    ferment.step,
-    s.bake,
+    doughT(s.mix),
+    doughT(s.knead),
+    input.pieces === 1 ? doughT(s.divideOne) : doughT(s.divide, { n: String(input.pieces) }),
+    doughT(ferment.step),
+    doughT(s.bake),
   ];
 }
 
@@ -254,7 +262,7 @@ const COOK_TEXT_COUNT_UNIT = '\u0000count';
 
 /* CookFormat.trimmed's twin, as app.js's trimNum is. */
 const cookTextTrimmed = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
-const cookTextServingsLabel = (v) => (v === 1 ? '1 serving' : `${cookTextTrimmed(v)} servings`);
+const cookTextServingsLabel = (v) => doughTn('{count} serving', '{count} servings', v, { count: cookTextTrimmed(v) });
 
 /* ShoppingAmountFormat: two decimals, half-up on the shortest decimal string,
  * a count printed bare, units sorted, " + " between. */
@@ -272,12 +280,12 @@ const cookTextMacrosSet = (m) => !!m && [m.calories, m.proteinG, m.carbsG, m.fat
  * nothing in it is left out. No trailing newline. */
 function recipeText({ title, servings, ingredients, steps, perServing }) {
   const out = [title, cookTextServingsLabel(servings)];
-  if (ingredients.length) out.push('', 'Ingredients', ...ingredients.map((i) => `- ${i}`));
-  if (steps.length) out.push('', 'Steps', ...steps.map((s, i) => `${i + 1}. ${s}`));
+  if (ingredients.length) out.push('', doughT('Ingredients'), ...ingredients.map((i) => `- ${i}`));
+  if (steps.length) out.push('', doughT('Steps'), ...steps.map((s, i) => `${i + 1}. ${s}`));
   if (cookTextMacrosSet(perServing)) {
     const n = (v) => doughRoundText(v, 0);
-    out.push('', `Per serving: ${n(perServing.calories)} kcal, ${n(perServing.proteinG)} g protein, `
-      + `${n(perServing.carbsG)} g carbs, ${n(perServing.fatG)} g fat`);
+    out.push('', doughT('Per serving: {kcal} kcal, {protein} g protein, {carbs} g carbs, {fat} g fat',
+      { kcal: n(perServing.calories), protein: n(perServing.proteinG), carbs: n(perServing.carbsG), fat: n(perServing.fatG) }));
   }
   return out.join('\n');
 }
@@ -295,7 +303,7 @@ const cookTextNewUnparsed = (name, unparsed) =>
  * A line is { name, amounts, unparsed, checked, note }. An unparsed line reads
  * once: text that repeats the name is not printed after it. */
 function shoppingListText(sections, grouped) {
-  const out = ['Shopping list'];
+  const out = [doughT('Shopping list')];
   const indent = grouped ? '  ' : '';
   for (const section of sections) {
     if (!section.lines.length) continue;
@@ -305,7 +313,7 @@ function shoppingListText(sections, grouped) {
         ...cookTextNewUnparsed(line.name, line.unparsed)]
         .filter((p) => p !== null).join(' + ');
       out.push(`${indent}[${line.checked ? 'x' : ' '}] ${line.name}${parts ? `, ${parts}` : ''}`);
-      if (line.note) out.push(`${indent}    note: ${line.note}`);
+      if (line.note) out.push(`${indent}    ${doughT('note:')} ${line.note}`);
     }
   }
   return out.join('\n');

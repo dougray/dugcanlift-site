@@ -1,0 +1,81 @@
+{
+ "note": "What tape-share-link.txt holds, written by LIFT web's encoder (tape.js) from tape-share-input.json. Each day with a reading: k (days after r), its date, tm exactly as sent (wire code -> inches, site order), and tape, the same readings under BACKUP-FORMAT's names. 2026-11-17 and 2026-12-01 carry tm and no body weight: a tm-only day is still a day. 2026-11-28 has all thirteen sites. Inches always; a kilogram client shows centimeters (one decimal). Never regenerate from a native encoder.",
+ "r": "2026-11-01",
+ "t": "2026-12-02",
+ "days": [
+  {
+   "k": 2,
+   "date": "2026-11-03",
+   "tm": {
+    "wa": 33.5,
+    "hi": 39,
+    "la": 14.5,
+    "ra": 14.75
+   },
+   "tape": {
+    "waist": 33.5,
+    "hips": 39,
+    "leftArm": 14.5,
+    "rightArm": 14.75
+   },
+   "bw": 186.4
+  },
+  {
+   "k": 16,
+   "date": "2026-11-17",
+   "tm": {
+    "n": 15.25,
+    "wa": 33
+   },
+   "tape": {
+    "waist": 33,
+    "neck": 15.25
+   }
+  },
+  {
+   "k": 27,
+   "date": "2026-11-28",
+   "tm": {
+    "n": 15,
+    "sh": 47.25,
+    "ch": 41.5,
+    "wa": 32.5,
+    "hi": 38.75,
+    "la": 14.76,
+    "ra": 15,
+    "lf": 11.5,
+    "rf": 11.75,
+    "lt": 23.62,
+    "rt": 23.5,
+    "lc": 14.25,
+    "rc": 14.5
+   },
+   "tape": {
+    "neck": 15,
+    "shoulders": 47.25,
+    "chest": 41.5,
+    "waist": 32.5,
+    "hips": 38.75,
+    "leftArm": 14.76,
+    "rightArm": 15,
+    "leftForearm": 11.5,
+    "rightForearm": 11.75,
+    "leftThigh": 23.62,
+    "rightThigh": 23.5,
+    "leftCalf": 14.25,
+    "rightCalf": 14.5
+   },
+   "bw": 184.2
+  },
+  {
+   "k": 30,
+   "date": "2026-12-01",
+   "tm": {
+    "rt": 23.75
+   },
+   "tape": {
+    "rightThigh": 23.75
+   }
+  }
+ ]
+}

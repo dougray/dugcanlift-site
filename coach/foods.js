@@ -34,6 +34,13 @@ let foodLibraryError = null;
  * The file is a verbatim copy of the dugcanlift-site repo's lift/foods.json,
  * built there by scripts/build_foods_json.py. That repo is the source of
  * truth: rebuild there and copy, never edit this copy. */
+/* A row's label goes through i18n.js's `t`. Loaded without it, as the tests
+ * load this file, it is the English. */
+function foodsText(text, vars) {
+  if (typeof t === 'function') return t(text, vars);
+  return text.replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? String(vars[k]) : m));
+}
+
 async function loadFoodLibrary() {
   if (foodLibrary || foodLibraryError) return foodLibrary;
   try {
@@ -57,8 +64,10 @@ async function loadFoodLibrary() {
         sugarG: perGram(sugarG),
         sodiumMg: perGram(sodiumMg),
       },
-      label: `${Math.round(calories)} kcal per 100 g · P ${Math.round(proteinG)}`
-           + ` C ${Math.round(carbsG)} F ${Math.round(fatG)}`,
+      label: foodsText('{kcal} kcal per 100 g · P {protein} C {carbs} F {fat}', {
+        kcal: Math.round(calories), protein: Math.round(proteinG),
+        carbs: Math.round(carbsG), fat: Math.round(fatG),
+      }),
     }));
   } catch (e) {
     foodLibraryError = e.message;
@@ -140,7 +149,11 @@ function parseFoodProduct(product) {
   if (!values) return null;
 
   const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands;
-  const basis = per100 ? 'per 100 g' : 'per serving';
+
+  const figures = {
+    kcal: Math.round(values.calories), protein: Math.round(values.proteinG),
+    carbs: Math.round(values.carbsG), fat: Math.round(values.fatG),
+  };
 
   return {
     name: brand ? `${product.product_name} (${brand})` : product.product_name,
@@ -152,8 +165,9 @@ function parseFoodProduct(product) {
           saturatedFatG: perGram(values.saturatedFatG), sugarG: perGram(values.sugarG),
           sodiumMg: perGram(values.sodiumMg) }
       : values,
-    label: `${Math.round(values.calories)} kcal ${basis} · P ${Math.round(values.proteinG)}`
-         + ` C ${Math.round(values.carbsG)} F ${Math.round(values.fatG)}`,
+    label: per100
+      ? foodsText('{kcal} kcal per 100 g · P {protein} C {carbs} F {fat}', figures)
+      : foodsText('{kcal} kcal per serving · P {protein} C {carbs} F {fat}', figures),
   };
 }
 

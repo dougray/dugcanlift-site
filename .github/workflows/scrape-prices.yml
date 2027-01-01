@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write        # required for the bot to push the updated prices
+      actions: write         # required to start the Pages run that publishes them
     env:
       # Set as repository secrets from a Tailscale OAuth client tagged tag:ci.
       # Mapped into env so the alert steps can test for their presence: an
@@ -77,21 +78,32 @@ jobs:
           # A push by hand while this is mid-run would otherwise fail the job on
           # a non-fast-forward. Rebase and retry rather than lose the scrape.
           for attempt in 1 2 3; do
-            git push && exit 0
+            git push && { echo "pushed=true" >> "$GITHUB_OUTPUT"; exit 0; }
             echo "push rejected, rebasing (attempt $attempt)"
             git pull --rebase origin main
           done
           echo "could not push after three attempts" >&2
           exit 1
 
+      # A push made with the built-in token starts no other workflow, so
+      # pages.yml has to be asked for. workflow_dispatch is one of the two
+      # events GitHub does start from that token. Without this the new prices
+      # sit on main unpublished until somebody else pushes.
+      - name: Publish the new prices
+        id: publish
+        if: steps.commit.outputs.pushed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+
       # ---- alerting ---------------------------------------------------------
       # ntfy is reachable only over the tailnet, so the runner
       # joins as an ephemeral tag:ci node just long enough to post. Runs after
       # everything else, even when a step failed, and only speaks up when
-      # something is wrong: a row without a price, a scraper crash, or a push
-      # that did not land.
+      # something is wrong: a row without a price, a scraper crash, a push
+      # that did not land, or a publish that could not be started.
       - name: Join the tailnet
-        if: always() && env.TS_OAUTH_CLIENT_ID != '' && env.NTFY_URL != '' && (steps.scrape.outcome != 'success' || steps.commit.outcome != 'success' || steps.scrape.outputs.unpriced != '0')
+        if: always() && env.TS_OAUTH_CLIENT_ID != '' && env.NTFY_URL != '' && (steps.scrape.outcome != 'success' || steps.commit.outcome != 'success' || steps.publish.outcome == 'failure' || steps.scrape.outputs.unpriced != '0')
         uses: tailscale/github-action@v3
         with:
           oauth-client-id: ${{ env.TS_OAUTH_CLIENT_ID }}
@@ -99,10 +111,11 @@ jobs:
           tags: tag:ci
 
       - name: Alert via ntfy
-        if: always() && env.TS_OAUTH_CLIENT_ID != '' && env.NTFY_URL != '' && (steps.scrape.outcome != 'success' || steps.commit.outcome != 'success' || steps.scrape.outputs.unpriced != '0')
+        if: always() && env.TS_OAUTH_CLIENT_ID != '' && env.NTFY_URL != '' && (steps.scrape.outcome != 'success' || steps.commit.outcome != 'success' || steps.publish.outcome == 'failure' || steps.scrape.outputs.unpriced != '0')
         env:
           SCRAPE: ${{ steps.scrape.outcome }}
           COMMIT: ${{ steps.commit.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
           TOTAL: ${{ steps.scrape.outputs.total }}
           UNPRICED: ${{ steps.scrape.outputs.unpriced }}
           NAMES: ${{ steps.scrape.outputs.unpriced_names }}
@@ -112,6 +125,8 @@ jobs:
             title="Price bot: scraper crashed"; body="Run: $RUN_URL"; prio=high; tags=rotating_light
           elif [ "$COMMIT" != "success" ]; then
             title="Price bot: could not push prices"; body="Scraped ${UNPRICED:-?} unpriced of ${TOTAL:-?}. Run: $RUN_URL"; prio=high; tags=rotating_light
+          elif [ "$PUBLISH" = "failure" ]; then
+            title="Price bot: prices pushed but not published"; body="Run: $RUN_URL"; prio=high; tags=rotating_light
           else
             title="Price bot: $UNPRICED of $TOTAL unpriced"; body="$NAMES"; prio=default; tags=warning
           fi

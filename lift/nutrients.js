@@ -22,6 +22,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var FIELDS = ['saturatedFatG', 'sugarG', 'sodiumMg'];
 
   /** A finite, non-negative number, or null. A number-looking string counts,
@@ -165,8 +174,8 @@
   function gramsText(v) { return String(roundGrams(v)); }
   function fieldText(f, v) { return f === 'sodiumMg' ? milligramsText(v) + ' mg' : gramsText(v) + ' g'; }
 
-  var SHORT = { saturatedFatG: 'Sat fat', sugarG: 'Sugar', sodiumMg: 'Sodium' };
-  var LONG = { saturatedFatG: 'Saturated fat', sugarG: 'Sugar', sodiumMg: 'Sodium' };
+  var SHORT = { saturatedFatG: t('Sat fat'), sugarG: t('Sugar'), sodiumMg: t('Sodium') };
+  var LONG = { saturatedFatG: t('Saturated fat'), sugarG: t('Sugar'), sodiumMg: t('Sodium') };
 
   /** "Sat fat 3.1 g · Sugar 12 g · Sodium 540 mg" for what one entry counted
    *  as, naming only what is known. Empty string when none is. */
@@ -196,7 +205,7 @@
       return {
         label: LONG[f],
         value: fieldText(f, fx[i])
-          + (covered < foods ? ' · from ' + covered + ' of ' + foods + ' food' + (foods === 1 ? '' : 's') : ''),
+          + (covered < foods ? tn(' · from {covered} of {count} food', ' · from {covered} of {count} foods', foods, { covered: covered }) : ''),
       };
     }).filter(Boolean);
   }

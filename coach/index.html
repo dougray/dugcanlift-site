@@ -114,6 +114,11 @@
       <div class="card" id="client-weight"></div>
     </div>
 
+    <div class="panel hidden" id="client-tape-panel">
+      <h2>Tape measurements</h2>
+      <div class="card" id="client-tape"></div>
+    </div>
+
     <div class="panel">
       <h2>Lift progression</h2>
       <div id="lift-chips" class="chips"></div>
@@ -151,6 +156,8 @@
       <button class="wide" id="recipe-new">New recipe</button>
       <button class="wide ghost" id="rc-open">From the catalog</button>
       <button class="wide ghost" id="rp-open">Paste a recipe</button>
+      <button class="wide ghost" id="rp-photo">Import from a photo</button>
+      <input type="file" id="rp-photo-input" accept="image/*" multiple class="hidden">
       <button class="wide ghost" id="bm-open">Send recipes from your browser</button>
     </div>
 
@@ -217,12 +224,26 @@
       <label for="recipe-search" class="sronly">Search your recipes</label>
       <input type="search" id="recipe-search" autocomplete="off" placeholder="Search by name or ingredient">
     </div>
+    <div class="chips" id="recipe-tags" aria-label="Tags"></div>
+    <!-- A tag is a collection: its recipes onto one client's list at once. -->
+    <div id="recipe-add-all-wrap" class="hidden">
+      <button class="ghost wide" id="recipe-add-all">Add all to the list</button>
+      <p class="muted small hidden" id="recipe-add-all-note"></p>
+    </div>
     <div id="recipe-list"></div>
   </div>
 
   <div id="recipe-form" class="card hidden">
     <label for="r-name">Name</label>
     <input type="text" id="r-name" placeholder="Beef chili">
+
+    <label for="r-tag-input">Tags</label>
+    <div class="tagchips" id="r-tags"></div>
+    <div class="row tagadd">
+      <input type="text" id="r-tag-input" maxlength="40" autocomplete="off" list="r-tag-suggestions" placeholder="Add tag">
+      <button class="ghost" id="r-tag-add">Add tag</button>
+    </div>
+    <datalist id="r-tag-suggestions"></datalist>
 
     <label for="r-servings">Servings</label>
     <input type="number" id="r-servings" inputmode="decimal" value="4">
@@ -295,8 +316,41 @@
       <label for="plan-client">Planning for</label>
       <select id="plan-client"></select>
       <p class="muted" id="plan-note"></p>
+      <div id="fill-wrap" class="hidden">
+        <button class="ghost wide" id="fill-open">Fill this week</button>
+        <p class="muted small hidden" id="fill-why"></p>
+      </div>
     </div>
+
+    <!-- Fill this week: settings, then the review. Nothing is planned until
+         "Add N meals to the plan" (fill-week-plan.js). -->
+    <div id="fill-panel" class="card hidden">
+      <strong id="fill-title" tabindex="-1">Fill this week</strong>
+      <div id="fill-settings">
+        <p class="muted" id="fill-intro"></p>
+        <fieldset class="fillset">
+          <legend>Meals to fill</legend>
+          <div class="fillslots" id="fill-slots"></div>
+        </fieldset>
+        <div id="fill-chips-wrap">
+          <p class="filllabel" id="fill-chips-label">Recipes</p>
+          <div class="chips" id="fill-chips" role="group" aria-labelledby="fill-chips-label"></div>
+        </div>
+        <p class="muted" id="fill-rules"></p>
+        <button class="wide" id="fill-suggest">Suggest</button>
+        <button class="ghost wide" id="fill-cancel-settings">Cancel</button>
+      </div>
+      <div id="fill-review" class="hidden">
+        <div id="fill-summary"></div>
+        <div id="fill-days"></div>
+        <button class="wide" id="fill-add"></button>
+        <button class="ghost wide" id="fill-back">Back</button>
+        <button class="ghost wide" id="fill-cancel">Cancel</button>
+      </div>
+    </div>
+
     <div id="plan-days"></div>
+    <p class="sronly" id="plan-status" aria-live="polite"></p>
     <div class="card" id="plan-send-card">
       <button class="wide" id="plan-copy">Copy plan link</button>
       <button class="ghost wide" id="plan-mail">Email it</button>
@@ -311,6 +365,19 @@
     <p class="muted">Pick a recipe to place it.</p>
     <div id="picker-list"></div>
     <button class="ghost wide" id="picker-cancel">Cancel</button>
+  </div>
+
+  <!-- Move a planned meal, the way that needs no drag. -->
+  <div id="move-panel" class="card hidden">
+    <strong id="move-title" tabindex="-1"></strong>
+    <label for="move-day">Day</label>
+    <select id="move-day"></select>
+    <label for="move-meal">Meal</label>
+    <select id="move-meal"></select>
+    <div class="row">
+      <button id="move-go">Move</button>
+      <button class="ghost" id="move-cancel">Cancel</button>
+    </div>
   </div>
 
   <!-- One client's list: the lines their planned week needs, and what the
@@ -329,6 +396,10 @@
           <button id="shop-add">Add</button>
         </div>
       </div>
+      <label class="switchrow" for="shop-by-aisle">
+        <input type="checkbox" id="shop-by-aisle" checked>
+        Group by aisle
+      </label>
       <div class="card" id="shop-list"></div>
       <div class="card">
         <button class="ghost wide" id="shop-clear">Clear ticks</button>
@@ -441,6 +512,22 @@
   </div>
 </div>
 
+<!-- "Add all to the list", under a selected tag chip (add-all.js). -->
+<div id="add-all-panel" class="card hidden">
+  <strong id="add-all-title" tabindex="-1">Add all to the list</strong>
+  <p class="muted" id="add-all-heading"></p>
+  <div id="add-all-list"></div>
+  <div id="add-all-client-wrap">
+    <label for="add-all-client">Whose list</label>
+    <select id="add-all-client"></select>
+  </div>
+  <p class="muted" id="add-all-for"></p>
+  <div class="row">
+    <button id="add-all-go">Add</button>
+    <button class="ghost" id="add-all-cancel">Cancel</button>
+  </div>
+</div>
+
 <!-- ---------------- TRAIN ---------------- -->
 <section id="train" class="tab">
   <div class="chips" id="train-sections"></div>
@@ -502,6 +589,28 @@
       <div class="card">
         <div class="chips" id="appearance-mode"></div>
         <p class="muted">System follows your device's light or dark setting.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Language</h2>
+      <div class="card">
+        <div class="chips" id="language-mode"></div>
+        <p class="muted">System follows your browser's language. Spanish is a first
+          translation, still being checked.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Training</h2>
+      <div class="card">
+        <label class="toggle" for="effort-rir">
+          <input type="checkbox" id="effort-rir">
+          <span>Show effort as RIR</span>
+        </label>
+        <p class="muted">RIR is reps in reserve: how many more they could have
+          done. Coach shows it as 10 − RPE and still saves and sends RPE, so you
+          and your clients read the same log.</p>
       </div>
     </div>
 
@@ -580,11 +689,49 @@
 
 </main>
 
+<!-- Cook mode: one step at a time, full screen, the screen held on while it
+     is open (cook-mode.js for the rules, screen-hold.js for the screen). -->
+<div id="cook-mode" class="hidden" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+  <div class="cm-head">
+    <h2 id="cm-title" tabindex="-1"></h2>
+    <button class="ghost" id="cm-close">Done</button>
+  </div>
+  <div id="cm-body">
+    <p class="cm-label" id="cm-label" aria-live="polite"></p>
+    <div class="cm-step" id="cm-step"></div>
+    <div id="cm-empty" class="hidden">
+      <p class="cm-step">This recipe has no steps yet.</p>
+      <button class="wide" id="cm-edit">Edit</button>
+    </div>
+  </div>
+  <div id="cm-ingredients" class="hidden" aria-labelledby="cm-ingredients-title">
+    <strong id="cm-ingredients-title" tabindex="-1">Ingredients</strong>
+    <div class="cm-servings">
+      <button class="ghost" id="cm-fewer" aria-label="Fewer servings">&minus;</button>
+      <span id="cm-servings" aria-live="polite"></span>
+      <button class="ghost" id="cm-more" aria-label="More servings">+</button>
+    </div>
+    <ul id="cm-ingredient-list"></ul>
+  </div>
+  <div class="cm-foot">
+    <button class="ghost" id="cm-back">Back</button>
+    <button class="ghost" id="cm-show-ingredients" aria-expanded="false" aria-controls="cm-ingredients">Ingredients</button>
+    <button id="cm-next">Next</button>
+  </div>
+</div>
+
 <!-- The week on paper, or a recipe or a dough as text: filled and shown only
      while one of the Print buttons is printing (printout.js, dough.js,
      style.css "@media print"). -->
 <div id="printout"></div>
 
+<!-- First, so every script after it can say its words in the chosen language. -->
+<script src="i18n.js"></script>
+<script src="cook/aisles.js"></script>
+<script src="cook/cook-mode.js"></script>
+<script src="cook/tags.js"></script>
+<script src="cook/fill-week.js"></script>
+<script src="cook/copy-name.js"></script>
 <script src="parser.js"></script>
 <script src="recipe-import.js"></script>
 <script src="recipe-link.js"></script>
@@ -592,18 +739,27 @@
 <script src="route.js"></script>
 <script src="nutrients.js"></script>
 <script src="sides.js"></script>
+<script src="dough.js"></script>
+<script src="effort.js"></script>
 <script src="prescriptions.js"></script>
 <script src="recipe-nutrition.js"></script>
 <script src="recipe-catalogue.js"></script>
+<script src="tape.js"></script>
 <script src="share-import.js"></script>
 <script src="client-removal.js"></script>
 <script src="road-picks.js"></script>
 <script src="chart-dates.js"></script>
 <script src="plan-log.js"></script>
 <script src="printout.js"></script>
-<script src="dough.js"></script>
 <script src="shopping.js"></script>
+<script src="recipe-tags.js"></script>
+<script src="screen-hold.js"></script>
+<script src="ocr/photo-text.js"></script>
 <script src="plan-day-totals.js"></script>
+<script src="plan-move.js"></script>
+<script src="duplicate.js"></script>
+<script src="add-all.js"></script>
+<script src="fill-week-plan.js"></script>
 <script src="street-offer.js"></script>
 <script src="map/map.js"></script>
 <script src="app.js"></script>

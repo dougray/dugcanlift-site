@@ -26,6 +26,15 @@
 const LiftShopping = (() => {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return globalThis.LiftI18n ? globalThis.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return globalThis.LiftI18n ? globalThis.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   const ADDED_PREFIX = 'added:';
 
   /* Aggregates recipe portions into list lines: each portion is
@@ -125,12 +134,12 @@ const LiftShopping = (() => {
    * tag), over every recipe the list shows. Spec: LIFT superproject,
    * docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md,
    * section 30. */
-  const ADD_ALL = 'Add all to the list';
-  const NO_INGREDIENTS = 'No ingredients';
-  const addAllHeading = (tag, n) => `${tag} \u00b7 ${n} ${n === 1 ? 'recipe' : 'recipes'}`;
+  const ADD_ALL = t('Add all to the list');
+  const NO_INGREDIENTS = t('No ingredients');
+  const addAllHeading = (tag, n) => tn('{tag} \u00b7 {count} recipe', '{tag} \u00b7 {count} recipes', n, { tag });
 
   /* "Added 1 item to the list", "Added 3 items to the list". */
-  const addedMessage = (n) => `Added ${n === 1 ? '1 item' : `${n} items`} to the list`;
+  const addedMessage = (n) => tn('Added {count} item to the list', 'Added {count} items to the list', n);
 
   /* The list as the screen shows it: derived and added lines together, sorted
    * by lowercased name. On equal names the derived line comes first, then the

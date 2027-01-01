@@ -24,6 +24,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var present = function (v) { return v !== null && v !== undefined; };
   var positiveInt = function (v) { return Number.isInteger(v) && v > 0 ? v : null; };
   var setKind = function (v) { return v === 'drop' || v === 'restPause' ? v : null; };
@@ -98,7 +107,7 @@
   function byFolder(routines) {
     var groups = [];
     (routines || []).forEach(function (r) {
-      var label = (r.folder || '').trim() || 'My Routines';
+      var label = (r.folder || '').trim() || t('My Routines');
       var group = groups.find(function (g) { return g.folder === label; });
       if (!group) { group = { folder: label, routines: [] }; groups.push(group); }
       group.routines.push(r);

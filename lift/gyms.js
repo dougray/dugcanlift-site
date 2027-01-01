@@ -23,6 +23,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var KEY = 'lift.gyms';
   var FIRST_NAME = 'My gym';
 
@@ -158,7 +167,7 @@
   }
 
   function deleteQuestion(name) {
-    return 'Delete ' + name + "? Its equipment, plates and dumbbells go with it. Your training log doesn't change.";
+    return t("Delete {name}? Its equipment, plates and dumbbells go with it. Your training log doesn't change.", { name: name });
   }
 
   /* ---------------- dumbbells and the next weight ---------------- */

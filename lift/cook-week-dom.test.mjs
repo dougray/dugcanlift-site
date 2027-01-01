@@ -18,6 +18,10 @@ import { readFileSync } from 'node:fs';
 // Run from the repo root: node --test lift/*.test.mjs
 
 const read = (f) => readFileSync(f, 'utf8');
+
+// app.js says its words through i18n.js's t() and tn(). Loaded with no page,
+// i18n.js is English, so the lifted code reads exactly as it always has.
+new Function(readFileSync('lift/i18n.js', 'utf8'))();
 const appSource = read('lift/app.js');
 function grab(start, end) {
   const i = appSource.indexOf(start);

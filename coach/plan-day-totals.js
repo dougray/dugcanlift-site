@@ -31,6 +31,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var FIGURES = ['calories', 'proteinG', 'carbsG', 'fatG'];
 
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
@@ -58,14 +65,14 @@
     var r = function (v) { return dough().roundText(num(v), 0); };
     var g = usableGoal(goal);
     var of = function (k, unit) {
-      return g ? r(sum[k]) + ' of ' + r(g[k]) + unit : r(sum[k]) + unit;
+      return g ? t('{value} of {goal}', { value: r(sum[k]), goal: r(g[k]) }) + unit : r(sum[k]) + unit;
     };
     var first = of('calories', ' kcal');
     if (covered.length < all.length) {
-      first += ' · from ' + covered.length + ' of ' + all.length + ' meals';
+      first += ' · ' + t('from {covered} of {all} meals', { covered: covered.length, all: all.length });
     }
-    return [first,
-      'Protein ' + of('proteinG', ' g') + ' · Carbs ' + of('carbsG', ' g') + ' · Fat ' + of('fatG', ' g')];
+    return [first, t('Protein {protein} · Carbs {carbs} · Fat {fat}',
+      { protein: of('proteinG', ' g'), carbs: of('carbsG', ' g'), fat: of('fatG', ' g') })];
   }
 
   /** One planned meal's figures, unrounded: its recipe's current per-serving

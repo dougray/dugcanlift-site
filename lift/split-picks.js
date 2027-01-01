@@ -21,6 +21,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var DAYS_KEY = 'lift.splitDays';
   var DAY_CHOICES = [2, 3, 4, 5, 6];
   var DEFAULT_DAYS = 3;
@@ -76,16 +85,16 @@
 
   /** "Add these 3 routines" / "Add this routine". */
   function addText(count) {
-    return count === 1 ? 'Add this routine' : 'Add these ' + count + ' routines';
+    return tn('Add this routine', 'Add these {count} routines', count);
   }
 
   global.LiftSplitPicks = {
     DAYS_KEY: DAYS_KEY,
     DAY_CHOICES: DAY_CHOICES,
     DEFAULT_DAYS: DEFAULT_DAYS,
-    NOTHING_FITS: 'Nothing ready-made fits that.',
-    SHOW_ALL: 'Show all splits.',
-    OTHERS_HEADING: 'Mobility and runs',
+    NOTHING_FITS: t('Nothing ready-made fits that.'),
+    SHOW_ALL: t('Show all splits.'),
+    OTHERS_HEADING: t('Mobility and runs'),
     splits: splits,
     fitting: fitting,
     otherFolders: otherFolders,

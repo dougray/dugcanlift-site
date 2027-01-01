@@ -47,6 +47,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var Rotation = global.LiftRotation;
   /** iOS reads the newest 60 workout days before today. */
   var EARLIER_DAYS = 60;
@@ -140,6 +149,7 @@
   /** "Mon, Oct 26" in the reader's own locale, as iOS's is. */
   function day(key, locale) {
     var p = String(key).split('-').map(Number);
+    if (locale === undefined && global.LiftI18n) locale = global.LiftI18n.dateLocale();
     return new Date(p[0], p[1] - 1, p[2])
       .toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   }
@@ -147,19 +157,19 @@
   function line(s, unit, locale) {
     var u = unit || 'lb';
     if (s.kind === 'up') {
-      return 'Next: ' + text(s.to) + ' ' + u + '. Every set reached ' + s.reps + ' at ' + text(s.from)
-        + ' last time (' + day(s.date, locale) + ').';
+      return t('Next: {to} {unit}. Every set reached {reps} at {from} last time ({day}).', {
+        to: text(s.to), unit: u, reps: s.reps, from: text(s.from), day: day(s.date, locale) });
     }
     if (s.kind === 'same') {
-      return 'Next: ' + text(s.weight) + ' ' + u + ' again. ' + s.reps.join(', ') + ' at ' + text(s.weight)
-        + ' last time (' + day(s.date, locale) + '), aiming for ' + s.target + '.';
+      return t('Next: {weight} {unit} again. {reps} at {weight} last time ({day}), aiming for {target}.', {
+        weight: text(s.weight), unit: u, reps: s.reps.join(', '), day: day(s.date, locale), target: s.target });
     }
-    return 'Next: ' + text(s.to) + ' ' + u + '. Short of ' + s.target + ' at ' + text(s.from)
-      + ' two sessions running, so back off and build up again.';
+    return t('Next: {to} {unit}. Short of {target} at {from} two sessions running, so back off and build up again.', {
+      to: text(s.to), unit: u, target: s.target, from: text(s.from) });
   }
 
   function buttonText(s, unit) {
-    return 'Use ' + text(weightOf(s)) + ' ' + (unit || 'lb');
+    return t('Use {weight} {unit}', { weight: text(weightOf(s)), unit: unit || 'lb' });
   }
 
   // MARK: - From the log

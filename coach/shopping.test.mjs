@@ -9,11 +9,12 @@ import { readFileSync } from 'node:fs';
 // Coach's alone. Run from the repo root: node --test coach/*.test.mjs
 
 // Loaded the way the browser loads them, into one window, in index.html's
-// order: shopping.js reads CoachDough's amount formatter.
+// order: shopping.js reads CoachDough's amount formatter, and the kit's
+// aisle rules for each row's aisle (aisles.test.mjs).
 const win = {};
 const load = (file) => new Function('window', readFileSync(`coach/${file}`, 'utf8')).call(win, win);
-['sides.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js', 'road-picks.js',
-  'client-removal.js', 'dough.js', 'shopping.js'].forEach(load);
+['cook/aisles.js', 'sides.js', 'effort.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js',
+  'road-picks.js', 'client-removal.js', 'dough.js', 'shopping.js'].forEach(load);
 const S = win.CoachShopping;
 
 

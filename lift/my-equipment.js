@@ -15,6 +15,15 @@
 (function (global) {
   'use strict';
 
+  // Words on screen go through i18n.js; without it (node tests), English.
+  var t = function (s, v) {
+    return global.LiftI18n ? global.LiftI18n.t(s, v)
+      : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  };
+  var tn = function (one, other, n, v) {
+    return global.LiftI18n ? global.LiftI18n.tn(one, other, n, v) : t(n === 1 ? one : other, Object.assign({ count: n }, v));
+  };
+
   var STORAGE_KEY = 'lift.equipmentNotOwned';
 
   /** Every equipment value in exercises.json, in the order a gym is usually
@@ -22,18 +31,18 @@
    *  from this list. The same twelve, spelled the same way, as LIFT iOS's
    *  exercises.db: the two are the same free-exercise-db. */
   var KINDS = [
-    { id: 'barbell', displayName: 'Barbell' },
-    { id: 'e-z curl bar', displayName: 'EZ bar' },
-    { id: 'dumbbell', displayName: 'Dumbbells' },
-    { id: 'kettlebells', displayName: 'Kettlebells' },
-    { id: 'cable', displayName: 'Cable' },
-    { id: 'machine', displayName: 'Machines' },
-    { id: 'bands', displayName: 'Bands' },
-    { id: 'medicine ball', displayName: 'Medicine ball' },
-    { id: 'exercise ball', displayName: 'Exercise ball' },
-    { id: 'foam roll', displayName: 'Foam roller' },
-    { id: 'body only', displayName: 'Bodyweight' },
-    { id: 'other', displayName: 'Other' },
+    { id: 'barbell', displayName: t('Barbell') },
+    { id: 'e-z curl bar', displayName: t('EZ bar') },
+    { id: 'dumbbell', displayName: t('Dumbbells') },
+    { id: 'kettlebells', displayName: t('Kettlebells') },
+    { id: 'cable', displayName: t('Cable') },
+    { id: 'machine', displayName: t('Machines') },
+    { id: 'bands', displayName: t('Bands') },
+    { id: 'medicine ball', displayName: t('Medicine ball') },
+    { id: 'exercise ball', displayName: t('Exercise ball') },
+    { id: 'foam roll', displayName: t('Foam roller') },
+    { id: 'body only', displayName: t('Bodyweight') },
+    { id: 'other', displayName: t('Other') },
   ];
 
   function normalised(equipment) {
@@ -72,13 +81,12 @@
 
   /** The words search uses, iOS's exactly. */
   function leftOutText(leftOut) {
-    return leftOut === 1 ? "1 exercise needs equipment you don't have."
-      : leftOut + " exercises need equipment you don't have.";
+    return tn("{count} exercise needs equipment you don't have.", "{count} exercises need equipment you don't have.", leftOut);
   }
 
   function rowText(filtering, leftOut) {
-    if (!filtering) return 'All equipment';
-    return leftOut > 0 ? 'Your equipment · ' + leftOut + ' left out' : 'Your equipment';
+    if (!filtering) return t('All equipment');
+    return leftOut > 0 ? t('Your equipment · {n} left out', { n: leftOut }) : t('Your equipment');
   }
 
   global.LiftEquipment = {

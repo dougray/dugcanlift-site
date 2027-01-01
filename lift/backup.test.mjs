@@ -245,3 +245,51 @@ test('tape is written only when there are readings, and never kept as an unknown
   assert.deepEqual(some.tape, { '2026-12-01': { waist: 32.5 } });
   assert.deepEqual(B.unknownSections({ tape: {}, mystery: 1 }), { mystery: 1 });
 });
+
+// MARK: - Rule 8: what an older iPhone meant by `servings`
+
+// The food a LIFT iPhone build wrote before the rule, trimmed to `data.food`
+// and its `ext.ios` record: 140 g of yogurt went out as 140 servings of 230
+// kcal. The same bytes are pinned by LIFT iPhone and Android.
+const oldPhone = () => JSON.parse(readFileSync('lift/fixtures/ios-backup-servings.json', 'utf8'));
+const shown = (records) => Object.fromEntries(
+  records.map((e) => [e.name, Math.round(e.calories * (e.servings || 1))]));
+const YOGURT = '5E4F1A2B-0000-4000-8000-000000000001';
+
+test("an older iPhone file's servings is its typed amount, not a multiplier", () => {
+  const file = oldPhone();
+  assert.deepEqual(shown(LiftBackup.foodFromIos(file.data.food, [], file.ext)),
+    { 'Greek yogurt': 230, 'Chicken wrap': 640, Banana: 105, Cola: 150 });
+});
+
+test('a newer iPhone record, and one from any other build, is read as written', () => {
+  const record = { id: 'A', name: 'Egg', servings: 2, calories: 90 };
+  const newer = { ios: { food: { A: { quantity: 100, servingUnit: 'g' } } } };
+  assert.deepEqual(LiftBackup.foodFromIos([record], [], newer), [record]);
+  assert.deepEqual(LiftBackup.foodFromIos([record], [], undefined), [record]);
+});
+
+test('what was read is marked, so servings changed here afterwards survive', () => {
+  const file = oldPhone();
+  LiftBackup.foodFromIos(file.data.food, [], file.ext);
+  assert.equal(file.ext.ios.food[YOGURT].quantity, 140);
+  // The person then logs it as two servings, saves, and restores elsewhere.
+  const doubled = [{ id: YOGURT, name: 'Greek yogurt', servings: 2, calories: 230 }];
+  assert.equal(LiftBackup.foodFromIos(doubled, [], file.ext)[0].servings, 2);
+});
+
+test('restoring the same file again repairs an entry this device multiplied', () => {
+  const file = oldPhone();
+  const held = [{ id: YOGURT.toLowerCase(), name: 'Greek yogurt', servings: 140, calories: 230 }];
+  LiftBackup.foodFromIos(file.data.food, held, file.ext);
+  assert.equal(held[0].servings, 1);
+  assert.equal(file.ext.ios.food[YOGURT].quantity, 140);
+});
+
+test('an entry the person has changed since is left alone, and not marked', () => {
+  const file = oldPhone();
+  const held = [{ id: YOGURT, name: 'Greek yogurt', servings: 3, calories: 230 }];
+  LiftBackup.foodFromIos(file.data.food, held, file.ext);
+  assert.equal(held[0].servings, 3);
+  assert.equal('quantity' in file.ext.ios.food[YOGURT], false);
+});

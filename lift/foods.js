@@ -7,8 +7,8 @@
  *                what "500 g chicken breast" actually is.
  *
  *   Packaged     Open Food Facts, through the same proxy LIFT's food search
- *                uses. Branded products and barcodes — the tub of yoghurt, not
- *                the chicken.
+ *                uses, by name or brand — the tub of yogurt, not the chicken.
+ *                A barcode is looked up on the device instead (app.js).
  *
  * Open Food Facts is products, not ingredients; USDA is ingredients, not
  * products. Neither is a recipe database, and no open one carries macros, so
@@ -23,6 +23,9 @@
  */
 
 const FOOD_PROXY = 'https://lift-proxy.dugcanlift.workers.dev';
+// Words on screen go through i18n.js's LiftI18n; without it (the node tests) English.
+const foodsT = (s, v) => (typeof LiftI18n !== 'undefined' ? LiftI18n.t(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? String(v[k]) : m)));
+
 const FOOD_DB = 'foods.json';
 
 let foodLibrary = null;
@@ -58,8 +61,8 @@ async function loadFoodLibrary() {
         sugarG: perGram(sugarG),
         sodiumMg: perGram(sodiumMg),
       },
-      label: `${Math.round(calories)} kcal per 100 g · P ${Math.round(proteinG)}`
-           + ` C ${Math.round(carbsG)} F ${Math.round(fatG)}`,
+      label: foodsT('{kcal} kcal per 100 g · P {p} C {c} F {f}',
+        { kcal: Math.round(calories), p: Math.round(proteinG), c: Math.round(carbsG), f: Math.round(fatG) }),
     }));
   } catch (e) {
     foodLibraryError = e.message;
@@ -138,7 +141,7 @@ function parseFoodProduct(product) {
   if (!values) return null;
 
   const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands;
-  const basis = per100 ? 'per 100 g' : 'per serving';
+  const basis = per100 ? foodsT('per 100 g') : foodsT('per serving');
 
   return {
     name: brand ? `${product.product_name} (${brand})` : product.product_name,
@@ -150,24 +153,18 @@ function parseFoodProduct(product) {
           saturatedFatG: perGram(values.saturatedFatG), sugarG: perGram(values.sugarG),
           sodiumMg: perGram(values.sodiumMg) }
       : values,
-    label: `${Math.round(values.calories)} kcal ${basis} · P ${Math.round(values.proteinG)}`
-         + ` C ${Math.round(values.carbsG)} F ${Math.round(values.fatG)}`,
+    label: foodsT('{kcal} kcal {basis} · P {p} C {c} F {f}',
+      { kcal: Math.round(values.calories), basis, p: Math.round(values.proteinG), c: Math.round(values.carbsG), f: Math.round(values.fatG) }),
   };
 }
 
-/** Throws on a failed lookup so the caller can say why rather than show none. */
+/** Names and brands only: a barcode is answered on the device (app.js), never
+ *  here. Throws on a failed lookup so the caller can say why. */
 async function searchPackagedFoods(query) {
-  const isBarcode = /^[0-9]{8,14}$/.test(query);
-  const response = await fetch(isBarcode
-    ? `${FOOD_PROXY}/barcode/${query}`
-    : `${FOOD_PROXY}/search?q=${encodeURIComponent(query)}`);
+  const response = await fetch(`${FOOD_PROXY}/search?q=${encodeURIComponent(query)}`);
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
-
-  const hits = isBarcode
-    ? (data.status === 1 && data.product ? [data.product] : [])
-    : (data.hits || []);
-  return hits.map(parseFoodProduct).filter(Boolean);
+  return (data.hits || []).map(parseFoodProduct).filter(Boolean);
 }
 
 /** What a quantity of one hit contributes. Grams, or servings when that is all
@@ -190,7 +187,7 @@ function foodContribution(hit, quantity) {
 /** The ingredient line a pick writes: "600 g Chicken, breast, raw". */
 function foodLine(hit, quantity) {
   const amount = Math.round(quantity * 100) / 100;
-  return hit.per === 'g' ? `${amount} g ${hit.name}` : `${amount} × ${hit.name}`;
+  return hit.per === 'serving' ? `${amount} × ${hit.name}` : `${amount} ${hit.per} ${hit.name}`;
 }
 
 

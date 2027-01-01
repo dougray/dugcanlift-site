@@ -33,6 +33,32 @@ platform already stores, which is why a browser backup restores on a phone.
 `carbsG`, `fiberG`, `saturatedFatG`, `sugarG`, `sodiumMg`, `amountGrams`, `date` (`YYYY-MM-DD`), `loggedAt` (epoch ms), `meal`
 (`BREAKFAST` | `LUNCH` | `DINNER` | `SNACK`).
 
+**A food's figures are for one serving, and a reader multiplies them by
+`servings`.** A weighed entry (`amountGrams` set) is `servings: 1` with the
+figures for that weight. LIFT iPhone logs totals, so it always writes
+`servings: 1`, and keeps the amount as typed in `ext.ios.food[id].quantity`
+beside `servingUnit`.
+
+**A drink's amount is `amountMl`.** An entry logged from a per-100 ml product
+(a drink) has no weight, so it carries its volume instead: `amountMl`, a number
+above 0, in **milliliters always**, whatever unit the person sees (fluid ounces
+are display only). It is `servings: 1`, with figures that are the totals for that
+volume, as `amountGrams` is for a weight, and it is never set beside
+`amountGrams`. It is set only on an entry logged from a per-100 ml product, and
+omitted otherwise: never `0`, never `null`. Editing a drink's amount rescales
+its figures by new over old, as editing a weighed entry's does. A drink logged
+before this has no `amountMl` and stays as it is. A build that does not know
+the field ignores it, so an older build's restore loses only the ability to
+correct that entry. LIFT iPhone keeps writing `quantity` and `servingUnit` in
+`ext.ios.food` as before.
+
+**Older iPhone files differ.** Before `quantity`, LIFT iPhone wrote the typed
+amount as `servings` (140 for 140 g) beside figures that were already totals.
+An `ext.ios.food` record with no `quantity` is one of those: a reader takes its
+figures as they are, whatever `servings` says. A reader other than the iPhone
+that keeps such a record as one serving adds `quantity` to it in the `ext` it
+preserves, so that servings changed there later are not ignored.
+
 **`workouts[]`** — `id`, `date`, `name`, `note`, `startedAt` (epoch ms), and
 `exercises[]` of `id`, `name`, `equipment`, `note`, `sets[]` of `id`,
 `weightLb`, `reps`, `rpe`, `durationSec`, `distanceMeters`, `side`, `isWarmup`.

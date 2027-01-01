@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "source": "USDA FoodData Central, Branded Foods",
+  "license": "CC0 1.0 Universal (public domain)",
+  "released": "2026-10-29",
+  "release": "branded-foods-2026-10.1",
+  "url": "https://github.com/dougray/dugcanlift-kit/releases/download/branded-foods-2026-10.1/branded-foods-2026-10.1.db.gz",
+  "gz": {
+    "file": "branded-foods-2026-10.1.db.gz",
+    "bytes": 21448112,
+    "sha256": "ee813b3764def4ceb61913b751c81c37ef1aba7a5be51568a453d941ded9a02b"
+  },
+  "db": {
+    "file": "branded-foods-2026-10.1.db",
+    "bytes": 47001600,
+    "sha256": "c99c07207524e6109015b936d6133a980f8ef7cb173a8e276dfd217652ff6e6a"
+  },
+  "rowsSha256": "dfbc0e035e1e7ed039493f3765102da1ef11fe7120ecd0d1c4441e7f8f5d4427",
+  "products": 424462,
+  "brands": 37732,
+  "counts": {
+    "records": 2010212,
+    "noCode": 0,
+    "badCode": 41781,
+    "allZeros": 2,
+    "upceOnly": 5023,
+    "eanAndUpce": 2473,
+    "shortCodes": 5299,
+    "otherServingUnit": 11243,
+    "codes": 433296,
+    "discontinued": 2010,
+    "missingMacro": 6824,
+    "noName": 0,
+    "superseded": 1513951
+  },
+  "input": {
+    "name": "FoodData_Central_branded_food_csv_2026-10-29.zip",
+    "sha256": "17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7"
+  },
+  "builtWith": {
+    "python": "3.15.2",
+    "sqlite": "3.54.1"
+  }
+}
