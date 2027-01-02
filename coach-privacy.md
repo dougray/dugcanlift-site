@@ -10,7 +10,7 @@ hide_title: true
 **LIFT Coach** — the web app at [dugcanlift.com/coach](/coach/), the Android
 app, and the iPhone app
 
-Last updated: 5 December 2026
+Last updated: 1 January 2027
 
 LIFT itself, the app your clients log in, has
 [its own privacy policy](/app/privacy/).
