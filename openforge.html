@@ -80,9 +80,18 @@ image: /assets/images/openforge/card.png
 .of-get pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: #07090c; border: 1px solid var(--line); color: #ffd9a8; font-size: .92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .of-need { margin-top: 30px !important; }
 
+.of-setup { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; margin-top: 36px; align-items: stretch; }
+.of-setup > div { border-radius: 22px; padding: 28px; }
+.of-setup .must { background: linear-gradient(160deg, #2a1608, #14100d 70%); border: 2px solid var(--hot); box-shadow: 0 0 70px rgba(255,110,20,.28); }
+.of-setup .may { border: 2px dashed #5b4a3c; }
+.of-setup h3 { font-size: 1.6rem; }
+.of-setup p { margin-top: 10px; }
+.of-setup strong, .of-steps strong { color: #fff; }
+
 .of-end { text-align: center; padding: clamp(70px, 10vw, 120px) 0 clamp(80px, 11vw, 130px); margin-top: 40px; background: radial-gradient(760px 420px at 50% 78%, rgba(255,96,10,.42), transparent 72%); }
 .of-end p { max-width: 33em; margin: 14px auto 0; }
 .of-end p + p { font-size: 1rem; margin-top: 26px; }
+@media (max-width: 760px) { .of-setup { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
   .of-phones .l { margin-right: -74px; } .of-phones .r { margin-left: -74px; }
   .of-steps > li { grid-template-columns: 46px minmax(0, 1fr); gap: 0 15px; }
@@ -101,7 +110,7 @@ image: /assets/images/openforge/card.png
       <h1>3D printing, minus the homework</h1>
       <p class="of-lede">Say what you need, snap a photo, scan it or bring a file. OpenForge does the setup and sends it to your printer.</p>
       <a class="of-cta" href="#download">Download OpenForge</a>
-      <p class="of-under">Free early beta for Mac and Linux</p>
+      <p class="of-under">Free early beta. Runs on a Mac or Linux computer, or a home server.</p>
       <div class="of-phones">
         <img class="l" src="/assets/images/openforge/make.jpg" loading="eager" alt="The Make screen, asking what you want to make">
         <img class="m" src="/assets/images/openforge/check.jpg" loading="eager" alt="The Check it screen, showing a landing egret model on the printer's plate">
@@ -183,6 +192,24 @@ image: /assets/images/openforge/card.png
     </div>
   </section>
 
+  <section class="of-sec" id="what-you-need">
+    <div class="of-in">
+      <h2>You need a computer to run it</h2>
+      <p>OpenForge isn't only a phone app. It's a server: the part that does the work and talks to your printer. So it has to live on a computer in your home.</p>
+      <div class="of-setup">
+        <div class="must">
+          <h3>Required: a server, or a computer that acts as one</h3>
+          <p>Use the <strong>Mac or Linux computer</strong> you already have, or a <strong>home server</strong> running Linux with a desktop. One download turns it into the server, and you can do everything right there on its screen.</p>
+          <p>It needs to be on the <strong>same home network as your printer</strong>, and to stay on and awake while you print.</p>
+        </div>
+        <div class="may">
+          <h3>Optional: a phone or tablet</h3>
+          <p>A second screen for starting and watching prints from the couch. It connects to your computer and can't run OpenForge by itself.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="of-sec" id="download">
     <div class="of-in">
       <h2>Download OpenForge</h2>
@@ -216,10 +243,36 @@ image: /assets/images/openforge/card.png
     </div>
   </section>
 
+  <section class="of-sec" id="set-up">
+    <div class="of-in">
+      <h2>Set it up</h2>
+      <p>Start with the computer. Add a phone or tablet last, if you want one.</p>
+      <ol class="of-steps">
+        <li><span class="of-n" aria-hidden="true">1</span><div>
+          <h3>Install it on your computer or server</h3>
+          <p><a href="#download">Download OpenForge</a> and follow the steps for Mac or Linux. When it opens, that computer is your server. There's nothing else to set up.</p>
+        </div></li>
+        <li><span class="of-n" aria-hidden="true">2</span><div>
+          <h3>Add your printer</h3>
+          <p>Turn the printer on. In OpenForge, open <strong>My printer</strong> and choose <strong>Find my printer</strong>. If it doesn't show up, choose <strong>Type its address instead</strong>. The address is on the printer's own screen, usually under Settings, then Network.</p>
+        </div></li>
+        <li><span class="of-n" aria-hidden="true">3</span><div>
+          <h3>Print something small</h3>
+          <p>Open <strong>Make</strong>, choose what to print, check it, and press <strong>Print</strong>. Stay near the printer for the first few.</p>
+        </div></li>
+        <li><span class="of-n" aria-hidden="true">4</span><div>
+          <h3>Optional: connect a phone or tablet</h3>
+          <p>Keep OpenForge running on the computer, and put the phone or tablet on the same Wi&#8209;Fi. On the computer, open <strong>Make</strong> and choose <strong>Connect a phone</strong>.</p>
+          <p>Open the address it shows in the phone or tablet's web browser, and type in the code. The browser shows a security warning the first time, because the address is your own computer and not a public website. Check that the address matches, then continue.</p>
+        </div></li>
+      </ol>
+    </div>
+  </section>
+
   <section class="of-end" id="beta">
     <div class="of-in">
       <h2>Phone apps are coming next</h2>
-      <p>The iPhone and Android apps are still in testing. Until then, OpenForge works in the web browser on your computer.</p>
+      <p>The iPhone and Android apps are still in testing. Until then, your phone or tablet can use OpenForge in its web browser, connected to your computer.</p>
       <a class="of-cta" href="https://instagram.com/{{ site.instagram_username }}">Follow for the phone apps</a>
       <p>Have a printer you want to see supported? <a href="/feedback/">Tell me about it</a>.</p>
     </div>
