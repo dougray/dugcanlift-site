@@ -11,7 +11,7 @@ hide_title: true
 Apple Watch app, the Wear OS watch app, and the web app at
 [dugcanlift.com/lift](/lift/)
 
-Last updated: 7 December 2026
+Last updated: 1 January 2027
 
 Coach, the app a trainer uses to read what you send, has
 [its own privacy policy](/coach/privacy/).
