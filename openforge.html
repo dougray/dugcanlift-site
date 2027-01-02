@@ -9,9 +9,11 @@ image: /assets/images/openforge/card.png
 ---
 <style>
 .of { max-width: 920px; margin: 0 auto; font-size: 1.12rem; line-height: 1.6; }
-.of-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 20px 48px; align-items: center; }
+.of-top { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 20px 48px; align-items: center; }
 .of-top figure { margin: 0; }
-.of-top figure img { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; }
+.of-top video { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; border: 1px solid var(--dcl-rule); background: #fff; }
+.of-top figcaption { max-width: 420px; margin: 8px auto 0; font-size: 1rem; line-height: 1.4; color: var(--dcl-muted); }
+.of-top figcaption button { font: inherit; color: inherit; background: none; border: 0; padding: 6px 0; min-width: 44px; text-decoration: underline; cursor: pointer; }
 .of h1, .of h2, .of h3 { font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 .of h1 { font-size: clamp(2.1rem, 5.4vw, 3.2rem); line-height: 1.12; margin: .35em 0 .45em; }
 .of h2 { font-size: clamp(1.55rem, 3.6vw, 2.1rem); line-height: 1.2; margin: 2.6em 0 .5em; }
@@ -51,7 +53,6 @@ image: /assets/images/openforge/card.png
 .of-set > li::marker { font-weight: 700; }
 @media (max-width: 680px) {
   .of-top, .of-story > div, .of-get { grid-template-columns: minmax(0, 1fr); }
-  .of-top figure img { max-width: 210px; }
   .of-makes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
 }
 </style>
@@ -63,7 +64,10 @@ image: /assets/images/openforge/card.png
   <p>It's a free program for people who own a 3D printer, or are about to, and don't want to learn design software and slicer settings just to print a phone stand. It runs on your own Mac or Linux computer.</p>
   <p><a class="of-btn" href="#download">Download it</a><br><span class="of-small">Early test version. Free, no account.</span></p>
   </div>
-  <figure><img src="/assets/images/openforge/stand.png" loading="eager" alt="A drawing of a phone resting on the orange phone stand that OpenForge made"></figure>
+  <figure>
+    <video id="of-video" src="/assets/images/openforge/make-a-stand.mp4" poster="/assets/images/openforge/make-a-stand.jpg" width="840" height="930" muted loop playsinline controls preload="metadata" aria-label="Someone types a stand for my phone, OpenForge makes the 3D model, works out how to print it, and prints it until it says Done"></video>
+    <figcaption>The real program, 20 seconds, no sound. The printing part is a practice printer, sped up. <button type="button" id="of-video-button" hidden>Pause</button></figcaption>
+  </figure>
   </div>
 
   <h2>Here it is making a phone stand</h2>
@@ -174,3 +178,14 @@ image: /assets/images/openforge/card.png
 
   <p class="of-small">No account, no ads, no tracking. <a href="/openforge/privacy/">Privacy policy</a>. Keep OpenForge on your home network and never open it to the internet. It comes with OrcaSlicer and OpenSCAD, unchanged and under their own licenses; their source code is at <a href="https://github.com/OrcaSlicer/OrcaSlicer">OrcaSlicer</a> and <a href="https://openscad.org">OpenSCAD</a>.</p>
 </div>
+
+<script>
+(function () {
+  var v = document.getElementById('of-video'), b = document.getElementById('of-video-button');
+  v.controls = false; b.hidden = false;
+  function name() { b.textContent = v.paused ? 'Play' : 'Pause'; }
+  b.onclick = function () { if (v.paused) { v.play(); } else { v.pause(); } };
+  v.onplay = v.onpause = name; name();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { var p = v.play(); if (p) { p.catch(name); } }
+})();
+</script>
